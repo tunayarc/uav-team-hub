@@ -1,0 +1,28 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}{{ page_title|default:"UAV Team Hub" }}{% endblock %} · UAV Team Hub</title>
+<link rel="stylesheet" href="{% static 'css/hub.css' %}">
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <div>
+    <h1><a class="brand" href="{% url 'architecture' %}">UAV Team Hub</a></h1>
+    <p>Fixed-wing UAV for the TEKNOFEST International UAV Competition · METU NCC IEEE student branch</p>
+  </div>
+  <div class="acct">{% block account %}{% endblock %}</div>
+</header>
+<nav class="views" aria-label="Main">
+  {% for item in nav_items %}<a class="vt" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
+</nav>
+<main id="content">
+{% block content %}{% endblock %}
+</main>
+<p class="foot">UAV Team Hub · private to the team · times shown in Istanbul time (TRT)</p>
+</body>
+</html>

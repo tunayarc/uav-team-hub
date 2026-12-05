@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# UAV Team Hub: local runtime data (database, media, collected static)
+/var/

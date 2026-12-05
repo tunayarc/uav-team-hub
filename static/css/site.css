@@ -1,0 +1,34 @@
+/* App-only styles on top of hub.css (the prototype's stylesheet).
+   Reuse hub.css tokens and classes; add here only what the prototype has no
+   equivalent for (page links instead of JS tabs, forms, messages). */
+
+/* Self-hosted fonts (SIL Open Font License). If the files are missing the
+   browser falls back to the system font, as the prototype's font stack does. */
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
+  src:local("Inter"),url("../fonts/inter-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Inter;font-style:normal;font-weight:100 900;font-display:swap;
+  src:local("Inter"),url("../fonts/inter-latin-wght-normal.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:100 900;font-display:swap;
+  src:local("Inter Tight"),url("../fonts/inter-tight-latin-ext-wght-normal.woff2") format("woff2");
+  unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Inter Tight";font-style:normal;font-weight:100 900;font-display:swap;
+  src:local("Inter Tight"),url("../fonts/inter-tight-latin-wght-normal.woff2") format("woff2");
+  unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* Skip link for keyboard users */
+.skip{position:absolute;left:-9999px;top:8px;background:var(--bg);border:2px solid var(--lcS);border-radius:8px;padding:8px 12px;z-index:10}
+.skip:focus{left:8px}
+
+/* Header: brand on the left, account area on the right */
+.top .brand{color:inherit;text-decoration:none}
+.acct{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:flex-end;font-size:14px;color:var(--mut)}
+.acct a{color:inherit}
+
+/* The prototype's view tabs are buttons; here they are page links */
+a.vt{text-decoration:none;display:inline-flex;align-items:center}
+.vt[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+
+/* Placeholder page body */
+.soon{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;color:var(--mut);max-width:80ch}

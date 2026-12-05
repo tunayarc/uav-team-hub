@@ -1,0 +1,19 @@
+# Pinned dependencies (direct and transitive). Python 3.14.
+# Update deliberately: change a pin, run the full checks, commit.
+
+# --- Runtime ---
+Django==5.2.20            # LTS, supported until April 2028
+asgiref==3.13.0           # Django dependency
+sqlparse==0.6.1           # Django dependency
+tzdata==2026.6            # time-zone database (Windows has none built in)
+django-environ==0.14.0    # settings from environment variables / .env
+
+# --- Development: tests and lint ---
+pytest==9.2.0
+pytest-django==4.14.0
+iniconfig==2.3.1          # pytest dependency
+packaging==26.4           # pytest dependency
+pluggy==1.7.0             # pytest dependency
+Pygments==2.21.0          # pytest dependency
+colorama==0.4.6 ; sys_platform == "win32"   # pytest dependency on Windows
+ruff==0.17.6
