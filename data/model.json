@@ -1,0 +1,2729 @@
+{
+ "layers": [
+  {
+   "id": "oa",
+   "code": "OA",
+   "name": "Operational Analysis",
+   "tr": "Who needs to do what?",
+   "H": 820,
+   "g": {
+    "q": "Before thinking about the system: who is in the competition, what does each one do, and how is success measured?",
+    "book": "NASA: Stakeholder Expectations (process 1). Kossiakoff: Needs analysis.",
+    "out": "Stakeholders, needs and goals (NGO), mission scenario (ConOps), measures of effectiveness (MOE).",
+    "read": "Grey frame: a person or organization. Orange box: what it does. Dashed box: optional, emergency only. Arrow: information or objects passed between them."
+   },
+   "nodes": [
+    {
+     "id": "ent_team",
+     "l": "Competition Team",
+     "x": 20,
+     "y": 20,
+     "w": 320,
+     "h": 790,
+     "k": "ent",
+     "d": "Pilot, GCS operator and up to 3 assembly crew. Main goal: never touch the flight; humans only watch. The advisor is not allowed on the field."
+    },
+    {
+     "id": "oa1",
+     "l": "Assemble UAV from box",
+     "x": 40,
+     "y": 64,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Starts at the referee’s ‘go’, ends at the pilot’s ‘ready’: max 8 min. No power system may be on inside the box.",
+     "to": [
+      "F14",
+      "F11"
+     ],
+     "r": [
+      "R10",
+      "R16"
+     ]
+    },
+    {
+     "id": "oa2",
+     "l": "Prepare for flight",
+     "x": 40,
+     "y": 130,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "GPS fix, arming and checks: max 8 min. Every intervention other than power on/off adds its duration + 10 s.",
+     "to": [
+      "F9",
+      "F10",
+      "F2"
+     ],
+     "r": [
+      "R10",
+      "R07"
+     ]
+    },
+    {
+     "id": "oa3",
+     "l": "Take off autonomously",
+     "x": 40,
+     "y": 196,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Keeps the autonomy factor c = 1; a manual take-off multiplies the whole task score by 0.7.",
+     "to": [
+      "F3",
+      "F1"
+     ],
+     "r": [
+      "R18",
+      "R22"
+     ]
+    },
+    {
+     "id": "oa4",
+     "l": "Fly figure-eight (2 laps)",
+     "x": 40,
+     "y": 262,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Pole 2 is passed on the outside, two laps of ∞, Task 1 max 5 min. Passing a pole on the inside costs −10 points.",
+     "to": [
+      "F3",
+      "F2",
+      "F1"
+     ],
+     "r": [
+      "R11"
+     ]
+    },
+    {
+     "id": "oa5",
+     "l": "Search target area",
+     "x": 40,
+     "y": 328,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "30 × 100 m search area; detection only after pole 2 has been passed on the outside.",
+     "to": [
+      "F4",
+      "F5"
+     ],
+     "r": [
+      "R12",
+      "R14"
+     ]
+    },
+    {
+     "id": "oa6",
+     "l": "Drop red payload on 4×4 blue target",
+     "x": 40,
+     "y": 394,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Large target, 10 points. Red-painted payload onto the blue 4×4 target. Beyond 20 m scores 0.",
+     "to": [
+      "F6",
+      "F7"
+     ],
+     "r": [
+      "R13"
+     ]
+    },
+    {
+     "id": "oa6b",
+     "l": "Drop blue payload on 2×2 red target",
+     "x": 40,
+     "y": 460,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Small target, 20 points: the most valuable accuracy item. Which payload goes first is an open design decision (CG, route).",
+     "to": [
+      "F6",
+      "F7"
+     ],
+     "r": [
+      "R13",
+      "R21"
+     ]
+    },
+    {
+     "id": "oa7",
+     "l": "Prove detection to referee",
+     "x": 40,
+     "y": 526,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "The labeled target image must be shown live on the ground station; otherwise no accuracy points.",
+     "to": [
+      "F12",
+      "F8"
+     ],
+     "r": [
+      "R15"
+     ]
+    },
+    {
+     "id": "oa8",
+     "l": "Land autonomously",
+     "x": 40,
+     "y": 592,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Required for c = 1. Only the propeller may break. Task 2 max 10 min.",
+     "to": [
+      "F3",
+      "F1"
+     ],
+     "r": [
+      "R18",
+      "R20",
+      "R22"
+     ]
+    },
+    {
+     "id": "oa9",
+     "l": "Monitor live video and telemetry",
+     "x": 40,
+     "y": 658,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "The GCS operator watches live video and telemetry throughout the flight; watches, does not intervene.",
+     "to": [
+      "F16",
+      "F8"
+     ],
+     "r": [
+      "R23"
+     ]
+    },
+    {
+     "id": "oa10",
+     "l": "Take over manually (optional)",
+     "x": 40,
+     "y": 740,
+     "w": 280,
+     "h": 50,
+     "k": "act",
+     "d": "Emergency only: the aircraft inverts, control is lost, or it leaves the field. Not part of the normal mission; if this layer is never used, the goal is met.",
+     "to": [
+      "F9",
+      "F10"
+     ],
+     "st": "opt",
+     "r": [
+      "R24",
+      "R04"
+     ]
+    },
+    {
+     "id": "ent_ref",
+     "l": "Referee Board",
+     "x": 660,
+     "y": 20,
+     "w": 320,
+     "h": 250,
+     "k": "ent",
+     "d": "Flight and technical-inspection referees (DDK)."
+    },
+    {
+     "id": "r1",
+     "l": "Inspect vehicle and box",
+     "x": 680,
+     "y": 60,
+     "w": 280,
+     "h": 46,
+     "k": "act",
+     "d": "Weight, failsafe, power switch, encryption, box, and match with the PSR and video.",
+     "r": [
+      "R01",
+      "R04",
+      "R06",
+      "R08",
+      "R16"
+     ]
+    },
+    {
+     "id": "r2",
+     "l": "Time setup and flight",
+     "x": 680,
+     "y": 114,
+     "w": 280,
+     "h": 46,
+     "k": "act",
+     "d": "Setup, preparation and flight times are recorded; scores are relative to the best team."
+    },
+    {
+     "id": "r3",
+     "l": "Verify labeled detection",
+     "x": 680,
+     "y": 168,
+     "w": 280,
+     "h": 46,
+     "k": "act",
+     "d": "The referee confirms the detection on the ground-station screen."
+    },
+    {
+     "id": "r4",
+     "l": "Measure drop distance",
+     "x": 680,
+     "y": 222,
+     "w": 280,
+     "h": 46,
+     "k": "act",
+     "d": "From the payload’s final resting point to the target centre; a broken payload is not measured."
+    },
+    {
+     "id": "ent_field",
+     "l": "Competition Field",
+     "x": 660,
+     "y": 290,
+     "w": 320,
+     "h": 170,
+     "k": "ent",
+     "d": "200 × 300 m, no buffer zone, max 120 m AGL."
+    },
+    {
+     "id": "f1",
+     "l": "Provide poles 150 m apart",
+     "x": 680,
+     "y": 332,
+     "w": 280,
+     "h": 44,
+     "k": "act",
+     "d": "About 150 m between the two poles."
+    },
+    {
+     "id": "f2",
+     "l": "Place targets at random",
+     "x": 680,
+     "y": 388,
+     "w": 280,
+     "h": 44,
+     "k": "act",
+     "d": "Random before every Task 2 flight; rotary-wing targets (hexagon, triangle) share the field."
+    },
+    {
+     "id": "ent_env",
+     "l": "Environment",
+     "x": 660,
+     "y": 480,
+     "w": 150,
+     "h": 140,
+     "k": "ent",
+     "d": "Above 25 km/h wind the competition may be halted."
+    },
+    {
+     "id": "e1",
+     "l": "Apply wind and gusts",
+     "x": 672,
+     "y": 530,
+     "w": 126,
+     "h": 64,
+     "k": "act",
+     "d": "Disturbs the path and drifts the falling payload."
+    },
+    {
+     "id": "ent_org",
+     "l": "Organizer",
+     "x": 830,
+     "y": 480,
+     "w": 150,
+     "h": 140,
+     "k": "ent",
+     "d": "TÜBİTAK and DDK."
+    },
+    {
+     "id": "g1",
+     "l": "Score the runs",
+     "x": 842,
+     "y": 530,
+     "w": 126,
+     "h": 64,
+     "k": "act",
+     "d": "Video 10 + Task 1 30 + Task 2 70 = 110 points."
+    }
+   ],
+   "edges": [
+    [
+     "oa1",
+     "r1",
+     "vehicle and box"
+    ],
+    [
+     "oa1",
+     "r2",
+     "setup start / stop"
+    ],
+    [
+     "oa4",
+     "r2",
+     "lap time"
+    ],
+    [
+     "f1",
+     "oa4",
+     "pole positions"
+    ],
+    [
+     "f2",
+     "oa5",
+     "unknown target positions"
+    ],
+    [
+     "oa7",
+     "r3",
+     "labeled image"
+    ],
+    [
+     "oa6",
+     "r4",
+     "payload rest point"
+    ],
+    [
+     "e1",
+     "oa6",
+     "drift"
+    ],
+    [
+     "e1",
+     "oa6b",
+     "drift"
+    ],
+    [
+     "oa6b",
+     "r4",
+     "payload rest point"
+    ],
+    [
+     "oa9",
+     "oa10",
+     "anomaly seen",
+     "neg"
+    ],
+    [
+     "e1",
+     "oa4",
+     "disturbance"
+    ],
+    [
+     "r4",
+     "g1",
+     "distance"
+    ],
+    [
+     "r3",
+     "g1",
+     "verdict"
+    ],
+    [
+     "r2",
+     "g1",
+     "times"
+    ]
+   ]
+  },
+  {
+   "id": "sa",
+   "code": "SA",
+   "name": "System Analysis",
+   "tr": "What must the system do?",
+   "H": 660,
+   "g": {
+    "q": "Treat the system as a black box: without looking inside, which jobs must it do for the outside world, and how well?",
+    "book": "NASA: Technical Requirements (process 2). Kossiakoff: Requirements analysis.",
+    "out": "Context diagram (this drawing), function list, measurable requirements, technical performance measures (TPM).",
+    "read": "Large green frame: the system boundary. Green box inside: a function (verb + noun). Blue pill: an external actor. Arrow: functional exchange."
+   },
+   "nodes": [
+    {
+     "id": "sys",
+     "l": "IHA System (UAV + GCS + box)",
+     "x": 250,
+     "y": 100,
+     "w": 500,
+     "h": 480,
+     "k": "sys",
+     "d": "The system as a black box; its inside is opened in the next layer."
+    },
+    {
+     "id": "F1",
+     "l": "Generate lift and thrust",
+     "x": 268,
+     "y": 140,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Wing, tail, motor and propeller. Empty mass and payload score are decided here.",
+     "to": [
+      "wing",
+      "emp",
+      "motor",
+      "esc"
+     ],
+     "r": [
+      "R01",
+      "R19"
+     ]
+    },
+    {
+     "id": "F2",
+     "l": "Estimate state",
+     "x": 268,
+     "y": 194,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Position, velocity, attitude and wind estimation.",
+     "to": [
+      "ekf",
+      "sens"
+     ]
+    },
+    {
+     "id": "F3",
+     "l": "Follow mission path",
+     "x": 268,
+     "y": 248,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Autonomous take-off, figure-eight, search and landing.",
+     "to": [
+      "guid",
+      "tecs",
+      "att",
+      "mis",
+      "surf"
+     ],
+     "r": [
+      "R11",
+      "R17",
+      "R18",
+      "R20"
+     ]
+    },
+    {
+     "id": "F4",
+     "l": "Detect targets",
+     "x": 268,
+     "y": 302,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Find the square targets, reject hexagons and triangles.",
+     "to": [
+      "cam",
+      "det"
+     ],
+     "r": [
+      "R09",
+      "R12",
+      "R14"
+     ]
+    },
+    {
+     "id": "F5",
+     "l": "Geolocate targets",
+     "x": 268,
+     "y": 356,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Pixel position + camera calibration + pose → ground coordinate.",
+     "to": [
+      "geo"
+     ]
+    },
+    {
+     "id": "F6",
+     "l": "Compute release point",
+     "x": 268,
+     "y": 410,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Release point from wind and payload ballistics (CARP).",
+     "to": [
+      "carp"
+     ],
+     "r": [
+      "R21"
+     ]
+    },
+    {
+     "id": "F7",
+     "l": "Release payload",
+     "x": 268,
+     "y": 464,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Release the two identical payloads one after the other.",
+     "to": [
+      "rel",
+      "mis"
+     ],
+     "r": [
+      "R13"
+     ]
+    },
+    {
+     "id": "F15",
+     "l": "Distribute and monitor power",
+     "x": 268,
+     "y": 518,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Missing function found by the book check: battery, distribution, voltage regulation and current monitoring.",
+     "to": [
+      "bat",
+      "pcb",
+      "reg",
+      "psw"
+     ]
+    },
+    {
+     "id": "F8",
+     "l": "Exchange telemetry",
+     "x": 506,
+     "y": 140,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "End-to-end encrypted telemetry and mission upload.",
+     "to": [
+      "tel",
+      "gsw"
+     ],
+     "r": [
+      "R05"
+     ]
+    },
+    {
+     "id": "F9",
+     "l": "Accept manual override",
+     "x": 506,
+     "y": 194,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Encrypted RC; arm/disarm by stick. Not used in the normal mission; the pilot takes over only in an emergency.",
+     "to": [
+      "rc",
+      "mis"
+     ],
+     "st": "opt",
+     "r": [
+      "R04",
+      "R07",
+      "R24"
+     ]
+    },
+    {
+     "id": "F10",
+     "l": "Enter failsafe (≤ 5 s)",
+     "x": 506,
+     "y": 248,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "On signal loss within 5 s: throttle cut, full up elevator, full right rudder and aileron, flaps fully down.",
+     "to": [
+      "fs"
+     ],
+     "r": [
+      "R04",
+      "R08"
+     ]
+    },
+    {
+     "id": "F11",
+     "l": "Cut power (≤ 2 s)",
+     "x": 506,
+     "y": 302,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Integrated power on/off without an external breaker.",
+     "to": [
+      "psw"
+     ],
+     "r": [
+      "R06"
+     ]
+    },
+    {
+     "id": "F12",
+     "l": "Show labeled detection",
+     "x": 506,
+     "y": 356,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "The evidence screen the referee sees.",
+     "to": [
+      "disp",
+      "dl"
+     ],
+     "r": [
+      "R15"
+     ]
+    },
+    {
+     "id": "F13",
+     "l": "Log flight data",
+     "x": 506,
+     "y": 410,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "A record of every flight, for the paper and for offline learning.",
+     "to": [
+      "logan",
+      "ekf"
+     ]
+    },
+    {
+     "id": "F14",
+     "l": "Pack into cylindrical box",
+     "x": 506,
+     "y": 464,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Everything including the payloads inside a cylinder of circular cross-section.",
+     "to": [
+      "wing",
+      "fus",
+      "box"
+     ],
+     "r": [
+      "R16",
+      "R10"
+     ]
+    },
+    {
+     "id": "F16",
+     "l": "Stream live video to GCS",
+     "x": 506,
+     "y": 518,
+     "w": 226,
+     "h": 42,
+     "k": "fn",
+     "d": "Continuous live video during the flight; the operator watches and the labeled detection is drawn on top.",
+     "to": [
+      "cam",
+      "dl",
+      "disp"
+     ],
+     "r": [
+      "R23"
+     ]
+    },
+    {
+     "id": "aP",
+     "l": "Safety Pilot (standby)",
+     "x": 20,
+     "y": 150,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Student member; hands off the transmitter during the mission. RC is only an emergency backup."
+    },
+    {
+     "id": "aG",
+     "l": "GCS Operator",
+     "x": 20,
+     "y": 300,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Uploads and watches the mission."
+    },
+    {
+     "id": "aC",
+     "l": "Assembly Crew",
+     "x": 20,
+     "y": 450,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Max 3 people; a 4th only prepares the GCS."
+    },
+    {
+     "id": "aR",
+     "l": "Flight Referee",
+     "x": 790,
+     "y": 300,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Verifies the detection on screen."
+    },
+    {
+     "id": "aT",
+     "l": "Targets (4×4, 2×2)",
+     "x": 790,
+     "y": 450,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Blue 4×4 and red 2×2 square targets."
+    },
+    {
+     "id": "aD",
+     "l": "Decoy targets (hex, tri)",
+     "x": 790,
+     "y": 150,
+     "w": 190,
+     "h": 56,
+     "k": "actor",
+     "d": "Rotary-wing targets: must not be detected."
+    },
+    {
+     "id": "aE",
+     "l": "Environment (wind)",
+     "x": 300,
+     "y": 20,
+     "w": 180,
+     "h": 56,
+     "k": "actor",
+     "d": "Wind and gusts."
+    },
+    {
+     "id": "aS",
+     "l": "GNSS",
+     "x": 520,
+     "y": 20,
+     "w": 180,
+     "h": 56,
+     "k": "actor",
+     "d": "Position and time source."
+    }
+   ],
+   "edges": [
+    [
+     "aP",
+     "F9",
+     "override (emergency)",
+     "neg"
+    ],
+    [
+     "aG",
+     "F8",
+     "mission upload"
+    ],
+    [
+     "F8",
+     "aG",
+     "telemetry"
+    ],
+    [
+     "aC",
+     "F14",
+     "assemble / pack"
+    ],
+    [
+     "aC",
+     "F11",
+     "power on / off"
+    ],
+    [
+     "F12",
+     "aR",
+     "labeled image"
+    ],
+    [
+     "aT",
+     "F4",
+     "visual signature"
+    ],
+    [
+     "aD",
+     "F4",
+     "must be rejected",
+     "neg"
+    ],
+    [
+     "aE",
+     "F1",
+     "wind / gust"
+    ],
+    [
+     "aS",
+     "F2",
+     "position fix"
+    ],
+    [
+     "F7",
+     "aT",
+     "payload"
+    ],
+    [
+     "F2",
+     "F3",
+     "state"
+    ],
+    [
+     "F2",
+     "F5",
+     "pose"
+    ],
+    [
+     "F4",
+     "F5",
+     "pixel box"
+    ],
+    [
+     "F5",
+     "F6",
+     "target position"
+    ],
+    [
+     "F6",
+     "F7",
+     "release time"
+    ],
+    [
+     "F9",
+     "F10",
+     "link status"
+    ],
+    [
+     "F4",
+     "F12",
+     "detections"
+    ],
+    [
+     "F15",
+     "F3",
+     "electrical power"
+    ],
+    [
+     "F16",
+     "aG",
+     "live video"
+    ]
+   ]
+  },
+  {
+   "id": "la",
+   "code": "LA",
+   "name": "Logical Architecture",
+   "tr": "Which parts inside?",
+   "H": 710,
+   "g": {
+    "q": "Which logical parts take on the functions? No brands or models yet, only responsibilities.",
+    "book": "NASA: Logical Decomposition (process 3). Kossiakoff: Functional definition.",
+    "out": "Components, function → component allocation, derived requirements, budgets (mass, error).",
+    "read": "Blue box: logical component. Frame: subsystem. Red-orange border: the team’s own work. Arrow: data or energy between components."
+   },
+   "nodes": [
+    {
+     "id": "g_per",
+     "l": "Perception and sensing",
+     "x": 20,
+     "y": 20,
+     "w": 230,
+     "h": 310,
+     "k": "grp",
+     "d": "From images and sensors to information."
+    },
+    {
+     "id": "cam",
+     "l": "Camera",
+     "x": 35,
+     "y": 62,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Single camera on the companion computer. A second camera is forbidden.",
+     "to": [
+      "p_cam"
+     ],
+     "r": [
+      "R09"
+     ]
+    },
+    {
+     "id": "det",
+     "l": "Target detector",
+     "x": 35,
+     "y": 124,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Classical layer (colour + shape) + an ML layer trained offline.",
+     "to": [
+      "p_jet"
+     ],
+     "st": "custom",
+     "r": [
+      "R14"
+     ]
+    },
+    {
+     "id": "geo",
+     "l": "Geolocator",
+     "x": 35,
+     "y": 186,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Pixel → ground coordinate; calibration + pose.",
+     "to": [
+      "p_jet"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "sens",
+     "l": "Navigation sensors",
+     "x": 35,
+     "y": 248,
+     "w": 200,
+     "h": 52,
+     "k": "lc",
+     "d": "GNSS, IMU, barometer, airspeed. Added after the book check found it missing.",
+     "to": [
+      "p_gnss",
+      "p_pit",
+      "p_fc"
+     ]
+    },
+    {
+     "id": "g_fm",
+     "l": "Flight management (ArduPlane)",
+     "x": 270,
+     "y": 20,
+     "w": 300,
+     "h": 310,
+     "k": "grp",
+     "d": "Proven autopilot: not written from scratch; tuned and verified."
+    },
+    {
+     "id": "ekf",
+     "l": "State estimator (EKF3)",
+     "x": 285,
+     "y": 62,
+     "w": 130,
+     "h": 52,
+     "k": "lc",
+     "d": "Position, attitude and wind estimation.",
+     "to": [
+      "p_fc"
+     ]
+    },
+    {
+     "id": "guid",
+     "l": "Guidance (L1 / NPFG)",
+     "x": 425,
+     "y": 62,
+     "w": 130,
+     "h": 52,
+     "k": "lc",
+     "d": "Path following, figure-eight route.",
+     "to": [
+      "p_fc"
+     ]
+    },
+    {
+     "id": "tecs",
+     "l": "Energy control (TECS)",
+     "x": 285,
+     "y": 126,
+     "w": 130,
+     "h": 52,
+     "k": "lc",
+     "d": "Speed and height: pitch and throttle.",
+     "to": [
+      "p_fc"
+     ]
+    },
+    {
+     "id": "att",
+     "l": "Attitude / rate control",
+     "x": 425,
+     "y": 126,
+     "w": 130,
+     "h": 52,
+     "k": "lc",
+     "d": "Inner loops, servo commands.",
+     "to": [
+      "p_fc"
+     ]
+    },
+    {
+     "id": "mis",
+     "l": "Mission manager",
+     "x": 285,
+     "y": 190,
+     "w": 270,
+     "h": 46,
+     "k": "lc",
+     "d": "Mission flow and mode logic (autonomous / manual takeover); parameter-set switch at release (gain scheduling).",
+     "to": [
+      "p_fc"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "fs",
+     "l": "Failsafe manager",
+     "x": 285,
+     "y": 250,
+     "w": 270,
+     "h": 46,
+     "k": "lc",
+     "d": "Rulebook surface configuration, ≤ 5 s.",
+     "to": [
+      "p_fc"
+     ],
+     "r": [
+      "R08"
+     ]
+    },
+    {
+     "id": "g_pay",
+     "l": "Payload",
+     "x": 590,
+     "y": 20,
+     "w": 180,
+     "h": 250,
+     "k": "grp",
+     "d": "Release chain."
+    },
+    {
+     "id": "carp",
+     "l": "Release planner (CARP)",
+     "x": 605,
+     "y": 62,
+     "w": 150,
+     "h": 52,
+     "k": "lc",
+     "d": "Wind + ballistic model; the drag model is learned offline from drops.",
+     "to": [
+      "p_jet"
+     ],
+     "st": "custom",
+     "r": [
+      "R21"
+     ]
+    },
+    {
+     "id": "rel",
+     "l": "Release mechanism",
+     "x": 605,
+     "y": 186,
+     "w": 150,
+     "h": 52,
+     "k": "lc",
+     "d": "Two payloads over the CG; the payload carries no electronics.",
+     "to": [
+      "p_rel",
+      "p_srv"
+     ],
+     "st": "custom",
+     "r": [
+      "R13"
+     ]
+    },
+    {
+     "id": "g_gnd",
+     "l": "Ground segment",
+     "x": 790,
+     "y": 20,
+     "w": 190,
+     "h": 250,
+     "k": "grp",
+     "d": "Ground station."
+    },
+    {
+     "id": "gsw",
+     "l": "GCS software",
+     "x": 805,
+     "y": 62,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "Mission Planner / QGC.",
+     "to": [
+      "p_gcs"
+     ]
+    },
+    {
+     "id": "disp",
+     "l": "Detection display",
+     "x": 805,
+     "y": 124,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "Referee screen: labeled image.",
+     "to": [
+      "p_gcs"
+     ],
+     "st": "custom",
+     "r": [
+      "R15"
+     ]
+    },
+    {
+     "id": "logan",
+     "l": "Log analysis",
+     "x": 805,
+     "y": 186,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "Post-flight analysis, offline training.",
+     "to": [
+      "p_gcs"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "g_com",
+     "l": "Communication",
+     "x": 20,
+     "y": 360,
+     "w": 230,
+     "h": 232,
+     "k": "grp",
+     "d": "Encrypted links."
+    },
+    {
+     "id": "rc",
+     "l": "RC link",
+     "x": 35,
+     "y": 402,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Encrypted RC.",
+     "to": [
+      "p_rx",
+      "p_tx"
+     ],
+     "r": [
+      "R04"
+     ]
+    },
+    {
+     "id": "tel",
+     "l": "Telemetry link",
+     "x": 35,
+     "y": 464,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Encrypted MAVLink.",
+     "to": [
+      "p_tr",
+      "p_gtr"
+     ],
+     "r": [
+      "R05"
+     ]
+    },
+    {
+     "id": "dl",
+     "l": "Detection downlink",
+     "x": 35,
+     "y": 526,
+     "w": 200,
+     "h": 46,
+     "k": "lc",
+     "d": "Carries the labeled image to the ground. Added when the check found a physical node with no logical counterpart.",
+     "to": [
+      "p_vl"
+     ]
+    },
+    {
+     "id": "g_pow",
+     "l": "Power",
+     "x": 270,
+     "y": 360,
+     "w": 300,
+     "h": 170,
+     "k": "grp",
+     "d": "Battery → distribution → loads."
+    },
+    {
+     "id": "bat",
+     "l": "Battery",
+     "x": 285,
+     "y": 402,
+     "w": 130,
+     "h": 46,
+     "k": "lc",
+     "d": "6S; size may shrink to match the flight time.",
+     "to": [
+      "p_bat"
+     ]
+    },
+    {
+     "id": "pcb",
+     "l": "Power distribution",
+     "x": 425,
+     "y": 402,
+     "w": 130,
+     "h": 46,
+     "k": "lc",
+     "d": "Own PCB: fuse, current sensing, rails.",
+     "to": [
+      "p_pcb"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "psw",
+     "l": "Power switch",
+     "x": 285,
+     "y": 464,
+     "w": 130,
+     "h": 46,
+     "k": "lc",
+     "d": "≤ 2 s cut, no external breaker.",
+     "to": [
+      "p_pcb"
+     ],
+     "st": "custom",
+     "r": [
+      "R06"
+     ]
+    },
+    {
+     "id": "reg",
+     "l": "Regulators (BEC)",
+     "x": 425,
+     "y": 464,
+     "w": 130,
+     "h": 46,
+     "k": "lc",
+     "d": "5 V and companion-computer supply.",
+     "to": [
+      "p_pcb"
+     ]
+    },
+    {
+     "id": "g_prop",
+     "l": "Propulsion",
+     "x": 590,
+     "y": 360,
+     "w": 180,
+     "h": 170,
+     "k": "grp",
+     "d": "Thrust chain; unchanged after technical inspection."
+    },
+    {
+     "id": "esc",
+     "l": "ESC",
+     "x": 605,
+     "y": 402,
+     "w": 150,
+     "h": 46,
+     "k": "lc",
+     "d": "Motor driver.",
+     "to": [
+      "p_esc"
+     ],
+     "r": [
+      "R19"
+     ]
+    },
+    {
+     "id": "motor",
+     "l": "Motor + propeller",
+     "x": 605,
+     "y": 464,
+     "w": 150,
+     "h": 46,
+     "k": "lc",
+     "d": "Chosen by thrust test.",
+     "to": [
+      "p_mot"
+     ],
+     "r": [
+      "R19"
+     ]
+    },
+    {
+     "id": "g_air",
+     "l": "Airframe",
+     "x": 790,
+     "y": 360,
+     "w": 190,
+     "h": 330,
+     "k": "grp",
+     "d": "The team’s own design and manufacture is mandatory."
+    },
+    {
+     "id": "wing",
+     "l": "Wing",
+     "x": 805,
+     "y": 402,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "W/S ≈ 9.5 kg/m², AR 8–9 (first estimate); segmented.",
+     "to": [
+      "p_air"
+     ],
+     "st": "custom",
+     "r": [
+      "R02"
+     ]
+    },
+    {
+     "id": "fus",
+     "l": "Fuselage + payload bay",
+     "x": 805,
+     "y": 462,
+     "w": 160,
+     "h": 52,
+     "k": "lc",
+     "d": "Payload bay over the CG so the CG does not shift at release.",
+     "to": [
+      "p_air"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "emp",
+     "l": "Empennage",
+     "x": 805,
+     "y": 528,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "Tail; static margin.",
+     "to": [
+      "p_air"
+     ],
+     "st": "custom"
+    },
+    {
+     "id": "surf",
+     "l": "Control surfaces",
+     "x": 805,
+     "y": 586,
+     "w": 160,
+     "h": 46,
+     "k": "lc",
+     "d": "Aileron, elevator, rudder, flap.",
+     "to": [
+      "p_srv"
+     ]
+    },
+    {
+     "id": "box",
+     "l": "Storage box",
+     "x": 805,
+     "y": 640,
+     "w": 160,
+     "h": 40,
+     "k": "lc",
+     "d": "Cylinder of circular cross-section.",
+     "to": [
+      "p_box"
+     ],
+     "st": "custom",
+     "r": [
+      "R16"
+     ]
+    }
+   ],
+   "edges": [
+    [
+     "cam",
+     "det",
+     "frames"
+    ],
+    [
+     "det",
+     "geo",
+     "pixel boxes"
+    ],
+    [
+     "sens",
+     "ekf",
+     "measurements"
+    ],
+    [
+     "ekf",
+     "geo",
+     "pose"
+    ],
+    [
+     "geo",
+     "carp",
+     "target position"
+    ],
+    [
+     "ekf",
+     "carp",
+     "wind, velocity"
+    ],
+    [
+     "carp",
+     "mis",
+     "release point"
+    ],
+    [
+     "mis",
+     "rel",
+     "drop command"
+    ],
+    [
+     "mis",
+     "guid",
+     "waypoints"
+    ],
+    [
+     "guid",
+     "att",
+     "roll demand"
+    ],
+    [
+     "tecs",
+     "att",
+     "pitch demand"
+    ],
+    [
+     "tecs",
+     "esc",
+     "throttle"
+    ],
+    [
+     "att",
+     "surf",
+     "servo commands"
+    ],
+    [
+     "esc",
+     "motor",
+     "3-phase power"
+    ],
+    [
+     "rc",
+     "fs",
+     "link status"
+    ],
+    [
+     "rc",
+     "mis",
+     "mode / override"
+    ],
+    [
+     "tel",
+     "gsw",
+     "MAVLink"
+    ],
+    [
+     "det",
+     "dl",
+     "labeled image"
+    ],
+    [
+     "dl",
+     "disp",
+     "downlink"
+    ],
+    [
+     "fs",
+     "mis",
+     "failsafe mode"
+    ],
+    [
+     "bat",
+     "pcb",
+     "6S power"
+    ],
+    [
+     "psw",
+     "pcb",
+     "enable"
+    ],
+    [
+     "pcb",
+     "esc",
+     "battery rail"
+    ],
+    [
+     "pcb",
+     "reg",
+     "battery rail"
+    ],
+    [
+     "gsw",
+     "logan",
+     "logs"
+    ]
+   ]
+  },
+  {
+   "id": "pa",
+   "code": "PA",
+   "name": "Physical Architecture",
+   "tr": "Which hardware, how linked?",
+   "H": 660,
+   "g": {
+    "q": "Which real hardware carries the logical parts, and which cable or protocol connects them?",
+    "book": "NASA: Design Solution (process 4). Kossiakoff: Physical definition.",
+    "out": "Hardware selection, make / buy decision, interface list (ICD), an owner for every interface.",
+    "read": "Yellow box: real hardware. Dashed border: not chosen yet. Red-orange border: own manufacture. Arrow: cable, protocol or RF link."
+   },
+   "nodes": [
+    {
+     "id": "p_cam",
+     "l": "Camera (TBD)",
+     "x": 40,
+     "y": 40,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Fixed FOV, preferably global shutter; calibration script ready.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_jet",
+     "l": "Jetson Orin Nano",
+     "x": 300,
+     "y": 40,
+     "w": 220,
+     "h": 64,
+     "k": "pn",
+     "d": "Detector, geolocator, CARP. Off-the-shelf hardware, own software. Power mode 7–25 W.",
+     "st": "custom"
+    },
+    {
+     "id": "p_vl",
+     "l": "Detection video link (TBD)",
+     "x": 600,
+     "y": 40,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Carries the labeled image to the ground.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_gcs",
+     "l": "GCS laptop",
+     "x": 810,
+     "y": 40,
+     "w": 170,
+     "h": 120,
+     "k": "pn",
+     "d": "Mission Planner / QGC + own detection screen and log analysis.",
+     "st": "custom"
+    },
+    {
+     "id": "p_gnss",
+     "l": "GNSS + compass",
+     "x": 40,
+     "y": 180,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Existing module; model to be verified."
+    },
+    {
+     "id": "p_pit",
+     "l": "Airspeed sensor",
+     "x": 40,
+     "y": 270,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Pitot + differential pressure; outside the prop wash."
+    },
+    {
+     "id": "p_fc",
+     "l": "Cube Orange+ (ArduPlane)",
+     "x": 300,
+     "y": 190,
+     "w": 220,
+     "h": 110,
+     "k": "pn",
+     "d": "Autopilot: EKF3, L1/NPFG, TECS, failsafe; internal IMU and barometer. Proven, not written from scratch."
+    },
+    {
+     "id": "p_rx",
+     "l": "RC receiver (encrypted)",
+     "x": 600,
+     "y": 180,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Encrypted link required; not chosen yet.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_tr",
+     "l": "Telemetry radio (encrypted)",
+     "x": 600,
+     "y": 270,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Encrypted MAVLink; not chosen yet.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_tx",
+     "l": "RC transmitter",
+     "x": 810,
+     "y": 190,
+     "w": 170,
+     "h": 56,
+     "k": "pn",
+     "d": "Pilot’s transmitter.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_gtr",
+     "l": "Ground telemetry radio",
+     "x": 810,
+     "y": 270,
+     "w": 170,
+     "h": 56,
+     "k": "pn",
+     "d": "GCS side.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_bat",
+     "l": "6S battery (size TBD)",
+     "x": 40,
+     "y": 420,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "The existing 10 Ah pack may be oversized for a 4 kg aircraft.",
+     "st": "tbd"
+    },
+    {
+     "id": "p_pcb",
+     "l": "Power PCB",
+     "x": 300,
+     "y": 420,
+     "w": 220,
+     "h": 64,
+     "k": "pn",
+     "d": "Own board: power switch, fuse, current sensing, BEC.",
+     "st": "custom"
+    },
+    {
+     "id": "p_esc",
+     "l": "ESC (Hobbywing)",
+     "x": 600,
+     "y": 420,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Existing; current limit to be verified."
+    },
+    {
+     "id": "p_mot",
+     "l": "Motor + prop (SunnySky)",
+     "x": 810,
+     "y": 420,
+     "w": 170,
+     "h": 56,
+     "k": "pn",
+     "d": "Existing; thrust test needed."
+    },
+    {
+     "id": "p_srv",
+     "l": "Servos",
+     "x": 600,
+     "y": 540,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Control surfaces + release servo."
+    },
+    {
+     "id": "p_rel",
+     "l": "Release mechanism",
+     "x": 810,
+     "y": 540,
+     "w": 170,
+     "h": 56,
+     "k": "pn",
+     "d": "3D-printed, own design.",
+     "st": "custom"
+    },
+    {
+     "id": "p_air",
+     "l": "Airframe (segmented)",
+     "x": 40,
+     "y": 540,
+     "w": 180,
+     "h": 56,
+     "k": "pn",
+     "d": "Own design; 3D print / composite.",
+     "st": "custom"
+    },
+    {
+     "id": "p_box",
+     "l": "Storage box",
+     "x": 300,
+     "y": 540,
+     "w": 220,
+     "h": 56,
+     "k": "pn",
+     "d": "Cylinder of circular cross-section; volume score.",
+     "st": "custom"
+    }
+   ],
+   "edges": [
+    [
+     "p_cam",
+     "p_jet",
+     "CSI / USB"
+    ],
+    [
+     "p_jet",
+     "p_fc",
+     "UART · MAVLink"
+    ],
+    [
+     "p_jet",
+     "p_vl",
+     "labeled frames"
+    ],
+    [
+     "p_vl",
+     "p_gcs",
+     "RF / Wi-Fi"
+    ],
+    [
+     "p_gnss",
+     "p_fc",
+     "UART + I²C"
+    ],
+    [
+     "p_pit",
+     "p_fc",
+     "I²C"
+    ],
+    [
+     "p_rx",
+     "p_fc",
+     "CRSF / SBUS"
+    ],
+    [
+     "p_tx",
+     "p_rx",
+     "2.4 GHz, encrypted"
+    ],
+    [
+     "p_tr",
+     "p_fc",
+     "UART · MAVLink"
+    ],
+    [
+     "p_gtr",
+     "p_tr",
+     "RF, encrypted"
+    ],
+    [
+     "p_gtr",
+     "p_gcs",
+     "USB"
+    ],
+    [
+     "p_bat",
+     "p_pcb",
+     "XT60 / XT90"
+    ],
+    [
+     "p_pcb",
+     "p_esc",
+     "battery rail"
+    ],
+    [
+     "p_pcb",
+     "p_fc",
+     "5 V + current sense"
+    ],
+    [
+     "p_pcb",
+     "p_jet",
+     "regulated supply"
+    ],
+    [
+     "p_fc",
+     "p_esc",
+     "PWM / DShot"
+    ],
+    [
+     "p_esc",
+     "p_mot",
+     "3-phase"
+    ],
+    [
+     "p_fc",
+     "p_srv",
+     "PWM"
+    ],
+    [
+     "p_srv",
+     "p_rel",
+     "actuates"
+    ]
+   ]
+  }
+ ],
+ "req": [
+  [
+   "R01",
+   "Take-off mass including payloads shall not exceed 4 kg.",
+   "Above it the aircraft may not fly; a non-compliant aircraft is eliminated.",
+   "T",
+   "Rulebook p.26, 34",
+   [
+    "F1"
+   ]
+  ],
+  [
+   "R02",
+   "The airframe shall be designed and manufactured by the team.",
+   "A bought or copied aircraft is eliminated.",
+   "I",
+   "Rulebook p.26",
+   [
+    "F1",
+    "F14"
+   ]
+  ],
+  [
+   "R04",
+   "The RC link shall be end-to-end encrypted and shall enter failsafe within 5 s of signal loss.",
+   "Safety inspection; failing it means no flight.",
+   "T",
+   "Rulebook p.34",
+   [
+    "F9",
+    "F10"
+   ]
+  ],
+  [
+   "R05",
+   "Telemetry shall be end-to-end encrypted and tested before the competition.",
+   "Risk of interfering with other teams.",
+   "T",
+   "Rulebook p.35",
+   [
+    "F8"
+   ]
+  ],
+  [
+   "R06",
+   "An integrated power on/off switch shall cut power within 2 s without an external breaker.",
+   "Without it there is no flight permission.",
+   "D",
+   "Rulebook p.34–35",
+   [
+    "F11"
+   ]
+  ],
+  [
+   "R07",
+   "Motors shall be armed and disarmed by transmitter stick movement.",
+   "Technical-inspection requirement.",
+   "D",
+   "Rulebook p.32–33",
+   [
+    "F9"
+   ]
+  ],
+  [
+   "R08",
+   "On failsafe the throttle shall be cut, with full up elevator, full right rudder and aileron, and flaps fully down.",
+   "Mandatory configuration in the rulebook.",
+   "T",
+   "Rulebook p.33",
+   [
+    "F10"
+   ]
+  ],
+  [
+   "R09",
+   "Image processing shall use a single camera through the companion computer.",
+   "A second camera is strictly forbidden.",
+   "I",
+   "Rulebook p.39",
+   [
+    "F4"
+   ]
+  ],
+  [
+   "R10",
+   "Setup and flight preparation shall each take at most 8 min; power shall be off in the box.",
+   "If exceeded the flight attempt is lost; time score.",
+   "D",
+   "Rulebook p.29",
+   [
+    "F14",
+    "F11"
+   ]
+  ],
+  [
+   "R11",
+   "Task 1 shall complete two figure-eight laps, passing the poles on the outside, within 5 min.",
+   "If it fails, Task 2 cannot be attempted.",
+   "T",
+   "Rulebook p.30, 37",
+   [
+    "F3"
+   ]
+  ],
+  [
+   "R12",
+   "Task 2 shall take at most 10 min; target detection shall happen after pole 2 is passed on the outside.",
+   "Rulebook rule.",
+   "T",
+   "Rulebook p.40",
+   [
+    "F3",
+    "F4"
+   ]
+  ],
+  [
+   "R13",
+   "The two payloads shall be identical except for colour, unmarked, without electronics, and shall not break on impact.",
+   "A broken payload is not measured.",
+   "I",
+   "Rulebook p.27",
+   [
+    "F7"
+   ]
+  ],
+  [
+   "R14",
+   "The system shall not detect hexagon or triangle targets as targets.",
+   "Risk of dropping on the wrong target.",
+   "T",
+   "Rulebook p.28",
+   [
+    "F4"
+   ]
+  ],
+  [
+   "R15",
+   "The labeled detection image shall be shown live to the referee on the ground station.",
+   "Otherwise no accuracy points.",
+   "D",
+   "Rulebook p.23, 39",
+   [
+    "F12"
+   ]
+  ],
+  [
+   "R16",
+   "The box shall be a closed cylinder of circular cross-section containing every component including the payloads.",
+   "0–5 penalty per missing part; volume score.",
+   "I",
+   "Rulebook p.28–29",
+   [
+    "F14"
+   ]
+  ],
+  [
+   "R17",
+   "Flight altitude shall not exceed 120 m AGL.",
+   "SHGM and rulebook limit.",
+   "A",
+   "Rulebook p.23",
+   [
+    "F3"
+   ]
+  ],
+  [
+   "R18",
+   "Take-off, flight and landing shall be autonomous (goal).",
+   "c = 1; a manual take-off or landing multiplies the score by 0.7.",
+   "D",
+   "Rulebook p.62",
+   [
+    "F3"
+   ]
+  ],
+  [
+   "R19",
+   "Motor, propeller and ESC shall not change after technical inspection.",
+   "A change means elimination.",
+   "I",
+   "Rulebook p.27",
+   [
+    "F1"
+   ]
+  ],
+  [
+   "R20",
+   "No damage other than to the propeller shall occur on landing.",
+   "Otherwise the flight fails.",
+   "I",
+   "Rulebook p.31",
+   [
+    "F3"
+   ]
+  ],
+  [
+   "R22",
+   "After setup, the system shall complete the mission from take-off to landing without human intervention (goal: 0 interventions per flight).",
+   "Main team goal; c = 1 and a reproducible paper.",
+   "D",
+   "Team goal",
+   [
+    "F3",
+    "F4",
+    "F6",
+    "F7"
+   ]
+  ],
+  [
+   "R23",
+   "Camera video shall be viewable live on the GCS throughout the flight; latency and frame-rate limits TBR.",
+   "Monitoring, evidence for the referee, noticing emergencies.",
+   "T",
+   "Team goal + Rulebook p.23",
+   [
+    "F16"
+   ]
+  ],
+  [
+   "R24",
+   "The pilot shall be able to take manual control at any moment of the flight (emergency only).",
+   "Last safety layer for inversion, loss of control or leaving the field.",
+   "D",
+   "Team decision (safety)",
+   [
+    "F9"
+   ]
+  ],
+  [
+   "R25",
+   "Payload carried shall be at least 40 % of take-off mass (threshold: 1.6 kg of 4 kg); objective: at least 50 % (2.0 kg) with empty mass not exceeding 2.0 kg; design-to empty mass 1.7 kg. TBR after the first weighed prototype.",
+   "Payload carried (20 pts) and empty mass (10 pts) are the largest score items; scores are relative to the best team. Two levels keep a margin instead of a single hard number.",
+   "T",
+   "Team goal (decided 2026-12-05)",
+   [
+    "F1",
+    "F7"
+   ]
+  ],
+  [
+   "R21",
+   "The drop error on the 2×2 target shall stay below a limit to be set (TBR); the error budget shall be split into navigation, latency, wind and ballistic shares.",
+   "Derived: accuracy is worth 30 points. The team sets the limit after testing.",
+   "A",
+   "Derived",
+   [
+    "F6",
+    "F7"
+   ]
+  ]
+ ],
+ "moe": [
+  [
+   "2×2 accuracy",
+   20
+  ],
+  [
+   "Payload carried",
+   20
+  ],
+  [
+   "Flight time (T1 12 + T2 8)",
+   20
+  ],
+  [
+   "4×4 accuracy",
+   10
+  ],
+  [
+   "Box volume",
+   10
+  ],
+  [
+   "Setup time",
+   10
+  ],
+  [
+   "Empty mass",
+   10
+  ]
+ ],
+ "tpm": [
+  [
+   "Take-off mass (loaded)",
+   "kg",
+   "≤ 4",
+   "R01"
+  ],
+  [
+   "Empty mass",
+   "kg",
+   "design-to 1.7 · objective ≤ 2.0",
+   "R25"
+  ],
+  [
+   "Payload fraction",
+   "% of TOW",
+   "threshold ≥ 40 · objective ≥ 50",
+   "R25"
+  ],
+  [
+   "Box volume",
+   "L",
+   "lowest",
+   "R16"
+  ],
+  [
+   "Setup time",
+   "min",
+   "≤ 8",
+   "R10"
+  ],
+  [
+   "Task 1 time",
+   "min",
+   "≤ 5",
+   "R11"
+  ],
+  [
+   "Task 2 time",
+   "min",
+   "≤ 10",
+   "R12"
+  ],
+  [
+   "2×2 drop error",
+   "m",
+   "measured up to 20; target TBR",
+   "R21"
+  ],
+  [
+   "Manual interventions",
+   "per flight",
+   "0",
+   "R22"
+  ],
+  [
+   "Live video latency",
+   "ms",
+   "TBR",
+   "R23"
+  ]
+ ],
+ "conops": [
+  [
+   "Box",
+   "The aircraft arrives disassembled in its box; size and mass check."
+  ],
+  [
+   "≤ 8 min",
+   "Setup: assembly, payloads, power connections (max 3 people)."
+  ],
+  [
+   "≤ 8 min",
+   "Preparation: GPS fix, arming, checks."
+  ],
+  [
+   "≤ 5 min",
+   "Task 1: autonomous take-off, pole 2 on the outside, 2 laps of ∞, finish line, autonomous landing."
+  ],
+  [
+   "≤ 10 min",
+   "Task 2: take-off, pole 2, search, detection, separate drops on the 4×4 and 2×2 targets, finish line, autonomous landing."
+  ],
+  [
+   "Throughout",
+   "Live video and telemetry watched on the GCS; nobody touches the transmitter."
+  ]
+ ],
+ "offn": [
+  [
+   "Inversion / loss of control",
+   "The pilot takes over (optional layer); the event is logged and analysed."
+  ],
+  [
+   "RC loss",
+   "Rulebook failsafe configuration within 5 s."
+  ],
+  [
+   "Referee sees danger",
+   "Landing via failsafe; no appeal."
+  ],
+  [
+   "Target not found",
+   "Second search pass within the time budget (proposed; to be defined)."
+  ],
+  [
+   "Telemetry loss",
+   "Behaviour to be defined: continue the mission or return home."
+  ],
+  [
+   "Wind > 25 km/h",
+   "The competition halts; design limits should be chosen for this speed."
+  ],
+  [
+   "Crash on landing",
+   "The flight fails; technical inspection again."
+  ]
+ ],
+ "phases": [
+  {
+   "id": "p0",
+   "name": "Research and concept",
+   "lt": "Pre-Phase A: learning the field",
+   "gate": [
+    "MCR",
+    "competition and concept decision"
+   ],
+   "items": [
+    [
+     "p0a",
+     "2026 rulebooks collected and summarised (İHA + SİHA)"
+    ],
+    [
+     "p0b",
+     "Mandatory rules skill (İHA Fixed Wing)"
+    ],
+    [
+     "p0c",
+     "Video courses noted (T3, GabeFPV, NPTEL, Simulink)"
+    ],
+    [
+     "p0d",
+     "SE books study skill (NASA + Kossiakoff)"
+    ],
+    [
+     "p0e",
+     "First sizing: W/S and AR range found",
+     "wing"
+    ],
+    [
+     "p0f",
+     "VTOL exploration for SİHA"
+    ],
+    [
+     "p0g",
+     "Camera calibration script ready",
+     "p_cam"
+    ],
+    [
+     "p0h",
+     "Capella project started (OA)"
+    ],
+    [
+     "p0i",
+     "Overall summary document"
+    ],
+    [
+     "p0l",
+     "Architecture page reviewed against the books"
+    ],
+    [
+     "p0m",
+     "Full autonomy set as the main goal"
+    ],
+    [
+     "p0n",
+     "Project log started"
+    ],
+    [
+     "p0o",
+     "Prototype moved to English; model separated; inventory added"
+    ]
+   ]
+  },
+  {
+   "id": "pD",
+   "name": "Design definition",
+   "lt": "Left arm of the V: OA → SA → LA → PA",
+   "gate": [
+    "SRR → PDR",
+    "requirements frozen; PSR submitted"
+   ],
+   "items": [
+    [
+     "p0j",
+     "Trade study: İHA or SİHA (weighted matrix + sensitivity)"
+    ],
+    [
+     "pDa",
+     "Needs, goals and measures of effectiveness (NGO, MOE) written",
+     "ent_team"
+    ],
+    [
+     "pDb",
+     "ConOps: nominal and off-nominal scenarios",
+     "oa4"
+    ],
+    [
+     "p0k",
+     "Requirements approved by the team with rationale and verification method",
+     "sys"
+    ],
+    [
+     "pDc",
+     "2–3 alternative configurations compared",
+     "wing"
+    ],
+    [
+     "pDd",
+     "Allocation check: no orphan function, no purposeless component",
+     "mis"
+    ],
+    [
+     "pDe",
+     "Interface list (ICD) with an owner for each interface",
+     "p_fc"
+    ],
+    [
+     "pDf",
+     "TPMs and mass budget with margins",
+     "F1"
+    ],
+    [
+     "pDg",
+     "Risk list (‘Given … may … leading to …’)"
+    ]
+   ]
+  },
+  {
+   "id": "p1",
+   "name": "Component verification",
+   "lt": "Verification: every PA part on its own",
+   "gate": [
+    "CDR",
+    "build drawings and test plan ready"
+   ],
+   "items": [
+    [
+     "p1a",
+     "Existing equipment inventory verified (model, condition)"
+    ],
+    [
+     "p1b",
+     "Motor + propeller thrust test",
+     "p_mot"
+    ],
+    [
+     "p1c",
+     "Battery size chosen from flight time",
+     "p_bat"
+    ],
+    [
+     "p1d",
+     "Encrypted RC and telemetry chosen",
+     "p_rx"
+    ],
+    [
+     "p1e",
+     "Camera chosen and calibrated",
+     "p_cam"
+    ],
+    [
+     "p1f",
+     "Power PCB designed and tested",
+     "p_pcb"
+    ],
+    [
+     "p1g",
+     "Release mechanism prototype",
+     "p_rel"
+    ]
+   ]
+  },
+  {
+   "id": "p2",
+   "name": "Integration",
+   "lt": "Integration: the LA parts together",
+   "gate": [
+    "TRR",
+    "ready for the first flight test"
+   ],
+   "items": [
+    [
+     "p2a",
+     "Mission scenario in ArduPlane SITL",
+     "mis"
+    ],
+    [
+     "p2b",
+     "Jetson ↔ FC MAVLink link",
+     "p_jet"
+    ],
+    [
+     "p2c",
+     "Classical target detection in a ground test",
+     "det"
+    ],
+    [
+     "p2d",
+     "Hexagon/triangle rejection test set",
+     "det"
+    ],
+    [
+     "p2e",
+     "Geolocation + CARP calculation verified",
+     "carp"
+    ],
+    [
+     "p2f",
+     "Labeled image on the GCS",
+     "disp"
+    ],
+    [
+     "p2g",
+     "Live video on the GCS; latency measured",
+     "F16"
+    ],
+    [
+     "p2h",
+     "Manual override tested on the ground and in SITL",
+     "F9"
+    ]
+   ]
+  },
+  {
+   "id": "p3",
+   "name": "System verification",
+   "lt": "Verification: every SA requirement",
+   "gate": [
+    "Video submission",
+    "flight evidence (≈ system verification evidence)"
+   ],
+   "items": [
+    [
+     "p3a",
+     "Loaded mass ≤ 4 kg weighed",
+     "F1"
+    ],
+    [
+     "p3b",
+     "Failsafe ≤ 5 s and surface configuration tested on the ground",
+     "F10"
+    ],
+    [
+     "p3c",
+     "Power switch ≤ 2 s",
+     "F11"
+    ],
+    [
+     "p3d",
+     "First manual flight and trim",
+     "F3"
+    ],
+    [
+     "p3e",
+     "Autonomous take-off and landing",
+     "F3"
+    ],
+    [
+     "p3f",
+     "Autonomous figure-eight ≤ 5 min",
+     "F3"
+    ],
+    [
+     "p3g",
+     "Payload drop test, accuracy measured",
+     "F7"
+    ],
+    [
+     "p3i",
+     "Full mission flight with zero interventions",
+     "oa8"
+    ],
+    [
+     "p3h",
+     "Requirements verification matrix (RVM) closed",
+     "sys"
+    ]
+   ]
+  },
+  {
+   "id": "p4",
+   "name": "Validation",
+   "lt": "Validation: the OA mission, in real conditions",
+   "gate": [
+    "FRR / ORR",
+    "technical inspection and competition"
+   ],
+   "items": [
+    [
+     "p4a",
+     "Setup from box ≤ 8 min rehearsal",
+     "oa1"
+    ],
+    [
+     "p4b",
+     "Full Task 1 + Task 2 rehearsal",
+     "oa4"
+    ],
+    [
+     "p4g",
+     "ConOps off-nominal scenarios rehearsed",
+     "oa2"
+    ],
+    [
+     "p4c",
+     "PSR (≤ 17 pages) submitted"
+    ],
+    [
+     "p4d",
+     "Preparation and Mission Video (three-way split screen) recorded"
+    ],
+    [
+     "p4e",
+     "SHGM pilot and UAV registrations"
+    ],
+    [
+     "p4f",
+     "Technical inspection final checklist",
+     "r1"
+    ]
+   ]
+  }
+ ],
+ "caps": [
+  [
+   "to",
+   "Autonomous take-off"
+  ],
+  [
+   "f8",
+   "Autonomous figure-eight"
+  ],
+  [
+   "det",
+   "Target detection (squares; hex/tri rejection)"
+  ],
+  [
+   "drop4",
+   "Drop on 4×4 target"
+  ],
+  [
+   "drop2",
+   "Drop on 2×2 target"
+  ],
+  [
+   "land",
+   "Autonomous landing"
+  ],
+  [
+   "vid",
+   "Live video on GCS"
+  ],
+  [
+   "fs",
+   "Failsafe (≤ 5 s)"
+  ],
+  [
+   "setup",
+   "Setup ≤ 8 min"
+  ],
+  [
+   "zero",
+   "Zero-intervention full mission"
+  ]
+ ],
+ "gloss": [
+  [
+   "Actor / Entity",
+   "Someone or something outside the system that interacts with it: pilot, referee, target, wind."
+  ],
+  [
+   "Activity",
+   "Work done by an actor. In the OA layer the system does not exist yet; there is only people’s work."
+  ],
+  [
+   "Function",
+   "A job the system must do, always verb + noun: ‘Release payload’. A noun alone (‘GPS’) is a component."
+  ],
+  [
+   "Exchange",
+   "Data, energy, material or force passed between two boxes. The word on the arrow says what flows."
+  ],
+  [
+   "Component",
+   "The part that takes on functions. Logical in LA (a responsibility), physical in PA (real hardware)."
+  ],
+  [
+   "Allocation",
+   "Which function is given to which part. Rule: no orphan function, no purposeless part."
+  ],
+  [
+   "Traceability",
+   "The chain from every part back to the requirement and the mission it serves."
+  ],
+  [
+   "Requirement",
+   "A measurable, single-thought ‘shall’ statement with rationale, source and verification method."
+  ],
+  [
+   "Interface / ICD",
+   "Where two parts meet (cable, protocol, mechanical joint) and the document describing it. Every interface has one owner."
+  ],
+  [
+   "Verification",
+   "‘Did we build it right?’ Does the product meet the written requirements? Methods: Test, Analysis, Inspection, Demonstration."
+  ],
+  [
+   "Validation",
+   "‘Did we build the right thing?’ Does the product work in the real mission, in real conditions?"
+  ],
+  [
+   "MOE → MOP → TPM",
+   "Measure of effectiveness (score) → measure of performance behind it → the few critical numbers tracked regularly (mass, time, error)."
+  ],
+  [
+   "ConOps",
+   "The story of how the mission runs end to end, failures included. It says ‘what’, not ‘how’."
+  ],
+  [
+   "Trade study",
+   "Comparing alternatives against criteria whose weights are set before scoring, then testing the sensitivity."
+  ],
+  [
+   "COTS / Custom",
+   "Bought, proven part / a part the team designs and makes itself."
+  ],
+  [
+   "TBD / TBR",
+   "To be determined / determined but to be reviewed. A TBR has an owner and a date."
+  ],
+  [
+   "Datasheet",
+   "The manufacturer’s technical document for a part: ratings, limits, curves, dimensions."
+  ],
+  [
+   "Configuration item",
+   "A part kept under revision control (Rev A, Rev B…), so every test can name exactly which parts it used."
+  ]
+ ],
+ "audit": [
+  "Design steps were matched to NASA’s four System Design processes (Stakeholder Expectations → Technical Requirements → Logical Decomposition → Design Solution) and to Kossiakoff’s four steps; each layer shows its match above the diagram.",
+  "The OA layer gained what the books require: needs and goals, measures of effectiveness (MOE) and a ConOps that includes off-nominal scenarios.",
+  "Requirements were rewritten in the books’ form: one thought, measurable, with rationale, source and verification method (T/A/I/D). A derived requirement (R21, accuracy budget) was added as an example.",
+  "The allocation check (Kossiakoff: allocated architecture) found two gaps: the power distribution function (F15), and the navigation-sensor and detection-downlink components. They were added; the check now runs live on the page.",
+  "An interface list (ICD draft) was added to PA; NASA asks for a single owner per interface.",
+  "The progress rail follows the right arm of the V: component verification → integration → system verification → validation, with NASA review gates between phases (the competition mapping is our adaptation).",
+  "A project log was added: a light version of NASA’s decision rationale capture, test reports, discrepancy records and configuration status accounting. Every test or flight records its configuration.",
+  "An inventory was added: part types with datasheets, individual units with their own status, and a mass budget fed by installed units (NASA: budgets and margins)."
+ ]
+}

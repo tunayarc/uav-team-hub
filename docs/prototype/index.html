@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fixed-Wing UAV System Architecture</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style id="css">
+/* VOICE work: an engineering model a team new to SE can learn from; English UI, model kept as data, dense but explained
+   IDEA a Capella/Arcadia model sheet folded into a V: design goes down the layers, verification climbs back up
+   PICTURE the V-model on top, then the live layer diagram with traceability between layers
+   COLOUR white sheet, Capella semantic fills (orange activity, green function, blue component, yellow node), red-orange for custom work
+   TYPE Inter Tight 700 + Inter
+   LAYOUT laptop: V + reading guide, then diagram left and bottom-up rail right; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1115);--ink:light-dark(#0d1117,#e7ebf0);--mut:light-dark(#5a6472,#9aa5b3);--line:light-dark(#dde2e8,#2a313a);--panel:light-dark(#f4f6f9,#151a21);--acc:#e4572e;--ok:light-dark(#2f8a2a,#59c24f);--oaF:light-dark(#ffe8c4,#46310d);--oaS:#d98a00;--entF:light-dark(#eef2f7,#19202a);--entS:light-dark(#8a99ab,#5d6b7c);--fnF:light-dark(#dcf4cb,#1c3614);--fnS:#3f9a2a;--sysF:light-dark(#f4fbef,#111a0e);--actF:light-dark(#dbe7ff,#16233c);--actS:#4f79c7;--lcF:light-dark(#d7e6ff,#132443);--lcS:#2f63d8;--grpF:light-dark(#f3f7ff,#0f1625);--pnF:light-dark(#fff3b5,#383007);--pnS:#b38f00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;letter-spacing:-.02em;line-height:1.1;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lcS);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="app"><p style="padding:24px">Loading model…</p></div>
+<noscript><p style="padding:24px">This page is drawn with JavaScript.</p></noscript>
+<script type="application/json" id="model">{"layers":[{"id":"oa","code":"OA","name":"Operational Analysis","tr":"Who needs to do what?","H":820,"g":{"q":"Before thinking about the system: who is in the competition, what does each one do, and how is success measured?","book":"NASA: Stakeholder Expectations (process 1). Kossiakoff: Needs analysis.","out":"Stakeholders, needs and goals (NGO), mission scenario (ConOps), measures of effectiveness (MOE).","read":"Grey frame: a person or organization. Orange box: what it does. Dashed box: optional, emergency only. Arrow: information or objects passed between them."},"nodes":[{"id":"ent_team","l":"Competition Team","x":20,"y":20,"w":320,"h":790,"k":"ent","d":"Pilot, GCS operator and up to 3 assembly crew. Main goal: never touch the flight; humans only watch. The advisor is not allowed on the field."},{"id":"oa1","l":"Assemble UAV from box","x":40,"y":64,"w":280,"h":50,"k":"act","d":"Starts at the referee’s ‘go’, ends at the pilot’s ‘ready’: max 8 min. No power system may be on inside the box.","to":["F14","F11"],"r":["R10","R16"]},{"id":"oa2","l":"Prepare for flight","x":40,"y":130,"w":280,"h":50,"k":"act","d":"GPS fix, arming and checks: max 8 min. Every intervention other than power on/off adds its duration + 10 s.","to":["F9","F10","F2"],"r":["R10","R07"]},{"id":"oa3","l":"Take off autonomously","x":40,"y":196,"w":280,"h":50,"k":"act","d":"Keeps the autonomy factor c = 1; a manual take-off multiplies the whole task score by 0.7.","to":["F3","F1"],"r":["R18","R22"]},{"id":"oa4","l":"Fly figure-eight (2 laps)","x":40,"y":262,"w":280,"h":50,"k":"act","d":"Pole 2 is passed on the outside, two laps of ∞, Task 1 max 5 min. Passing a pole on the inside costs −10 points.","to":["F3","F2","F1"],"r":["R11"]},{"id":"oa5","l":"Search target area","x":40,"y":328,"w":280,"h":50,"k":"act","d":"30 × 100 m search area; detection only after pole 2 has been passed on the outside.","to":["F4","F5"],"r":["R12","R14"]},{"id":"oa6","l":"Drop red payload on 4×4 blue target","x":40,"y":394,"w":280,"h":50,"k":"act","d":"Large target, 10 points. Red-painted payload onto the blue 4×4 target. Beyond 20 m scores 0.","to":["F6","F7"],"r":["R13"]},{"id":"oa6b","l":"Drop blue payload on 2×2 red target","x":40,"y":460,"w":280,"h":50,"k":"act","d":"Small target, 20 points: the most valuable accuracy item. Which payload goes first is an open design decision (CG, route).","to":["F6","F7"],"r":["R13","R21"]},{"id":"oa7","l":"Prove detection to referee","x":40,"y":526,"w":280,"h":50,"k":"act","d":"The labeled target image must be shown live on the ground station; otherwise no accuracy points.","to":["F12","F8"],"r":["R15"]},{"id":"oa8","l":"Land autonomously","x":40,"y":592,"w":280,"h":50,"k":"act","d":"Required for c = 1. Only the propeller may break. Task 2 max 10 min.","to":["F3","F1"],"r":["R18","R20","R22"]},{"id":"oa9","l":"Monitor live video and telemetry","x":40,"y":658,"w":280,"h":50,"k":"act","d":"The GCS operator watches live video and telemetry throughout the flight; watches, does not intervene.","to":["F16","F8"],"r":["R23"]},{"id":"oa10","l":"Take over manually (optional)","x":40,"y":740,"w":280,"h":50,"k":"act","d":"Emergency only: the aircraft inverts, control is lost, or it leaves the field. Not part of the normal mission; if this layer is never used, the goal is met.","to":["F9","F10"],"st":"opt","r":["R24","R04"]},{"id":"ent_ref","l":"Referee Board","x":660,"y":20,"w":320,"h":250,"k":"ent","d":"Flight and technical-inspection referees (DDK)."},{"id":"r1","l":"Inspect vehicle and box","x":680,"y":60,"w":280,"h":46,"k":"act","d":"Weight, failsafe, power switch, encryption, box, and match with the PSR and video.","r":["R01","R04","R06","R08","R16"]},{"id":"r2","l":"Time setup and flight","x":680,"y":114,"w":280,"h":46,"k":"act","d":"Setup, preparation and flight times are recorded; scores are relative to the best team."},{"id":"r3","l":"Verify labeled detection","x":680,"y":168,"w":280,"h":46,"k":"act","d":"The referee confirms the detection on the ground-station screen."},{"id":"r4","l":"Measure drop distance","x":680,"y":222,"w":280,"h":46,"k":"act","d":"From the payload’s final resting point to the target centre; a broken payload is not measured."},{"id":"ent_field","l":"Competition Field","x":660,"y":290,"w":320,"h":170,"k":"ent","d":"200 × 300 m, no buffer zone, max 120 m AGL."},{"id":"f1","l":"Provide poles 150 m apart","x":680,"y":332,"w":280,"h":44,"k":"act","d":"About 150 m between the two poles."},{"id":"f2","l":"Place targets at random","x":680,"y":388,"w":280,"h":44,"k":"act","d":"Random before every Task 2 flight; rotary-wing targets (hexagon, triangle) share the field."},{"id":"ent_env","l":"Environment","x":660,"y":480,"w":150,"h":140,"k":"ent","d":"Above 25 km/h wind the competition may be halted."},{"id":"e1","l":"Apply wind and gusts","x":672,"y":530,"w":126,"h":64,"k":"act","d":"Disturbs the path and drifts the falling payload."},{"id":"ent_org","l":"Organizer","x":830,"y":480,"w":150,"h":140,"k":"ent","d":"TÜBİTAK and DDK."},{"id":"g1","l":"Score the runs","x":842,"y":530,"w":126,"h":64,"k":"act","d":"Video 10 + Task 1 30 + Task 2 70 = 110 points."}],"edges":[["oa1","r1","vehicle and box"],["oa1","r2","setup start / stop"],["oa4","r2","lap time"],["f1","oa4","pole positions"],["f2","oa5","unknown target positions"],["oa7","r3","labeled image"],["oa6","r4","payload rest point"],["e1","oa6","drift"],["e1","oa6b","drift"],["oa6b","r4","payload rest point"],["oa9","oa10","anomaly seen","neg"],["e1","oa4","disturbance"],["r4","g1","distance"],["r3","g1","verdict"],["r2","g1","times"]]},{"id":"sa","code":"SA","name":"System Analysis","tr":"What must the system do?","H":660,"g":{"q":"Treat the system as a black box: without looking inside, which jobs must it do for the outside world, and how well?","book":"NASA: Technical Requirements (process 2). Kossiakoff: Requirements analysis.","out":"Context diagram (this drawing), function list, measurable requirements, technical performance measures (TPM).","read":"Large green frame: the system boundary. Green box inside: a function (verb + noun). Blue pill: an external actor. Arrow: functional exchange."},"nodes":[{"id":"sys","l":"IHA System (UAV + GCS + box)","x":250,"y":100,"w":500,"h":480,"k":"sys","d":"The system as a black box; its inside is opened in the next layer."},{"id":"F1","l":"Generate lift and thrust","x":268,"y":140,"w":226,"h":42,"k":"fn","d":"Wing, tail, motor and propeller. Empty mass and payload score are decided here.","to":["wing","emp","motor","esc"],"r":["R01","R19"]},{"id":"F2","l":"Estimate state","x":268,"y":194,"w":226,"h":42,"k":"fn","d":"Position, velocity, attitude and wind estimation.","to":["ekf","sens"]},{"id":"F3","l":"Follow mission path","x":268,"y":248,"w":226,"h":42,"k":"fn","d":"Autonomous take-off, figure-eight, search and landing.","to":["guid","tecs","att","mis","surf"],"r":["R11","R17","R18","R20"]},{"id":"F4","l":"Detect targets","x":268,"y":302,"w":226,"h":42,"k":"fn","d":"Find the square targets, reject hexagons and triangles.","to":["cam","det"],"r":["R09","R12","R14"]},{"id":"F5","l":"Geolocate targets","x":268,"y":356,"w":226,"h":42,"k":"fn","d":"Pixel position + camera calibration + pose → ground coordinate.","to":["geo"]},{"id":"F6","l":"Compute release point","x":268,"y":410,"w":226,"h":42,"k":"fn","d":"Release point from wind and payload ballistics (CARP).","to":["carp"],"r":["R21"]},{"id":"F7","l":"Release payload","x":268,"y":464,"w":226,"h":42,"k":"fn","d":"Release the two identical payloads one after the other.","to":["rel","mis"],"r":["R13"]},{"id":"F15","l":"Distribute and monitor power","x":268,"y":518,"w":226,"h":42,"k":"fn","d":"Missing function found by the book check: battery, distribution, voltage regulation and current monitoring.","to":["bat","pcb","reg","psw"]},{"id":"F8","l":"Exchange telemetry","x":506,"y":140,"w":226,"h":42,"k":"fn","d":"End-to-end encrypted telemetry and mission upload.","to":["tel","gsw"],"r":["R05"]},{"id":"F9","l":"Accept manual override","x":506,"y":194,"w":226,"h":42,"k":"fn","d":"Encrypted RC; arm/disarm by stick. Not used in the normal mission; the pilot takes over only in an emergency.","to":["rc","mis"],"st":"opt","r":["R04","R07","R24"]},{"id":"F10","l":"Enter failsafe (≤ 5 s)","x":506,"y":248,"w":226,"h":42,"k":"fn","d":"On signal loss within 5 s: throttle cut, full up elevator, full right rudder and aileron, flaps fully down.","to":["fs"],"r":["R04","R08"]},{"id":"F11","l":"Cut power (≤ 2 s)","x":506,"y":302,"w":226,"h":42,"k":"fn","d":"Integrated power on/off without an external breaker.","to":["psw"],"r":["R06"]},{"id":"F12","l":"Show labeled detection","x":506,"y":356,"w":226,"h":42,"k":"fn","d":"The evidence screen the referee sees.","to":["disp","dl"],"r":["R15"]},{"id":"F13","l":"Log flight data","x":506,"y":410,"w":226,"h":42,"k":"fn","d":"A record of every flight, for the paper and for offline learning.","to":["logan","ekf"]},{"id":"F14","l":"Pack into cylindrical box","x":506,"y":464,"w":226,"h":42,"k":"fn","d":"Everything including the payloads inside a cylinder of circular cross-section.","to":["wing","fus","box"],"r":["R16","R10"]},{"id":"F16","l":"Stream live video to GCS","x":506,"y":518,"w":226,"h":42,"k":"fn","d":"Continuous live video during the flight; the operator watches and the labeled detection is drawn on top.","to":["cam","dl","disp"],"r":["R23"]},{"id":"aP","l":"Safety Pilot (standby)","x":20,"y":150,"w":190,"h":56,"k":"actor","d":"Student member; hands off the transmitter during the mission. RC is only an emergency backup."},{"id":"aG","l":"GCS Operator","x":20,"y":300,"w":190,"h":56,"k":"actor","d":"Uploads and watches the mission."},{"id":"aC","l":"Assembly Crew","x":20,"y":450,"w":190,"h":56,"k":"actor","d":"Max 3 people; a 4th only prepares the GCS."},{"id":"aR","l":"Flight Referee","x":790,"y":300,"w":190,"h":56,"k":"actor","d":"Verifies the detection on screen."},{"id":"aT","l":"Targets (4×4, 2×2)","x":790,"y":450,"w":190,"h":56,"k":"actor","d":"Blue 4×4 and red 2×2 square targets."},{"id":"aD","l":"Decoy targets (hex, tri)","x":790,"y":150,"w":190,"h":56,"k":"actor","d":"Rotary-wing targets: must not be detected."},{"id":"aE","l":"Environment (wind)","x":300,"y":20,"w":180,"h":56,"k":"actor","d":"Wind and gusts."},{"id":"aS","l":"GNSS","x":520,"y":20,"w":180,"h":56,"k":"actor","d":"Position and time source."}],"edges":[["aP","F9","override (emergency)","neg"],["aG","F8","mission upload"],["F8","aG","telemetry"],["aC","F14","assemble / pack"],["aC","F11","power on / off"],["F12","aR","labeled image"],["aT","F4","visual signature"],["aD","F4","must be rejected","neg"],["aE","F1","wind / gust"],["aS","F2","position fix"],["F7","aT","payload"],["F2","F3","state"],["F2","F5","pose"],["F4","F5","pixel box"],["F5","F6","target position"],["F6","F7","release time"],["F9","F10","link status"],["F4","F12","detections"],["F15","F3","electrical power"],["F16","aG","live video"]]},{"id":"la","code":"LA","name":"Logical Architecture","tr":"Which parts inside?","H":710,"g":{"q":"Which logical parts take on the functions? No brands or models yet, only responsibilities.","book":"NASA: Logical Decomposition (process 3). Kossiakoff: Functional definition.","out":"Components, function → component allocation, derived requirements, budgets (mass, error).","read":"Blue box: logical component. Frame: subsystem. Red-orange border: the team’s own work. Arrow: data or energy between components."},"nodes":[{"id":"g_per","l":"Perception and sensing","x":20,"y":20,"w":230,"h":310,"k":"grp","d":"From images and sensors to information."},{"id":"cam","l":"Camera","x":35,"y":62,"w":200,"h":46,"k":"lc","d":"Single camera on the companion computer. A second camera is forbidden.","to":["p_cam"],"r":["R09"]},{"id":"det","l":"Target detector","x":35,"y":124,"w":200,"h":46,"k":"lc","d":"Classical layer (colour + shape) + an ML layer trained offline.","to":["p_jet"],"st":"custom","r":["R14"]},{"id":"geo","l":"Geolocator","x":35,"y":186,"w":200,"h":46,"k":"lc","d":"Pixel → ground coordinate; calibration + pose.","to":["p_jet"],"st":"custom"},{"id":"sens","l":"Navigation sensors","x":35,"y":248,"w":200,"h":52,"k":"lc","d":"GNSS, IMU, barometer, airspeed. Added after the book check found it missing.","to":["p_gnss","p_pit","p_fc"]},{"id":"g_fm","l":"Flight management (ArduPlane)","x":270,"y":20,"w":300,"h":310,"k":"grp","d":"Proven autopilot: not written from scratch; tuned and verified."},{"id":"ekf","l":"State estimator (EKF3)","x":285,"y":62,"w":130,"h":52,"k":"lc","d":"Position, attitude and wind estimation.","to":["p_fc"]},{"id":"guid","l":"Guidance (L1 / NPFG)","x":425,"y":62,"w":130,"h":52,"k":"lc","d":"Path following, figure-eight route.","to":["p_fc"]},{"id":"tecs","l":"Energy control (TECS)","x":285,"y":126,"w":130,"h":52,"k":"lc","d":"Speed and height: pitch and throttle.","to":["p_fc"]},{"id":"att","l":"Attitude / rate control","x":425,"y":126,"w":130,"h":52,"k":"lc","d":"Inner loops, servo commands.","to":["p_fc"]},{"id":"mis","l":"Mission manager","x":285,"y":190,"w":270,"h":46,"k":"lc","d":"Mission flow and mode logic (autonomous / manual takeover); parameter-set switch at release (gain scheduling).","to":["p_fc"],"st":"custom"},{"id":"fs","l":"Failsafe manager","x":285,"y":250,"w":270,"h":46,"k":"lc","d":"Rulebook surface configuration, ≤ 5 s.","to":["p_fc"],"r":["R08"]},{"id":"g_pay","l":"Payload","x":590,"y":20,"w":180,"h":250,"k":"grp","d":"Release chain."},{"id":"carp","l":"Release planner (CARP)","x":605,"y":62,"w":150,"h":52,"k":"lc","d":"Wind + ballistic model; the drag model is learned offline from drops.","to":["p_jet"],"st":"custom","r":["R21"]},{"id":"rel","l":"Release mechanism","x":605,"y":186,"w":150,"h":52,"k":"lc","d":"Two payloads over the CG; the payload carries no electronics.","to":["p_rel","p_srv"],"st":"custom","r":["R13"]},{"id":"g_gnd","l":"Ground segment","x":790,"y":20,"w":190,"h":250,"k":"grp","d":"Ground station."},{"id":"gsw","l":"GCS software","x":805,"y":62,"w":160,"h":46,"k":"lc","d":"Mission Planner / QGC.","to":["p_gcs"]},{"id":"disp","l":"Detection display","x":805,"y":124,"w":160,"h":46,"k":"lc","d":"Referee screen: labeled image.","to":["p_gcs"],"st":"custom","r":["R15"]},{"id":"logan","l":"Log analysis","x":805,"y":186,"w":160,"h":46,"k":"lc","d":"Post-flight analysis, offline training.","to":["p_gcs"],"st":"custom"},{"id":"g_com","l":"Communication","x":20,"y":360,"w":230,"h":232,"k":"grp","d":"Encrypted links."},{"id":"rc","l":"RC link","x":35,"y":402,"w":200,"h":46,"k":"lc","d":"Encrypted RC.","to":["p_rx","p_tx"],"r":["R04"]},{"id":"tel","l":"Telemetry link","x":35,"y":464,"w":200,"h":46,"k":"lc","d":"Encrypted MAVLink.","to":["p_tr","p_gtr"],"r":["R05"]},{"id":"dl","l":"Detection downlink","x":35,"y":526,"w":200,"h":46,"k":"lc","d":"Carries the labeled image to the ground. Added when the check found a physical node with no logical counterpart.","to":["p_vl"]},{"id":"g_pow","l":"Power","x":270,"y":360,"w":300,"h":170,"k":"grp","d":"Battery → distribution → loads."},{"id":"bat","l":"Battery","x":285,"y":402,"w":130,"h":46,"k":"lc","d":"6S; size may shrink to match the flight time.","to":["p_bat"]},{"id":"pcb","l":"Power distribution","x":425,"y":402,"w":130,"h":46,"k":"lc","d":"Own PCB: fuse, current sensing, rails.","to":["p_pcb"],"st":"custom"},{"id":"psw","l":"Power switch","x":285,"y":464,"w":130,"h":46,"k":"lc","d":"≤ 2 s cut, no external breaker.","to":["p_pcb"],"st":"custom","r":["R06"]},{"id":"reg","l":"Regulators (BEC)","x":425,"y":464,"w":130,"h":46,"k":"lc","d":"5 V and companion-computer supply.","to":["p_pcb"]},{"id":"g_prop","l":"Propulsion","x":590,"y":360,"w":180,"h":170,"k":"grp","d":"Thrust chain; unchanged after technical inspection."},{"id":"esc","l":"ESC","x":605,"y":402,"w":150,"h":46,"k":"lc","d":"Motor driver.","to":["p_esc"],"r":["R19"]},{"id":"motor","l":"Motor + propeller","x":605,"y":464,"w":150,"h":46,"k":"lc","d":"Chosen by thrust test.","to":["p_mot"],"r":["R19"]},{"id":"g_air","l":"Airframe","x":790,"y":360,"w":190,"h":330,"k":"grp","d":"The team’s own design and manufacture is mandatory."},{"id":"wing","l":"Wing","x":805,"y":402,"w":160,"h":46,"k":"lc","d":"W/S ≈ 9.5 kg/m², AR 8–9 (first estimate); segmented.","to":["p_air"],"st":"custom","r":["R02"]},{"id":"fus","l":"Fuselage + payload bay","x":805,"y":462,"w":160,"h":52,"k":"lc","d":"Payload bay over the CG so the CG does not shift at release.","to":["p_air"],"st":"custom"},{"id":"emp","l":"Empennage","x":805,"y":528,"w":160,"h":46,"k":"lc","d":"Tail; static margin.","to":["p_air"],"st":"custom"},{"id":"surf","l":"Control surfaces","x":805,"y":586,"w":160,"h":46,"k":"lc","d":"Aileron, elevator, rudder, flap.","to":["p_srv"]},{"id":"box","l":"Storage box","x":805,"y":640,"w":160,"h":40,"k":"lc","d":"Cylinder of circular cross-section.","to":["p_box"],"st":"custom","r":["R16"]}],"edges":[["cam","det","frames"],["det","geo","pixel boxes"],["sens","ekf","measurements"],["ekf","geo","pose"],["geo","carp","target position"],["ekf","carp","wind, velocity"],["carp","mis","release point"],["mis","rel","drop command"],["mis","guid","waypoints"],["guid","att","roll demand"],["tecs","att","pitch demand"],["tecs","esc","throttle"],["att","surf","servo commands"],["esc","motor","3-phase power"],["rc","fs","link status"],["rc","mis","mode / override"],["tel","gsw","MAVLink"],["det","dl","labeled image"],["dl","disp","downlink"],["fs","mis","failsafe mode"],["bat","pcb","6S power"],["psw","pcb","enable"],["pcb","esc","battery rail"],["pcb","reg","battery rail"],["gsw","logan","logs"]]},{"id":"pa","code":"PA","name":"Physical Architecture","tr":"Which hardware, how linked?","H":660,"g":{"q":"Which real hardware carries the logical parts, and which cable or protocol connects them?","book":"NASA: Design Solution (process 4). Kossiakoff: Physical definition.","out":"Hardware selection, make / buy decision, interface list (ICD), an owner for every interface.","read":"Yellow box: real hardware. Dashed border: not chosen yet. Red-orange border: own manufacture. Arrow: cable, protocol or RF link."},"nodes":[{"id":"p_cam","l":"Camera (TBD)","x":40,"y":40,"w":180,"h":56,"k":"pn","d":"Fixed FOV, preferably global shutter; calibration script ready.","st":"tbd"},{"id":"p_jet","l":"Jetson Orin Nano","x":300,"y":40,"w":220,"h":64,"k":"pn","d":"Detector, geolocator, CARP. Off-the-shelf hardware, own software. Power mode 7–25 W.","st":"custom"},{"id":"p_vl","l":"Detection video link (TBD)","x":600,"y":40,"w":180,"h":56,"k":"pn","d":"Carries the labeled image to the ground.","st":"tbd"},{"id":"p_gcs","l":"GCS laptop","x":810,"y":40,"w":170,"h":120,"k":"pn","d":"Mission Planner / QGC + own detection screen and log analysis.","st":"custom"},{"id":"p_gnss","l":"GNSS + compass","x":40,"y":180,"w":180,"h":56,"k":"pn","d":"Existing module; model to be verified."},{"id":"p_pit","l":"Airspeed sensor","x":40,"y":270,"w":180,"h":56,"k":"pn","d":"Pitot + differential pressure; outside the prop wash."},{"id":"p_fc","l":"Cube Orange+ (ArduPlane)","x":300,"y":190,"w":220,"h":110,"k":"pn","d":"Autopilot: EKF3, L1/NPFG, TECS, failsafe; internal IMU and barometer. Proven, not written from scratch."},{"id":"p_rx","l":"RC receiver (encrypted)","x":600,"y":180,"w":180,"h":56,"k":"pn","d":"Encrypted link required; not chosen yet.","st":"tbd"},{"id":"p_tr","l":"Telemetry radio (encrypted)","x":600,"y":270,"w":180,"h":56,"k":"pn","d":"Encrypted MAVLink; not chosen yet.","st":"tbd"},{"id":"p_tx","l":"RC transmitter","x":810,"y":190,"w":170,"h":56,"k":"pn","d":"Pilot’s transmitter.","st":"tbd"},{"id":"p_gtr","l":"Ground telemetry radio","x":810,"y":270,"w":170,"h":56,"k":"pn","d":"GCS side.","st":"tbd"},{"id":"p_bat","l":"6S battery (size TBD)","x":40,"y":420,"w":180,"h":56,"k":"pn","d":"The existing 10 Ah pack may be oversized for a 4 kg aircraft.","st":"tbd"},{"id":"p_pcb","l":"Power PCB","x":300,"y":420,"w":220,"h":64,"k":"pn","d":"Own board: power switch, fuse, current sensing, BEC.","st":"custom"},{"id":"p_esc","l":"ESC (Hobbywing)","x":600,"y":420,"w":180,"h":56,"k":"pn","d":"Existing; current limit to be verified."},{"id":"p_mot","l":"Motor + prop (SunnySky)","x":810,"y":420,"w":170,"h":56,"k":"pn","d":"Existing; thrust test needed."},{"id":"p_srv","l":"Servos","x":600,"y":540,"w":180,"h":56,"k":"pn","d":"Control surfaces + release servo."},{"id":"p_rel","l":"Release mechanism","x":810,"y":540,"w":170,"h":56,"k":"pn","d":"3D-printed, own design.","st":"custom"},{"id":"p_air","l":"Airframe (segmented)","x":40,"y":540,"w":180,"h":56,"k":"pn","d":"Own design; 3D print / composite.","st":"custom"},{"id":"p_box","l":"Storage box","x":300,"y":540,"w":220,"h":56,"k":"pn","d":"Cylinder of circular cross-section; volume score.","st":"custom"}],"edges":[["p_cam","p_jet","CSI / USB"],["p_jet","p_fc","UART · MAVLink"],["p_jet","p_vl","labeled frames"],["p_vl","p_gcs","RF / Wi-Fi"],["p_gnss","p_fc","UART + I²C"],["p_pit","p_fc","I²C"],["p_rx","p_fc","CRSF / SBUS"],["p_tx","p_rx","2.4 GHz, encrypted"],["p_tr","p_fc","UART · MAVLink"],["p_gtr","p_tr","RF, encrypted"],["p_gtr","p_gcs","USB"],["p_bat","p_pcb","XT60 / XT90"],["p_pcb","p_esc","battery rail"],["p_pcb","p_fc","5 V + current sense"],["p_pcb","p_jet","regulated supply"],["p_fc","p_esc","PWM / DShot"],["p_esc","p_mot","3-phase"],["p_fc","p_srv","PWM"],["p_srv","p_rel","actuates"]]}],"req":[["R01","Take-off mass including payloads shall not exceed 4 kg.","Above it the aircraft may not fly; a non-compliant aircraft is eliminated.","T","Rulebook p.26, 34",["F1"]],["R02","The airframe shall be designed and manufactured by the team.","A bought or copied aircraft is eliminated.","I","Rulebook p.26",["F1","F14"]],["R04","The RC link shall be end-to-end encrypted and shall enter failsafe within 5 s of signal loss.","Safety inspection; failing it means no flight.","T","Rulebook p.34",["F9","F10"]],["R05","Telemetry shall be end-to-end encrypted and tested before the competition.","Risk of interfering with other teams.","T","Rulebook p.35",["F8"]],["R06","An integrated power on/off switch shall cut power within 2 s without an external breaker.","Without it there is no flight permission.","D","Rulebook p.34–35",["F11"]],["R07","Motors shall be armed and disarmed by transmitter stick movement.","Technical-inspection requirement.","D","Rulebook p.32–33",["F9"]],["R08","On failsafe the throttle shall be cut, with full up elevator, full right rudder and aileron, and flaps fully down.","Mandatory configuration in the rulebook.","T","Rulebook p.33",["F10"]],["R09","Image processing shall use a single camera through the companion computer.","A second camera is strictly forbidden.","I","Rulebook p.39",["F4"]],["R10","Setup and flight preparation shall each take at most 8 min; power shall be off in the box.","If exceeded the flight attempt is lost; time score.","D","Rulebook p.29",["F14","F11"]],["R11","Task 1 shall complete two figure-eight laps, passing the poles on the outside, within 5 min.","If it fails, Task 2 cannot be attempted.","T","Rulebook p.30, 37",["F3"]],["R12","Task 2 shall take at most 10 min; target detection shall happen after pole 2 is passed on the outside.","Rulebook rule.","T","Rulebook p.40",["F3","F4"]],["R13","The two payloads shall be identical except for colour, unmarked, without electronics, and shall not break on impact.","A broken payload is not measured.","I","Rulebook p.27",["F7"]],["R14","The system shall not detect hexagon or triangle targets as targets.","Risk of dropping on the wrong target.","T","Rulebook p.28",["F4"]],["R15","The labeled detection image shall be shown live to the referee on the ground station.","Otherwise no accuracy points.","D","Rulebook p.23, 39",["F12"]],["R16","The box shall be a closed cylinder of circular cross-section containing every component including the payloads.","0–5 penalty per missing part; volume score.","I","Rulebook p.28–29",["F14"]],["R17","Flight altitude shall not exceed 120 m AGL.","SHGM and rulebook limit.","A","Rulebook p.23",["F3"]],["R18","Take-off, flight and landing shall be autonomous (goal).","c = 1; a manual take-off or landing multiplies the score by 0.7.","D","Rulebook p.62",["F3"]],["R19","Motor, propeller and ESC shall not change after technical inspection.","A change means elimination.","I","Rulebook p.27",["F1"]],["R20","No damage other than to the propeller shall occur on landing.","Otherwise the flight fails.","I","Rulebook p.31",["F3"]],["R22","After setup, the system shall complete the mission from take-off to landing without human intervention (goal: 0 interventions per flight).","Main team goal; c = 1 and a reproducible paper.","D","Team goal",["F3","F4","F6","F7"]],["R23","Camera video shall be viewable live on the GCS throughout the flight; latency and frame-rate limits TBR.","Monitoring, evidence for the referee, noticing emergencies.","T","Team goal + Rulebook p.23",["F16"]],["R24","The pilot shall be able to take manual control at any moment of the flight (emergency only).","Last safety layer for inversion, loss of control or leaving the field.","D","Team decision (safety)",["F9"]],["R25","Payload carried shall be at least 40 % of take-off mass (threshold: 1.6 kg of 4 kg); objective: at least 50 % (2.0 kg) with empty mass not exceeding 2.0 kg; design-to empty mass 1.7 kg. TBR after the first weighed prototype.","Payload carried (20 pts) and empty mass (10 pts) are the largest score items; scores are relative to the best team. Two levels keep a margin instead of a single hard number.","T","Team goal (decided 2026-12-05)",["F1","F7"]],["R21","The drop error on the 2×2 target shall stay below a limit to be set (TBR); the error budget shall be split into navigation, latency, wind and ballistic shares.","Derived: accuracy is worth 30 points. The team sets the limit after testing.","A","Derived",["F6","F7"]]],"moe":[["2×2 accuracy",20],["Payload carried",20],["Flight time (T1 12 + T2 8)",20],["4×4 accuracy",10],["Box volume",10],["Setup time",10],["Empty mass",10]],"tpm":[["Take-off mass (loaded)","kg","≤ 4","R01"],["Empty mass","kg","design-to 1.7 · objective ≤ 2.0","R25"],["Payload fraction","% of TOW","threshold ≥ 40 · objective ≥ 50","R25"],["Box volume","L","lowest","R16"],["Setup time","min","≤ 8","R10"],["Task 1 time","min","≤ 5","R11"],["Task 2 time","min","≤ 10","R12"],["2×2 drop error","m","measured up to 20; target TBR","R21"],["Manual interventions","per flight","0","R22"],["Live video latency","ms","TBR","R23"]],"conops":[["Box","The aircraft arrives disassembled in its box; size and mass check."],["≤ 8 min","Setup: assembly, payloads, power connections (max 3 people)."],["≤ 8 min","Preparation: GPS fix, arming, checks."],["≤ 5 min","Task 1: autonomous take-off, pole 2 on the outside, 2 laps of ∞, finish line, autonomous landing."],["≤ 10 min","Task 2: take-off, pole 2, search, detection, separate drops on the 4×4 and 2×2 targets, finish line, autonomous landing."],["Throughout","Live video and telemetry watched on the GCS; nobody touches the transmitter."]],"offn":[["Inversion / loss of control","The pilot takes over (optional layer); the event is logged and analysed."],["RC loss","Rulebook failsafe configuration within 5 s."],["Referee sees danger","Landing via failsafe; no appeal."],["Target not found","Second search pass within the time budget (proposed; to be defined)."],["Telemetry loss","Behaviour to be defined: continue the mission or return home."],["Wind > 25 km/h","The competition halts; design limits should be chosen for this speed."],["Crash on landing","The flight fails; technical inspection again."]],"phases":[{"id":"p0","name":"Research and concept","lt":"Pre-Phase A: learning the field","gate":["MCR","competition and concept decision"],"items":[["p0a","2026 rulebooks collected and summarised (İHA + SİHA)"],["p0b","Mandatory rules skill (İHA Fixed Wing)"],["p0c","Video courses noted (T3, GabeFPV, NPTEL, Simulink)"],["p0d","SE books study skill (NASA + Kossiakoff)"],["p0e","First sizing: W/S and AR range found","wing"],["p0f","VTOL exploration for SİHA"],["p0g","Camera calibration script ready","p_cam"],["p0h","Capella project started (OA)"],["p0i","Overall summary document"],["p0l","Architecture page reviewed against the books"],["p0m","Full autonomy set as the main goal"],["p0n","Project log started"],["p0o","Prototype moved to English; model separated; inventory added"]]},{"id":"pD","name":"Design definition","lt":"Left arm of the V: OA → SA → LA → PA","gate":["SRR → PDR","requirements frozen; PSR submitted"],"items":[["p0j","Trade study: İHA or SİHA (weighted matrix + sensitivity)"],["pDa","Needs, goals and measures of effectiveness (NGO, MOE) written","ent_team"],["pDb","ConOps: nominal and off-nominal scenarios","oa4"],["p0k","Requirements approved by the team with rationale and verification method","sys"],["pDc","2–3 alternative configurations compared","wing"],["pDd","Allocation check: no orphan function, no purposeless component","mis"],["pDe","Interface list (ICD) with an owner for each interface","p_fc"],["pDf","TPMs and mass budget with margins","F1"],["pDg","Risk list (‘Given … may … leading to …’)"]]},{"id":"p1","name":"Component verification","lt":"Verification: every PA part on its own","gate":["CDR","build drawings and test plan ready"],"items":[["p1a","Existing equipment inventory verified (model, condition)"],["p1b","Motor + propeller thrust test","p_mot"],["p1c","Battery size chosen from flight time","p_bat"],["p1d","Encrypted RC and telemetry chosen","p_rx"],["p1e","Camera chosen and calibrated","p_cam"],["p1f","Power PCB designed and tested","p_pcb"],["p1g","Release mechanism prototype","p_rel"]]},{"id":"p2","name":"Integration","lt":"Integration: the LA parts together","gate":["TRR","ready for the first flight test"],"items":[["p2a","Mission scenario in ArduPlane SITL","mis"],["p2b","Jetson ↔ FC MAVLink link","p_jet"],["p2c","Classical target detection in a ground test","det"],["p2d","Hexagon/triangle rejection test set","det"],["p2e","Geolocation + CARP calculation verified","carp"],["p2f","Labeled image on the GCS","disp"],["p2g","Live video on the GCS; latency measured","F16"],["p2h","Manual override tested on the ground and in SITL","F9"]]},{"id":"p3","name":"System verification","lt":"Verification: every SA requirement","gate":["Video submission","flight evidence (≈ system verification evidence)"],"items":[["p3a","Loaded mass ≤ 4 kg weighed","F1"],["p3b","Failsafe ≤ 5 s and surface configuration tested on the ground","F10"],["p3c","Power switch ≤ 2 s","F11"],["p3d","First manual flight and trim","F3"],["p3e","Autonomous take-off and landing","F3"],["p3f","Autonomous figure-eight ≤ 5 min","F3"],["p3g","Payload drop test, accuracy measured","F7"],["p3i","Full mission flight with zero interventions","oa8"],["p3h","Requirements verification matrix (RVM) closed","sys"]]},{"id":"p4","name":"Validation","lt":"Validation: the OA mission, in real conditions","gate":["FRR / ORR","technical inspection and competition"],"items":[["p4a","Setup from box ≤ 8 min rehearsal","oa1"],["p4b","Full Task 1 + Task 2 rehearsal","oa4"],["p4g","ConOps off-nominal scenarios rehearsed","oa2"],["p4c","PSR (≤ 17 pages) submitted"],["p4d","Preparation and Mission Video (three-way split screen) recorded"],["p4e","SHGM pilot and UAV registrations"],["p4f","Technical inspection final checklist","r1"]]}],"caps":[["to","Autonomous take-off"],["f8","Autonomous figure-eight"],["det","Target detection (squares; hex/tri rejection)"],["drop4","Drop on 4×4 target"],["drop2","Drop on 2×2 target"],["land","Autonomous landing"],["vid","Live video on GCS"],["fs","Failsafe (≤ 5 s)"],["setup","Setup ≤ 8 min"],["zero","Zero-intervention full mission"]],"gloss":[["Actor / Entity","Someone or something outside the system that interacts with it: pilot, referee, target, wind."],["Activity","Work done by an actor. In the OA layer the system does not exist yet; there is only people’s work."],["Function","A job the system must do, always verb + noun: ‘Release payload’. A noun alone (‘GPS’) is a component."],["Exchange","Data, energy, material or force passed between two boxes. The word on the arrow says what flows."],["Component","The part that takes on functions. Logical in LA (a responsibility), physical in PA (real hardware)."],["Allocation","Which function is given to which part. Rule: no orphan function, no purposeless part."],["Traceability","The chain from every part back to the requirement and the mission it serves."],["Requirement","A measurable, single-thought ‘shall’ statement with rationale, source and verification method."],["Interface / ICD","Where two parts meet (cable, protocol, mechanical joint) and the document describing it. Every interface has one owner."],["Verification","‘Did we build it right?’ Does the product meet the written requirements? Methods: Test, Analysis, Inspection, Demonstration."],["Validation","‘Did we build the right thing?’ Does the product work in the real mission, in real conditions?"],["MOE → MOP → TPM","Measure of effectiveness (score) → measure of performance behind it → the few critical numbers tracked regularly (mass, time, error)."],["ConOps","The story of how the mission runs end to end, failures included. It says ‘what’, not ‘how’."],["Trade study","Comparing alternatives against criteria whose weights are set before scoring, then testing the sensitivity."],["COTS / Custom","Bought, proven part / a part the team designs and makes itself."],["TBD / TBR","To be determined / determined but to be reviewed. A TBR has an owner and a date."],["Datasheet","The manufacturer’s technical document for a part: ratings, limits, curves, dimensions."],["Configuration item","A part kept under revision control (Rev A, Rev B…), so every test can name exactly which parts it used."]],"audit":["Design steps were matched to NASA’s four System Design processes (Stakeholder Expectations → Technical Requirements → Logical Decomposition → Design Solution) and to Kossiakoff’s four steps; each layer shows its match above the diagram.","The OA layer gained what the books require: needs and goals, measures of effectiveness (MOE) and a ConOps that includes off-nominal scenarios.","Requirements were rewritten in the books’ form: one thought, measurable, with rationale, source and verification method (T/A/I/D). A derived requirement (R21, accuracy budget) was added as an example.","The allocation check (Kossiakoff: allocated architecture) found two gaps: the power distribution function (F15), and the navigation-sensor and detection-downlink components. They were added; the check now runs live on the page.","An interface list (ICD draft) was added to PA; NASA asks for a single owner per interface.","The progress rail follows the right arm of the V: component verification → integration → system verification → validation, with NASA review gates between phases (the competition mapping is our adaptation).","A project log was added: a light version of NASA’s decision rationale capture, test reports, discrepancy records and configuration status accounting. Every test or flight records its configuration.","An inventory was added: part types with datasheets, individual units with their own status, and a mass budget fed by installed units (NASA: budgets and margins)."]}</script>
+<script type="application/json" id="state">{"checks":{"p0c":"2026-11-30","p0d":"2026-11-30","p0e":"2026-11-30","p0f":"2026-11-30","p0g":"2026-11-30","p0h":"2026-11-29","p0i":"2026-12-01","p0b":"2026-12-05","p0l":"2026-12-05","p0m":"2026-12-05","p4g":"2026-12-05","p0n":"2026-12-05","p0o":"2026-12-05"},"extra":[],"log":[{"id":"l1","d":"2026-11-29","type":"change","title":"Capella projesi başlatıldı","text":"“Teknofest IHA” modeli açıldı, OA katmanında ilk aktörler çizildi. Model eleman adları İngilizce.","ref":"","res":{},"cfg":"","by":"Claude (from chat)","lang":"tr"},{"id":"l2","d":"2026-11-30","type":"analysis","title":"2026 şartnameleri ve VTOL keşif analizi","text":"İHA ve SİHA şartnameleri özetlendi, İHA zorunlu kurallar skill’i hazırlandı. SİHA için VTOL karşılaştırması: aynı görevde QuadPlane yaklaşık 10,3 kg, konvansiyonel yaklaşık 4,4 kg MTOW.","ref":"","res":{},"cfg":"","by":"Claude (from chat)","lang":"tr"},{"id":"l3","d":"2026-12-01","type":"decision","title":"Proje ilkesi: profesyonel mühendislik projesi","text":"Öğrenci projesi gibi değil; sonunda tekrarlanabilir bir engineering paper. Kalman filtresi, autopilot, güç elektroniği sıfırdan yazılmaz; kanıtlanmış hazır çözüm kullanılır, özgün iş değer kattığı yere (PCB, mission software, airframe) yapılır.","ref":"","res":{},"cfg":"","by":"Claude (from chat)","lang":"tr"},{"id":"l4","d":"2026-12-05","type":"change","title":"Mimari kitaplara göre revize edildi","text":"NASA ve Kossiakoff adımlarıyla karşılaştırıldı. Tahsis kontrolü eksik buldu: F15 güç dağıtımı, navigasyon sensörleri, tespit downlink’i eklendi. Gereksinimler T/A/I/D yöntemli biçime çevrildi.","ref":"mis","res":{},"cfg":"","by":"Claude (from chat)","lang":"tr"},{"id":"l5","d":"2026-12-05","type":"decision","title":"Tam otonomi ana hedef; manuel devralma opsiyonel","text":"Kalkıştan inişe sıfır müdahale (R22). İnsan canlı görüntüden izler (R23); manuel devralma yalnız acil durum katmanı (R24). 4×4 ve 2×2 bırakmaları OA’da ayrı aktivite oldu.","ref":"oa10","res":{},"cfg":"","by":"Claude (from chat)","lang":"tr"},{"id":"l7","d":"2026-12-05","type":"decision","title":"Mass target set at two levels (R25, TBR)","text":"Threshold: payload at least 40 % of take-off mass (1.6 kg of 4 kg). Objective: payload at least 50 % (2.0 kg) with empty mass at most 2.0 kg. Design-to empty mass 1.7 kg for margin. Why: payload and empty mass are the biggest score items, scores are relative to other teams, and a single hard number leaves no margin. Valid for the İHA fixed-wing category; to be reviewed after the first weighed prototype and used as a criterion in the İHA/SİHA trade study.","ref":"F1","res":{},"cfg":"","by":"Tunay (via Claude)","lang":"en"},{"id":"l6","d":"2026-12-05","type":"change","title":"Prototype moved to English; model separated; inventory added","text":"UI is English; choice fields are stored as codes, free text may be Turkish or English. The model now lives in its own data block (future model file). Inventory tab: part types with datasheets, units with status, mass budget.","ref":"","res":{},"cfg":"","by":"Claude (from chat)","lang":"en"}],"inv":[{"id":"i1","cat":"fc","name":"Cube Orange+","mfr":"CubePilot","kind":"cots","rev":"","pa":"p_fc","mass":"","ds":"","specs":"Firmware: ArduPlane\nIMU and barometer: internal","notes":"Identified from team photos; verify the label.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i2","cat":"sensor","name":"GNSS + compass module","mfr":"","kind":"cots","rev":"","pa":"p_gnss","mass":"","ds":"","specs":"","notes":"Model to be read from the label.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i3","cat":"compute","name":"Jetson Orin Nano developer kit","mfr":"NVIDIA","kind":"cots","rev":"","pa":"p_jet","mass":"","ds":"","specs":"Power modes: 7–25 W","notes":"Identified from team photos; verify which variant.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i4","cat":"motor","name":"SunnySky motor (model TBD)","mfr":"SunnySky","kind":"cots","rev":"","pa":"p_mot","mass":"","ds":"","specs":"","notes":"KV and model to be read from the motor. Thrust test planned.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i5","cat":"esc","name":"Hobbywing ESC (model TBD)","mfr":"Hobbywing","kind":"cots","rev":"","pa":"p_esc","mass":"","ds":"","specs":"","notes":"Current rating to be verified.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i6","cat":"battery","name":"6S LiPo 10000 mAh 25C","mfr":"","kind":"cots","rev":"","pa":"p_bat","mass":"","ds":"","specs":"Cells: 6S\nCapacity: 10000 mAh\nDischarge: 25C\nEnergy: 222 Wh (label)","notes":"Likely oversized for a 4 kg aircraft.","units":[{"label":"#1","status":"stock","notes":""}]},{"id":"i7","cat":"battery","name":"LiPo 5800 mAh","mfr":"","kind":"cots","rev":"","pa":"p_bat","mass":"","ds":"","specs":"Capacity: 5800 mAh\nCells: TBD","notes":"Cell count to be read from the label.","units":[{"label":"#1","status":"stock","notes":""}]}]}</script>
+<script id="app-js">
+{
+const CSS2 = `.top{padding:clamp(20px,3vw,36px) max(4vw,16px) 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.top h1{font-size:clamp(30px,4.2vw,46px)}
+.top p{margin:8px 0 0;color:var(--mut);max-width:70ch}
+.prog{display:grid;gap:6px;justify-items:end}
+.prog b{font:700 clamp(34px,5vw,52px)/1 "Inter Tight",sans-serif;letter-spacing:-.03em}
+.prog span{color:var(--mut);font-size:14px;white-space:nowrap}
+.bar{width:min(260px,60vw);height:8px;background:var(--panel);border-radius:4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok);transition:width .4s}
+.intro{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:24px;padding:16px max(4vw,16px) 22px;border-bottom:1px solid var(--line);max-width:1500px;margin:0 auto}
+.vfig svg{width:100%;height:auto;display:block}
+.vfig figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.vb{cursor:pointer}.vb:hover rect,.vb:focus rect{stroke-width:2.6}
+.how h2{font-size:22px;margin-bottom:8px}
+.how ol{margin:0;padding-left:20px}
+.how li{margin:0 0 8px}
+.how .house{background:var(--panel);border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;padding:20px max(4vw,16px) 40px;max-width:1500px;margin:0 auto}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;align-items:end}
+.tab{border:1px solid var(--line);background:var(--bg);border-radius:8px 8px 0 0;padding:8px 12px;min-height:44px;cursor:pointer;display:flex;gap:8px;align-items:center;text-align:left;font-size:15px;line-height:1.25}
+.tab small{display:block;color:var(--mut);font-size:13px;line-height:1.2}
+.tab .code{font:700 15px "Inter Tight",sans-serif;padding:2px 7px;border-radius:5px}
+.tab[aria-selected=true]{border-bottom-color:transparent;background:var(--panel)}
+.c-oa{background:var(--oaF);color:light-dark(#7a4a00,#ffd28a)}.c-sa{background:var(--fnF);color:light-dark(#1f5c14,#a8e88f)}.c-la{background:var(--lcF);color:light-dark(#173f9c,#a9c6ff)}.c-pa{background:var(--pnF);color:light-dark(#6b5400,#ffe580)}
+.sheet{background:var(--panel);border:1px solid var(--line);border-radius:0 10px 10px 10px;padding:14px}
+.guide{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.guide div{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:14px}
+.guide b{display:block;font-size:13px;color:var(--mut);font-weight:600;margin-bottom:2px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.btn{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 12px;min-height:40px;cursor:pointer;font-size:14px}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.dia{overflow-x:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+.dia svg{display:block;width:100%;min-width:820px;height:auto}
+svg text{font-family:Inter,sans-serif;fill:var(--ink)}
+svg .lbl{font-size:12px;paint-order:stroke;stroke:var(--bg);stroke-width:4px;fill:var(--mut)}
+svg .n{cursor:pointer}
+svg .n:hover rect,svg .n:focus rect{stroke-width:2.5}
+svg .n.sel rect{stroke:var(--ink);stroke-width:3}
+svg .n.dim,svg .e.dim{opacity:.28}
+svg .e path{fill:none;stroke:var(--mut);stroke-width:1.3}
+svg .e.hi path{stroke:var(--ink);stroke-width:2}
+svg .e.neg path{stroke:var(--acc);stroke-dasharray:5 4}
+svg .e .lbl{display:none}
+svg .e.hi .lbl,svg.all .e .lbl{display:block}
+svg .e.hi .lbl{fill:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mut)}
+.legend i{display:inline-block;width:18px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:6px;border:1.5px solid}
+.det{margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h3{font-size:20px;margin-bottom:4px}
+.card .k{color:var(--mut);font-size:14px;margin:0 0 8px}
+.card p{margin:6px 0}
+.card ul{margin:6px 0;padding-left:18px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:4px 10px;font-size:13px;cursor:pointer;min-height:32px}
+.chip.st{cursor:default;font-weight:600}
+.st-custom{color:var(--acc);border-color:var(--acc)}.st-tbd{border-style:dashed}
+.okc{color:var(--ok);font-weight:600}.bad{color:var(--acc);font-weight:600}
+.flows{margin:6px 0 0;padding:0;list-style:none;font-size:14px}
+.flows li{padding:4px 0;border-top:1px solid var(--line)}
+.flows b{font-weight:600}
+.extra{margin-top:16px;display:grid;gap:16px}
+.extra h2{font-size:22px;margin:4px 0 4px}
+.extra .lead{margin:0 0 10px;color:var(--mut);font-size:15px;max-width:80ch}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--bg)}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--mut);font-size:13px}
+td.id{font-weight:700;white-space:nowrap}
+tr.on td{background:color-mix(in srgb,var(--fnF) 70%,transparent)}
+.ty{font-size:12px;border:1px solid var(--line);border-radius:4px;padding:1px 6px;white-space:nowrap;font-weight:600}
+.moe{display:grid;gap:6px}
+.moe div{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;font-size:14px}
+.moe span.b{height:14px;border-radius:3px;background:var(--oaS)}
+.moe em{font-style:normal;text-align:right;font-weight:600}
+.tl{list-style:none;margin:0;padding:0;font-size:15px}
+.tl li{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.tl b{font:700 15px "Inter Tight",sans-serif;white-space:nowrap}
+.rail h2{font-size:22px}
+.rail .sub{color:var(--mut);font-size:14px;margin:4px 0 12px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:14px}
+.add input,.add select{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px}
+.phases{display:flex;flex-direction:column-reverse;gap:10px;position:relative;padding-left:22px}
+.phases::before{content:"";position:absolute;left:7px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.phases::after{content:"";position:absolute;left:2px;top:0;border:6px solid transparent;border-bottom:9px solid var(--mut);border-top:0}
+.ph{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;position:relative;scroll-margin-top:20px}
+.ph::before{content:"";position:absolute;left:-21px;top:16px;width:12px;height:12px;border-radius:50%;background:var(--bg);border:2px solid var(--mut)}
+.ph.done::before{background:var(--ok);border-color:var(--ok)}
+.ph header{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ph h3{font-size:16px}
+.ph header span{font-size:13px;color:var(--mut);white-space:nowrap}
+.ph .lt{font-size:13px;color:var(--mut);margin:2px 0 6px}
+.gate{font-size:13px;color:var(--mut);display:flex;gap:8px;align-items:center;position:relative}
+.gate::before{content:"";position:absolute;left:-19px;width:10px;height:10px;transform:rotate(45deg);background:var(--bg);border:2px solid var(--lcS)}
+.gate b{color:var(--ink);font-weight:600}
+.it{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:4px 6px;align-items:start;padding:5px 0;border-top:1px solid var(--line);font-size:14px}
+.it input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--ok);cursor:pointer}
+.it label{cursor:pointer}
+.it.ok label{color:var(--mut)}
+.it .dt{font-size:12px;color:var(--mut);white-space:nowrap}
+.it .go{border:0;background:none;color:var(--lcS);cursor:pointer;font-size:13px;padding:0 2px;min-height:24px}
+.it .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px;min-height:24px}
+.save{font-size:13px;color:var(--mut);margin-top:12px}
+.band2{padding:26px max(4vw,16px) 36px;border-top:1px solid var(--line);max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px}
+.band2 h2{font-size:24px;margin-bottom:10px}
+.gl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 20px;margin:0}
+.gl div{border-top:1px solid var(--line);padding-top:6px}
+.gl dt{font-weight:600}
+.gl dd{margin:2px 0 0;font-size:14px;color:var(--mut)}
+.audit li{margin-bottom:8px;font-size:15px}
+.views{display:flex;gap:4px;padding:0 max(4vw,16px);border-bottom:1px solid var(--line);max-width:1500px;margin:0 auto;overflow-x:auto}
+.vt{border:0;background:none;padding:12px 14px;min-height:48px;cursor:pointer;font:600 16px "Inter Tight",sans-serif;color:var(--mut);border-bottom:3px solid transparent;white-space:nowrap}
+.vt[aria-selected=true]{color:var(--ink);border-bottom-color:var(--ink)}
+.vt span{font:500 13px Inter,sans-serif;color:var(--mut)}
+.band2.one{grid-template-columns:minmax(0,1fr)}
+.glv .gl{grid-template-columns:repeat(3,minmax(0,1fr))}
+.rg{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:0}
+.rg legend{font-size:13px;color:var(--mut);padding:0 4px}
+#lf-res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 10px}
+#lf-res label{font-size:13px}
+#lf-res select{min-height:38px;padding:4px 8px}
+.anb{padding:24px max(4vw,16px) 32px;max-width:1500px;margin:0 auto}
+.anb h2{font-size:24px;margin-bottom:4px}
+.anb .lead{color:var(--mut);font-size:15px;margin:0 0 14px;max-width:80ch}
+.kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:10px;margin-bottom:16px}
+.kp div{border-top:3px solid var(--ink);padding-top:6px}
+.kp b{display:block;font:700 clamp(26px,3vw,34px)/1.1 "Inter Tight",sans-serif}
+.kp span{font-size:14px;color:var(--mut)}
+.ar{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,15em);gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.ar .sk{display:flex;height:18px;border-radius:4px;overflow:hidden;background:var(--panel)}
+.ar .sk i{display:block;height:100%}
+.ar .nums{color:var(--mut);font-size:13px}
+.ar .nums b{color:var(--ink);font-weight:600}
+.ar small{display:block;color:var(--mut);font-size:12px}
+.key{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:6px}
+.key i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+@media(max-width:760px){.ar{grid-template-columns:minmax(0,1fr)}.glv .gl{grid-template-columns:minmax(0,1fr)}#lf-res{grid-template-columns:minmax(0,1fr)}}
+@media(min-width:761px) and (max-width:1080px){.glv .gl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.logb{padding:26px max(4vw,16px) 30px;border-top:1px solid var(--line);max-width:1500px;margin:0 auto;display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:28px}
+.logb h2{font-size:24px;margin-bottom:6px}
+.logb .lead{color:var(--mut);font-size:15px;margin:0 0 12px}
+.lf{display:grid;gap:8px}
+.lf label{font-size:13px;color:var(--mut);display:grid;gap:3px}
+.lf input,.lf select,.lf textarea{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px;width:100%}
+.lf textarea{min-height:84px;resize:vertical;font-family:inherit}
+.lf .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.capt{margin-top:18px}
+.capt h3{font-size:17px;margin-bottom:6px}
+.cap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:14px;align-items:center}
+.cap small{display:block;color:var(--mut);font-size:12px}
+.sb{font-size:12px;font-weight:600;border-radius:999px;padding:3px 9px;white-space:nowrap;border:1px solid var(--line)}
+.s0{color:var(--mut)}.s1{color:var(--acc);border-color:var(--acc)}.s2{color:light-dark(#8a5a00,#ffc24d);border-color:var(--oaS)}.s3{color:var(--ok);border-color:var(--ok)}
+.lfil{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.lfil input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:36px;font-size:16px;flex:1 1 12em}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.le{display:grid;grid-template-columns:6.4em minmax(0,1fr);gap:4px 14px;padding:10px 0;border-top:1px solid var(--line)}
+.le time{font:600 14px "Inter Tight",sans-serif;white-space:nowrap}
+.le .ty{margin-top:4px;display:inline-block}
+.le h3{font-size:16px;margin:0 0 2px}
+.le p{margin:2px 0;font-size:15px}
+.le .meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px;font-size:13px;color:var(--mut)}
+.le .del{border:0;background:none;color:var(--mut);cursor:pointer;font-size:13px;min-height:28px;padding:0 4px}
+.le .del.arm{color:var(--acc);font-weight:600}
+.t-decision{color:var(--lcS);border-color:var(--lcS)}.t-test{color:var(--ok);border-color:var(--ok)}.t-issue{color:var(--acc);border-color:var(--acc)}.t-change{color:var(--oaS);border-color:var(--oaS)}.t-analysis{color:var(--mut)}
+@media(max-width:1080px){.logb{grid-template-columns:minmax(0,1fr)}}
+.foot{padding:0 max(4vw,16px) 32px;color:var(--mut);font-size:13px;max-width:1500px;margin:0 auto}
+@media(max-width:1080px){.main,.intro,.band2{grid-template-columns:minmax(0,1fr)}.det,.two{grid-template-columns:minmax(0,1fr)}.guide{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.gl{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.top{grid-template-columns:minmax(0,1fr)}.prog{justify-items:start}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{border:0;padding:2px 0}.tab small{display:none}.guide{grid-template-columns:minmax(0,1fr)}.moe div{grid-template-columns:minmax(0,8em) minmax(0,1fr) 3em}}
+.who{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin-top:12px;font-size:13px;color:var(--mut)}
+.who label{display:flex;gap:8px;align-items:center;color:var(--ink);font-weight:600;font-size:14px}
+.who input{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:6px 10px;min-height:38px;font-size:16px;font-weight:400;width:14em}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.sm{min-height:34px;padding:4px 10px;font-size:13px}
+.btn.arm{color:var(--acc);border-color:var(--acc);font-weight:600}
+.hint{font-size:13px;color:var(--mut);margin:0}
+.lang{border:1px solid var(--line);background:var(--panel);border-radius:4px;font:600 11px Inter,sans-serif;padding:1px 5px;vertical-align:2px;cursor:pointer;color:var(--mut)}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}
+.thumbs span{position:relative}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:15px;line-height:1}
+.gal{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
+.gal img{height:110px;max-width:180px;object-fit:cover;border-radius:6px;border:1px solid var(--line);display:block}
+.invg{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;align-items:start}
+.invg .card h3{font-size:18px}
+.icl{display:grid;grid-template-columns:repeat(auto-fill,minmax(19em,1fr));gap:12px}
+.ic{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px;transition:box-shadow .3s}
+.ic.flash{box-shadow:0 0 0 3px var(--lcS)}
+.ic header{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.ic h3{font-size:18px;margin:6px 0 2px}
+.ic .k{color:var(--mut);font-size:14px;margin:0}
+.ib{display:flex;gap:6px;flex-shrink:0}
+.spec{margin:8px 0;font-size:13px}
+.spec th{width:40%;color:var(--mut);font-weight:500;padding:4px 8px 4px 0}
+.spec td{padding:4px 0}
+.note{font-size:14px;color:var(--mut);margin:6px 0}
+.units{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;display:grid;gap:6px;font-size:14px}
+.un{display:grid;grid-template-columns:2.6em 8.5em minmax(0,1fr) 28px;gap:6px;align-items:center}
+.un select,.un input{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 6px;min-height:34px;font-size:14px;width:100%}
+.un .x{border:0;background:none;color:var(--mut);cursor:pointer;font-size:16px}
+.units .btn{justify-self:start}
+.mb{display:grid;gap:6px;margin:0 0 18px}
+.mbar{height:12px;border-radius:6px;background:var(--panel);overflow:hidden}
+.mbar i{display:block;height:100%}
+.mb span{font-size:14px;color:var(--mut)}
+nav.views .vt{flex:0 0 auto}
+a.chip{text-decoration:none;color:inherit;display:inline-flex;align-items:center}
+@media(max-width:1080px){.invg{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.un{grid-template-columns:2.4em minmax(0,1fr) 28px}.un input{grid-column:1/-1}.who input{width:100%}}
+`;
+const st = document.createElement('style'); st.textContent = CSS2; document.head.appendChild(st);
+
+const ESC = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const J = id => { try { return JSON.parse(document.getElementById(id).textContent); } catch(e) { return null; } };
+const M = J('model') || {layers:[],req:[],moe:[],tpm:[],conops:[],offn:[],phases:[],caps:[],gloss:[],audit:[]};
+const LAYERS = M.layers, REQ = M.req, MOE = M.moe, TPM = M.tpm, CONOPS = M.conops, OFFN = M.offn, PHASES = M.phases, CAPS = M.caps, GLOSS = M.gloss, AUDIT = M.audit;
+const METH = {T:'Test',A:'Analysis',I:'Inspection',D:'Demonstration'};
+const SNAME = ['Not tried','Failed','Partial','Success'];
+const TYPES = [['test','Test'],['decision','Decision'],['issue','Issue'],['change','Change'],['analysis','Analysis']];
+const TNAME = Object.fromEntries(TYPES);
+const TMAP = {'Değişiklik':'change','Analiz':'analysis','Karar':'decision','Test':'test','Sorun':'issue'};
+const CATS = [['fc','Flight controller'],['compute','Companion computer'],['sensor','Sensor'],['camera','Camera'],['radio','Radio / link'],['motor','Motor'],['esc','ESC'],['prop','Propeller'],['battery','Battery'],['servo','Servo'],['power','Power / PCB'],['airframe','Airframe segment'],['mech','Mechanism'],['gcs','Ground equipment'],['other','Other']];
+const CNAME = Object.fromEntries(CATS);
+const USTAT = [['stock','In stock'],['installed','Installed'],['ordered','Ordered'],['faulty','Faulty'],['retired','Retired']];
+const UNAME = Object.fromEntries(USTAT);
+const MTOW = 4000;
+
+/* ---------- Text helpers: language tag and Turkish-aware search ---------- */
+const TRCH = /[çğıöşüÇĞİÖŞÜ]/;
+const TRW = /\b(ve|bir|bu|için|ile|ama|çok|değil|oldu|yok|var|sonra|neden|gibi|kadar|daha|uçuş|uçak|kalkış|iniş)\b/i;
+const detectLang = s => (TRCH.test(s) || TRW.test(s)) ? 'tr' : 'en';
+const fold = s => String(s || '').replace(/[İIı]/g, 'i').toLowerCase().replace(/[çğöşüâîû]/g, c => ({'ç':'c','ğ':'g','ö':'o','ş':'s','ü':'u','â':'a','î':'i','û':'u'}[c]));
+
+/* ---------- State (and migration from the Turkish prototype) ---------- */
+let state = J('state') || {};
+function normalize(s){
+ s = s || {}; s.checks = s.checks || {}; s.checkBy = s.checkBy || {}; s.extra = s.extra || []; s.log = s.log || []; s.inv = s.inv || [];
+ s.log.forEach(e => { if (TMAP[e.type]) e.type = TMAP[e.type]; if (!TNAME[e.type]) e.type = 'change';
+  if (!e.res) { e.res = {}; if (e.cap && e.status) { const m = {'Başarılı':3,'Kısmen':2,'Başarısız':1}; if (m[e.status]) e.res[e.cap] = m[e.status]; } }
+  delete e.cap; delete e.status; if (!e.lang) e.lang = detectLang((e.title||'') + ' ' + (e.text||'')); e.img = e.img || []; });
+ s.inv.forEach(t => { t.units = t.units || []; t.img = t.img || []; });
+ return s;
+}
+state = normalize(state);
+let me = ''; try { me = localStorage.getItem('iha-user') || ''; } catch(e) {}
+
+const ALL = {}; LAYERS.forEach(L => L.nodes.forEach(n => { n.L = L.id; ALL[n.id] = n; }));
+const FROM = {}; Object.values(ALL).forEach(n => (n.to||[]).forEach(t => (FROM[t] = FROM[t] || []).push(n.id)));
+const KIND = {ent:'Operational entity',act:'Operational activity',sys:'System',fn:'System function',actor:'Actor',grp:'Logical component group',lc:'Logical component',pn:'Physical node'};
+const STL = {custom:'Own work',tbd:'Not chosen (TBD)',opt:'Optional: emergency only'};
+const isCont = n => ['ent','sys','grp'].includes(n.k);
+const HV = {log:'log',analysis:'an',inventory:'inv',glossary:'gl'};
+const VH = {log:'log',an:'analysis',inv:'inventory',gl:'glossary'};
+
+const H0 = (location.hash||'').slice(1); let cur = LAYERS.some(l => l.id === H0) ? H0 : 'oa';
+let sel = null, allLbl = false, view = 'arch';
+
+/* ---------- Shell ---------- */
+document.getElementById('app').innerHTML = `
+<header class="top"><div><h1>Fixed-Wing UAV System Architecture</h1>
+<p>System model for the International UAV Competition, fixed-wing category (figure-eight and payload drop). Drawn with Capella’s Arcadia method and checked against the NASA SE Handbook and Kossiakoff.</p>
+<div class="who"><label>Your name <input id="me" placeholder="Name Surname" autocomplete="name" value="${ESC(me)}"></label><span>Stamps your ticks and log entries. Prototype: not a login, not verified.</span></div></div>
+<div class="prog"><b id="pct">0%</b><div class="bar"><i id="pbar"></i></div><span id="pcount"></span></div></header>
+<nav class="views" role="tablist"><button class="vt" data-view="arch">Architecture</button><button class="vt" data-view="log">Project log <span id="vt-n"></span></button><button class="vt" data-view="an">Test analysis</button><button class="vt" data-view="inv">Inventory <span id="vt-i"></span></button><button class="vt" data-view="gl">Glossary</button></nav>
+<div id="v-arch">
+<section class="intro"><figure class="vfig" style="margin:0"><div id="vsvg"></div><figcaption>V-model: design goes down the left (first what is needed, last which hardware); verification climbs the right. Each right step is tested against the left layer opposite it. Click the boxes.</figcaption></figure>
+<div class="how"><h2>How to read this page</h2><ol><li>The four layers describe the same system through four questions. Each layer takes the previous answer and makes it one step more concrete.</li><li>Pick a layer and click a box. Below it you see what the box is, which requirements it serves, and its counterparts in the layers above and below.</li><li>The rail on the right shows what is done and what comes next, read bottom to top. Ticks are saved to the page, so the team sees the same progress.</li><li>The <a href="#log" style="color:var(--lcS)">Project log</a> records what we did; test entries turn into counts and rates in Test analysis. The Inventory holds every part with its datasheet and mass.</li></ol>
+<p class="house"><b>House analogy.</b> OA: who in the family does what, how life in the house works. SA: what the house must provide from outside (3 rooms, 120 m², building code). LA: the rooms and the doors between them. PA: bricks, cables, pipes and their brands. Right arm: test the socket first, then the room, then the house, last let the family live in it.</p></div></section>
+<main class="main"><section>
+<div class="tabs" role="tablist">${LAYERS.map(l => `<button class="tab" role="tab" data-l="${l.id}" aria-selected="false"><span class="code c-${l.id}">${l.code}</span><span>${l.name}<small>${l.tr}</small></span></button>`).join('')}</div>
+<div class="sheet"><div class="guide" id="guide"></div>
+<div class="tools"><button class="btn" id="lbl" aria-pressed="false">All flow labels</button><button class="btn" id="clr">Clear selection</button></div>
+<div class="dia" id="dia"></div>
+<div class="legend" id="leg"></div>
+<div class="det" id="det"></div>
+<div class="extra" id="extra"></div></div></section>
+<aside class="rail"><h2>Progress rail</h2><p class="sub">Read bottom to top. Blue diamonds are NASA review gates: a phase is finished before the next starts. “show” opens the item’s counterpart in the model.</p>
+<form class="add" id="addf"><input id="addt" placeholder="Add a step" aria-label="New step"><button class="btn" type="submit">Add</button><select id="addp" aria-label="Phase">${PHASES.map(p => `<option value="${p.id}">${ESC(p.name)}</option>`).join('')}</select></form>
+<div class="phases" id="ph"></div><p class="save" id="save"></p></aside></main>
+<section class="band2 one"><div><h2>Checked against the books</h2><p style="color:var(--mut);margin:0 0 10px;font-size:15px">Corrections made from the NASA SE Handbook (SP-2016-6105 Rev2) and Kossiakoff, Systems Engineering Principles and Practice:</p><ul class="audit">${AUDIT.map(a => `<li>${ESC(a)}</li>`).join('')}</ul></div></section>
+</div>
+<div id="v-log" hidden>
+<section class="logb"><div><h2>Project log</h2><p class="lead">What we did, why, and what happened: the raw material of the paper. For every test or flight, write the configuration too: a result is reproducible only if we know which aircraft produced it. Free text may be Turkish or English.</p>
+<form class="lf" id="lf"><div class="row"><label>Date<input type="date" id="lf-d"></label><label>Type<select id="lf-t">${TYPES.map(t => `<option value="${t[0]}">${t[1]}</option>`).join('')}</select></label></div>
+<label>Title<input id="lf-h" placeholder="e.g. First flight: autonomous take-off failed" required></label>
+<label>What happened, why, next step<textarea id="lf-x" placeholder="e.g. In AUTO the nose did not rise on take-off; took off manually. Cause: TKOFF parameters. Next: repeat in SITL."></textarea></label>
+<fieldset class="rg"><legend>Which capabilities did this entry exercise? (tests and flights)</legend><div id="lf-res"></div></fieldset>
+<div class="row"><label>Configuration<input id="lf-g" placeholder="e.g. airframe Rev B, param set 3"></label><label>Model element<select id="lf-r"><option value="">—</option></select></label></div>
+<label>Photos (optional, up to 3; resized, location data removed)<input type="file" id="lf-i" accept="image/*" multiple></label><div class="thumbs" id="lf-tp"></div>
+<button class="btn pri" type="submit" style="justify-self:start">Add to log</button><p class="hint" id="lf-m"></p></form>
+<div class="capt"><h3>Capability status</h3><p class="lead" style="font-size:14px;margin:0 0 4px">Result of each capability’s latest attempt. Counts and rates are in Test analysis.</p><div id="caps"></div></div></div>
+<div><div class="lfil" id="lfil"></div><div id="lst"></div></div></section>
+</div>
+<div id="v-an" hidden><section class="anb" id="an"></section></div>
+<div id="v-inv" hidden><section class="anb" id="inv"></section></div>
+<div id="v-gl" hidden>
+<section class="band2 one glv"><div><h2>Glossary</h2><dl class="gl">${GLOSS.map(g => `<div><dt>${ESC(g[0])}</dt><dd>${ESC(g[1])}</dd></div>`).join('')}</dl></div></section>
+</div>
+<p class="foot">Rules from the 2026 rulebook (Rulebook p. = page); check again when the 2027 rulebook is published. Equipment names come from shared photos; sizing values are first estimates. Mapping review gates to the competition calendar is our adaptation, not from the books.</p>`;
+
+/* ---------- V-model ---------- */
+function phaseCount(pid){ const p = PHASES.find(x => x.id === pid); const its = items(p); return [its.filter(i => state.checks[i.id]).length, its.length]; }
+function drawV(){
+ const L = [['oa','OA · Operational','Who needs what?'],['sa','SA · System','What must it do?'],['la','LA · Logical','Which parts?'],['pa','PA · Physical','Which hardware?']];
+ const R = [['p4','Validation','Mission, real conditions'],['p3','System verification','Against requirements'],['p2','Integration','Parts together'],['p1','Component verification','Each part on its own']];
+ const fills = {oa:['var(--oaF)','var(--oaS)'],sa:['var(--fnF)','var(--fnS)'],la:['var(--lcF)','var(--lcS)'],pa:['var(--pnF)','var(--pnS)']};
+ let s = '<svg viewBox="0 0 1000 330" role="img" aria-label="V-model: four design layers and the four verification phases opposite them">';
+ L.forEach((l,i) => { const x = 20 + i*70, y = 14 + i*66, r = R[i], rx = 750 - i*70; const [d,t] = phaseCount(r[0]); const [f,k] = fills[l[0]];
+  s += `<line x1="${x+230}" y1="${y+25}" x2="${rx}" y2="${y+25}" stroke="var(--mut)" stroke-dasharray="4 5"/>${i===0?`<text class="lbl" x="${(x+230+rx)/2}" y="${y+20}" text-anchor="middle">verified against</text>`:''}`;
+  s += `<g class="vb" data-v="${l[0]}" tabindex="0" role="button" aria-label="${l[1]}"><rect x="${x}" y="${y}" width="230" height="50" rx="9" fill="${f}" stroke="${k}" stroke-width="${cur===l[0]?3:1.5}"/><text x="${x+14}" y="${y+21}" font-weight="700" font-size="15">${l[1]}</text><text x="${x+14}" y="${y+40}" font-size="13" fill="var(--mut)">${l[2]}</text></g>`;
+  s += `<g class="vb" data-p="${r[0]}" tabindex="0" role="button" aria-label="${r[1]}"><rect x="${rx}" y="${y}" width="230" height="50" rx="9" fill="var(--bg)" stroke="${d===t&&t?'var(--ok)':'var(--line)'}" stroke-width="1.5"/><text x="${rx+14}" y="${y+21}" font-weight="700" font-size="15">${r[1]}</text><text x="${rx+14}" y="${y+40}" font-size="13" fill="var(--mut)">${r[2]}</text><text x="${rx+216}" y="${y+21}" font-size="13" text-anchor="end" font-weight="600">${d}/${t}</text><rect x="${rx+14}" y="${y+45}" width="202" height="3" rx="1.5" fill="var(--panel)"/><rect x="${rx+14}" y="${y+45}" width="${t?202*d/t:0}" height="3" rx="1.5" fill="var(--ok)"/></g>`; });
+ s += `<rect x="335" y="284" width="330" height="40" rx="9" fill="var(--panel)" stroke="var(--line)"/><text x="500" y="309" text-anchor="middle" font-size="14" font-weight="600">Build and code (implementation)</text>`;
+ s += `<path d="M180 214 L330 300" stroke="var(--mut)" fill="none" marker-end="url(#va)"/><path d="M670 300 L820 214" stroke="var(--mut)" fill="none" marker-end="url(#va)"/><defs><marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--mut)"/></marker></defs>`;
+ s += `<text x="20" y="320" font-size="13" fill="var(--mut)">Design: top down</text><text x="980" y="320" font-size="13" fill="var(--mut)" text-anchor="end">Verification: bottom up</text></svg>`;
+ const v = document.getElementById('vsvg'); v.innerHTML = s;
+ const key = (g, go) => { g.onclick = go; g.onkeydown = e => { if (e.key==='Enter'||e.key===' ') { e.preventDefault(); go(); } }; };
+ v.querySelectorAll('[data-v]').forEach(g => key(g, () => { sel = null; setLayer(g.dataset.v); document.querySelector('.main').scrollIntoView({behavior:'smooth'}); }));
+ v.querySelectorAll('[data-p]').forEach(g => key(g, () => { const el = document.getElementById('ph-'+g.dataset.p); if (el) el.scrollIntoView({behavior:'smooth',block:'center'}); }));
+}
+
+/* ---------- Diagram ---------- */
+const wrap = (t, w) => { const max = Math.max(8, Math.floor((w - 16) / 7)); const out = []; let line = ''; t.split(' ').forEach(word => { if ((line + ' ' + word).trim().length > max && line) { out.push(line); line = word; } else line = (line + ' ' + word).trim(); }); if (line) out.push(line); return out; };
+const fill = n => ({ent:['var(--entF)','var(--entS)'],act:['var(--oaF)','var(--oaS)'],sys:['var(--sysF)','var(--fnS)'],fn:['var(--fnF)','var(--fnS)'],actor:['var(--actF)','var(--actS)'],grp:['var(--grpF)','var(--lcS)'],lc:['var(--lcF)','var(--lcS)'],pn:['var(--pnF)','var(--pnS)']}[n.k]);
+const port = (n, p) => { const cx = n.x + n.w/2, cy = n.y + n.h/2, dx = p.x - cx, dy = p.y - cy; return Math.abs(dx)/n.w > Math.abs(dy)/n.h ? {x: cx + Math.sign(dx)*n.w/2, y: cy, h: 1, s: Math.sign(dx)||1} : {x: cx, y: cy + Math.sign(dy)*n.h/2, h: 0, s: Math.sign(dy)||1}; };
+const ctr = n => ({x: n.x + n.w/2, y: n.y + n.h/2});
+function drawDia(){
+ const L = LAYERS.find(l => l.id === cur);
+ document.getElementById('guide').innerHTML = `<div><b>This layer’s question</b>${ESC(L.g.q)}</div><div><b>In the books</b>${ESC(L.g.book)}</div><div><b>Outputs</b>${ESC(L.g.out)}</div><div><b>Boxes and arrows</b>${ESC(L.g.read)}</div>`;
+ const conts = L.nodes.filter(isCont), leaf = L.nodes.filter(n => !isCont(n));
+ let s = `<svg viewBox="0 0 1000 ${L.H}" role="img" aria-label="${ESC(L.name)} diagram" class="${allLbl?'all':''}"><defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="var(--mut)"/></marker></defs>`;
+ conts.forEach(n => { const [f,k] = fill(n); s += `<g class="n c" data-id="${n.id}" tabindex="0"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="12" fill="${f}" stroke="${k}" stroke-width="1.4"/><text x="${n.x+14}" y="${n.y+26}" font-weight="700" font-size="14">${ESC(n.l)}</text></g>`; });
+ L.edges.forEach(e => { const A = ALL[e[0]], B = ALL[e[1]]; const a = port(A, ctr(B)), b = port(B, ctr(A)); const d = Math.hypot(b.x-a.x, b.y-a.y), k = Math.max(24, d*.35); const c1 = a.h ? [a.x+a.s*k, a.y] : [a.x, a.y+a.s*k], c2 = b.h ? [b.x+b.s*k, b.y] : [b.x, b.y+b.s*k]; const mx = (a.x+3*c1[0]+3*c2[0]+b.x)/8, my = (a.y+3*c1[1]+3*c2[1]+b.y)/8;
+  s += `<g class="e${e[3]==='neg'?' neg':''}" data-a="${e[0]}" data-b="${e[1]}"><path d="M${a.x},${a.y} C${c1[0]},${c1[1]} ${c2[0]},${c2[1]} ${b.x},${b.y}" marker-end="url(#ar)"/><text class="lbl" x="${mx}" y="${my+4}" text-anchor="middle">${ESC(e[2])}</text></g>`; });
+ leaf.forEach(n => { const [f,k] = fill(n); const lines = wrap(n.l, n.w); const sc = n.st === 'custom' ? 'var(--acc)' : k; const dash = n.st === 'tbd' || n.st === 'opt' ? ' stroke-dasharray="6 4"' : ''; const y0 = n.y + n.h/2 - (lines.length-1)*8 + 5; const ni = n.k === 'pn' ? invFor(n.id).length : 0;
+  s += `<g class="n" data-id="${n.id}" tabindex="0" role="button" aria-label="${ESC(n.l)}"><rect x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" rx="${n.k==='actor'?28:8}" fill="${f}" stroke="${sc}" stroke-width="${n.st==='custom'?2:1.3}"${dash}/>${lines.map((t,j) => `<text x="${n.x+n.w/2}" y="${y0+j*16}" text-anchor="middle" font-size="13" font-weight="${n.k==='pn'?600:500}">${ESC(t)}</text>`).join('')}${ni?`<circle cx="${n.x+n.w-4}" cy="${n.y+4}" r="9" fill="var(--ink)"/><text x="${n.x+n.w-4}" y="${n.y+8}" text-anchor="middle" font-size="11" font-weight="700" style="fill:var(--bg)">${ni}</text>`:''}</g>`; });
+ s += '</svg>';
+ const dia = document.getElementById('dia'); dia.innerHTML = s;
+ const legs = {oa:[['var(--entF)','var(--entS)','Operational entity (person / organization)'],['var(--oaF)','var(--oaS)','Operational activity (its work)'],['transparent','var(--acc)','Emergency flow']],sa:[['var(--fnF)','var(--fnS)','System function'],['var(--actF)','var(--actS)','Actor'],['transparent','var(--acc)','Input to reject / emergency']],la:[['var(--lcF)','var(--lcS)','Logical component'],['var(--lcF)','var(--acc)','Own work']],pa:[['var(--pnF)','var(--pnS)','Physical node'],['var(--pnF)','var(--acc)','Own work']]};
+ document.getElementById('leg').innerHTML = legs[cur].map(x => `<span><i style="background:${x[0]};border-color:${x[1]}"></i>${x[2]}</span>`).join('') + (cur==='pa'?'<span><i style="border-style:dashed;border-color:var(--pnS)"></i>Not chosen (TBD)</span><span>Black dot: inventory items linked</span>':cur==='la'?'':'<span><i style="border-style:dashed;border-color:var(--mut)"></i>Optional (emergency)</span>') + '<span>Arrow labels appear on selection.</span>';
+ dia.querySelectorAll('.n').forEach(g => { g.addEventListener('click', ev => { ev.stopPropagation(); select(g.dataset.id); }); g.addEventListener('keydown', ev => { if (ev.key==='Enter'||ev.key===' ') { ev.preventDefault(); select(g.dataset.id); } }); });
+ highlight();
+}
+function highlight(){
+ const svg = document.querySelector('#dia svg'); if (!svg) return;
+ const on = sel && ALL[sel] && ALL[sel].L === cur;
+ svg.querySelectorAll('.e').forEach(e => { const h = on && (e.dataset.a === sel || e.dataset.b === sel); e.classList.toggle('hi', h); e.classList.toggle('dim', on && !h); });
+ const nb = new Set(on ? [sel] : []); if (on) svg.querySelectorAll('.e.hi').forEach(e => { nb.add(e.dataset.a); nb.add(e.dataset.b); });
+ svg.querySelectorAll('.n').forEach(g => { g.classList.toggle('sel', g.dataset.id === sel); g.classList.toggle('dim', on && !g.classList.contains('c') && !nb.has(g.dataset.id)); });
+}
+function chip(id){ const n = ALL[id]; return n ? `<button class="chip" data-go="${id}">${ESC(n.l)} <span style="color:var(--mut)">${LAYERS.find(l=>l.id===n.L).code}</span></button>` : ''; }
+function allocCheck(){
+ const fns = LAYERS[1].nodes.filter(n => n.k === 'fn'), lcs = LAYERS[2].nodes.filter(n => n.k === 'lc'), pns = LAYERS[3].nodes.filter(n => n.k === 'pn');
+ return {fnFree: fns.filter(n => !(n.to||[]).length), lcNoFn: lcs.filter(n => !(FROM[n.id]||[]).length), lcNoPhys: lcs.filter(n => !(n.to||[]).length), pnNoLc: pns.filter(n => !(FROM[n.id]||[]).length)};
+}
+function checkLine(list, okTxt, badTxt){ return list.length ? `<p><span class="bad">${badTxt}:</span> ${list.map(n => chip(n.id)).join(' ')}</p>` : `<p><span class="okc">✓</span> ${okTxt}</p>`; }
+function drawDet(){
+ const el = document.getElementById('det'); const n = sel && ALL[sel];
+ if (!n || n.L !== cur) { const L = LAYERS.find(l => l.id === cur); const cnt = L.nodes.filter(x => !isCont(x)).length; const cu = L.nodes.filter(x => x.st==='custom').length, tb = L.nodes.filter(x => x.st==='tbd').length; const c = allocCheck();
+  const chk = cur==='sa' ? checkLine(c.fnFree,'Every function is allocated to at least one logical component.','Unallocated function') : cur==='la' ? checkLine(c.lcNoFn,'Every component takes on at least one function (no purposeless part).','Purposeless component') + checkLine(c.lcNoPhys,'Every component has a physical counterpart.','No physical counterpart') : cur==='pa' ? checkLine(c.pnNoLc,'Every piece of hardware carries a logical component.','Hardware with no logical counterpart') : '<p>The system does not exist yet: this layer holds only people and their work. The allocation check starts in the SA layer.</p>';
+  el.innerHTML = `<div class="card"><h3>${ESC(L.name)}</h3><p class="k">${ESC(L.tr)}</p><p>${cnt} elements, ${L.edges.length} flows.${cu?` ${cu} of them are the team’s own work.`:''}${tb?` ${tb} still to be chosen.`:''}</p><p>Click a box: its flows are highlighted, and its details and trace appear here. Clicking a chip jumps to that layer.</p></div><div class="card"><h3>Allocation check</h3><p class="k">Kossiakoff: no orphan function, no purposeless part.</p>${chk}</div>`; bindGo(el); return; }
+ const L = LAYERS.find(l => l.id === n.L); const flows = L.edges.filter(e => e[0]===n.id || e[1]===n.id);
+ const up = FROM[n.id] || [], down = n.to || [], reqs = n.r || REQ.filter(r => r[5].includes(n.id)).map(r => r[0]);
+ const inv = n.k === 'pn' ? invFor(n.id) : [];
+ const invHtml = n.k === 'pn' ? `<p><b>Inventory</b> (parts that realise this node):</p>${inv.length ? `<ul class="flows">${inv.map(t => `<li><button class="chip" data-inv="${t.id}">${ESC(t.name)}</button> ${t.units.length} unit${t.units.length===1?'':'s'}${t.units.length?' · '+USTAT.map(u => { const k = t.units.filter(x => x.status===u[0]).length; return k ? `${k} ${u[1].toLowerCase()}` : ''; }).filter(Boolean).join(', '):''}</li>`).join('')}</ul>` : '<p style="color:var(--mut);font-size:14px">No inventory item linked yet.</p>'}` : '';
+ el.innerHTML = `<div class="card"><h3>${ESC(n.l)}</h3><p class="k">${KIND[n.k]} · ${L.code}</p><p>${ESC(n.d)}</p><div class="chips">${n.st?`<span class="chip st st-${n.st}">${STL[n.st]}</span>`:''}${reqs.map(r => `<button class="chip" data-req="${r}">${r}</button>`).join('')}</div>${flows.length?`<ul class="flows">${flows.map(e => `<li>${e[0]===n.id?'→':'←'} <b>${ESC(e[2])}</b> ${e[0]===n.id?'to':'from'} ${ESC(ALL[e[0]===n.id?e[1]:e[0]].l)}</li>`).join('')}</ul>`:''}</div>
+ <div class="card"><h3>Traceability</h3><p class="k">Each layer realises the one above it.</p><p><b>Realises</b> (layer above):</p><div class="chips">${up.length?up.map(chip).join(''):'<span style="color:var(--mut);font-size:14px">—</span>'}</div><p><b>Allocated to</b> (layer below):</p><div class="chips">${down.length?down.map(chip).join(''):'<span style="color:var(--mut);font-size:14px">—</span>'}</div>${invHtml}</div>`;
+ bindGo(el);
+}
+function bindGo(el){
+ el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (view !== 'arch') setView('arch'); select(b.dataset.go); document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'}); });
+ el.querySelectorAll('[data-req]').forEach(b => b.onclick = () => { setLayer('sa'); markReq(b.dataset.req); });
+ el.querySelectorAll('[data-inv]').forEach(b => b.onclick = () => { setView('inv'); const c = document.getElementById('it-'+b.dataset.inv); if (c) { c.scrollIntoView({behavior:'smooth',block:'center'}); c.classList.add('flash'); setTimeout(() => c.classList.remove('flash'), 1600); } });
+}
+function drawExtra(){
+ const el = document.getElementById('extra');
+ if (cur === 'oa') { const mx = Math.max(...MOE.map(m => m[1]));
+  el.innerHTML = `<div class="two"><div class="card"><h2>Need and measures of effectiveness</h2><p class="lead"><b>Need:</b> a rule-compliant fixed-wing UAV that is assembled from its box in 8 minutes, flies both tasks from take-off to landing without anyone touching it, and an engineering report that describes it reproducibly.</p><p class="lead"><b>Main goal:</b> full autonomy. Humans watch the flight on live video; manual takeover is an optional safety layer for emergencies only.</p><p class="lead">Measures of effectiveness (MOE), from the score formula: how the 100 task points are split. The autonomy factor c multiplies all of them; a manual take-off or landing costs about 30 points.</p><div class="moe">${MOE.map(m => `<div><span>${ESC(m[0])}</span><span class="b" style="width:${m[1]/mx*100}%"></span><em>${m[1]}</em></div>`).join('')}</div></div>
+  <div class="card"><h2>ConOps: how the mission runs</h2><ul class="tl">${CONOPS.map(c => `<li><b>${ESC(c[0])}</b><span>${ESC(c[1])}</span></li>`).join('')}</ul><h3 style="font-size:17px;margin:14px 0 4px">Off-nominal scenarios</h3><ul class="tl">${OFFN.map(c => `<li><b style="font-size:14px;white-space:normal">${ESC(c[0])}</b><span>${ESC(c[1])}</span></li>`).join('')}</ul></div></div>`; bindGo(el); return; }
+ if (cur === 'sa') {
+  el.innerHTML = `<div><h2>Requirements</h2><p class="lead">The books’ form: one thought, measurable, with rationale and source. Verification method: T Test, A Analysis, I Inspection, D Demonstration. Click a function chip to show it.</p><div class="scroll"><table class="stack"><thead><tr><th>ID</th><th>Requirement</th><th>Rationale</th><th>Method</th><th>Source</th><th>Function</th></tr></thead><tbody>${REQ.map(r => `<tr id="req-${r[0]}"><td class="id">${r[0]}</td><td>${ESC(r[1])}</td><td style="color:var(--mut)">${ESC(r[2])}</td><td><span class="ty" title="${METH[r[3]]}">${r[3]}</span></td><td style="white-space:nowrap">${ESC(r[4])}</td><td>${r[5].map(f => `<button class="chip" data-go="${f}">${f}</button>`).join(' ')}</td></tr>`).join('')}</tbody></table></div></div>
+  <div><h2>Technical performance measures (TPM)</h2><p class="lead">The books: track a few critical numbers every week, with their margin. The mass line is fed live from the inventory.</p><div class="scroll"><table class="stack"><thead><tr><th>Measure</th><th>Unit</th><th>Limit / target</th><th>Current</th><th>Requirement</th></tr></thead><tbody>${TPM.map(t => `<tr><td>${ESC(t[0])}</td><td>${ESC(t[1])}</td><td>${ESC(t[2])}</td><td>${/mass/i.test(t[0]) && t[3]==='R01' && /loaded/i.test(t[0]) ? massCell() : '—'}</td><td><button class="chip" data-req="${t[3]}">${t[3]}</button></td></tr>`).join('')}</tbody></table></div></div>`; bindGo(el); return; }
+ if (cur === 'pa') { const L = LAYERS[3];
+  el.innerHTML = `<div><h2>Interface list (ICD draft)</h2><p class="lead">Each row is where two pieces of hardware meet. NASA asks for one owner per interface; owners will be set at a team meeting.</p><div class="scroll"><table class="stack"><thead><tr><th>Side A</th><th>Side B</th><th>Interface</th></tr></thead><tbody>${L.edges.map(e => `<tr><td>${chip(e[0])}</td><td>${chip(e[1])}</td><td>${ESC(e[2])}</td></tr>`).join('')}</tbody></table></div></div>`; bindGo(el); return; }
+ el.innerHTML = `<div class="card"><h2>Derived requirement example: accuracy budget</h2><p class="lead">The books (NASA Logical Decomposition): an end-to-end performance requirement is split into the contributions of the parts, and each share becomes a lower-level requirement. Error sources for R21:</p><ul><li>Navigation position error (GNSS + EKF) → ${chip('ekf')}</li><li>Release latency × airspeed → ${chip('mis')} ${chip('rel')}</li><li>Ballistic effect of wind estimation error → ${chip('carp')}</li><li>Aerodynamic scatter of the payload → ${chip('rel')}</li></ul><p>Independent errors combine as the root of the sum of squares; numbers come after testing (TBR).</p></div>`; bindGo(el);
+}
+function markReq(id){ document.querySelectorAll('#extra tr').forEach(t => t.classList.toggle('on', t.id === 'req-'+id)); const r = REQ.find(x => x[0]===id); if (r && r[5][0]) { sel = r[5][0]; highlight(); drawDet(); } const row = document.getElementById('req-'+id); if (row) row.scrollIntoView({block:'nearest',behavior:'smooth'}); }
+function setLayer(id){ cur = id; document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', t.dataset.l === id)); try { if (view === 'arch' && location.hash !== '#'+id) history.replaceState(null,'','#'+id); } catch(e) {} drawDia(); drawDet(); drawExtra(); drawV(); }
+function select(id){ const n = ALL[id]; if (!n) return; sel = id; if (n.L !== cur) setLayer(n.L); else { highlight(); drawDet(); } const g = document.querySelector(`#dia [data-id="${id}"]`); if (g && g.scrollIntoView) g.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'}); }
+
+/* ---------- Progress rail ---------- */
+let art = null, mode = 'local', timer = null, busy = false;
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
+const uid = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2,5);
+function items(p){ return p.items.map(i => ({id:i[0], t:i[1], ref:i[2]})).concat(state.extra.filter(x => x.p === p.id).map(x => ({id:x.id, t:x.t, extra:1}))); }
+function drawRail(){
+ let tot = 0, dn = 0, h = '';
+ PHASES.forEach(p => { const its = items(p); const d = its.filter(i => state.checks[i.id]).length; tot += its.length; dn += d;
+  h += `<div class="ph${d===its.length&&its.length?' done':''}" id="ph-${p.id}"><header><h3>${ESC(p.name)}</h3><span>${d} / ${its.length}</span></header><p class="lt">${ESC(p.lt)}</p>${its.map(i => { const c = state.checks[i.id], by = state.checkBy[i.id]; return `<div class="it${c?' ok':''}"><input type="checkbox" id="c-${i.id}" data-c="${i.id}" ${c?'checked':''}><label for="c-${i.id}">${ESC(i.t)}${c?` <span class="dt">${ESC(c)}${by?' · '+ESC(by):''}</span>`:''}</label><span>${i.ref?`<button class="go" data-go="${i.ref}">show</button>`:''}${i.extra?`<button class="x" data-del="${i.id}" aria-label="Delete">×</button>`:''}</span></div>`; }).join('')}</div>`;
+  if (p.gate) h += `<div class="gate"><b>${ESC(p.gate[0])}</b><span>${ESC(p.gate[1])}</span></div>`; });
+ const ph = document.getElementById('ph'); ph.innerHTML = h;
+ const pct = tot ? Math.round(dn/tot*100) : 0;
+ document.getElementById('pct').textContent = pct + '%'; document.getElementById('pbar').style.width = pct + '%'; document.getElementById('pcount').textContent = `${dn} / ${tot} steps done`;
+ ph.querySelectorAll('[data-c]').forEach(c => c.onchange = () => { const k = c.dataset.c; if (c.checked) { state.checks[k] = today(); if (me) state.checkBy[k] = me; else delete state.checkBy[k]; } else { delete state.checks[k]; delete state.checkBy[k]; } changed(); });
+ ph.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { select(b.dataset.go); document.querySelector('.sheet').scrollIntoView({behavior:'smooth',block:'start'}); });
+ ph.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { state.extra = state.extra.filter(x => x.id !== b.dataset.del); delete state.checks[b.dataset.del]; delete state.checkBy[b.dataset.del]; changed(); });
+ saveMsg();
+}
+
+/* ---------- Images: resized through a canvas, which also drops EXIF/GPS ---------- */
+function shrink(file, max = 1000){ return new Promise((ok, no) => { const r = new FileReader(); r.onerror = no; r.onload = () => { const im = new Image(); im.onerror = no; im.onload = () => { const k = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width*k); c.height = Math.round(im.height*k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .72)); }; im.src = r.result; }; r.readAsDataURL(file); }); }
+async function readImgs(input, prev, keep){ const fs = Array.from(input.files || []).slice(0, 3 - keep.length); for (const f of fs) { try { keep.push(await shrink(f)); } catch(e) {} } input.value = ''; prev.innerHTML = keep.map((s,i) => `<span><img src="${s}" alt=""><button type="button" data-rm="${i}" aria-label="Remove photo">×</button></span>`).join(''); prev.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { keep.splice(+b.dataset.rm, 1); readImgs({files:[]}, prev, keep); }); }
+const gallery = a => (a && a.length) ? `<div class="gal">${a.map(s => `<a href="${s}" target="_blank" rel="noopener"><img src="${s}" alt="Attached photo" loading="lazy"></a>`).join('')}</div>` : '';
+
+/* ---------- Project log ---------- */
+let lfilter = '', lq = '', armed = null; const lfImgs = [];
+const resOf = e => e.res || {};
+function drawLog(){
+ const latest = {}; state.log.slice().sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).forEach(e => { const r = resOf(e); Object.keys(r).forEach(k => latest[k] = {e, v:+r[k]}); });
+ document.getElementById('caps').innerHTML = CAPS.map(c => { const L = latest[c[0]], st = L ? L.v : 0, e = L && L.e; return `<div class="cap"><span>${ESC(c[1])}${e?`<small>${ESC(e.d)} · ${ESC(e.title)}</small>`:''}</span><span class="sb s${st}">${SNAME[st]}</span></div>`; }).join('');
+ const ntr = state.log.filter(e => e.lang === 'tr').length;
+ document.getElementById('lfil').innerHTML = `<button class="chip" data-f="" aria-pressed="${lfilter===''}">All (${state.log.length})</button>` + TYPES.map(t => `<button class="chip" data-f="${t[0]}" aria-pressed="${lfilter===t[0]}">${t[1]} (${state.log.filter(e => e.type===t[0]).length})</button>`).join('') + `<button class="chip" data-f="tr" aria-pressed="${lfilter==='tr'}" title="Entries written in Turkish, to translate before they go into the paper">Needs translation (${ntr})</button><input id="lsq" placeholder="Search the log (ı/i, ş/s… match)" aria-label="Search the log" value="${ESC(lq)}">`;
+ const q = fold(lq);
+ const list = state.log.filter(e => (!lfilter || (lfilter === 'tr' ? e.lang === 'tr' : e.type === lfilter)) && (!q || fold([e.title, e.text, e.cfg, e.by].join(' ')).includes(q))).sort((a,b) => a.d < b.d ? 1 : a.d > b.d ? -1 : (a.id < b.id ? 1 : -1));
+ document.getElementById('vt-n').textContent = '(' + state.log.length + ')';
+ document.getElementById('lst').innerHTML = list.length ? list.map(e => { const rr = resOf(e);
+  return `<article class="le"><div><time>${ESC(e.d)}</time><br><span class="ty t-${e.type}">${TNAME[e.type]}</span></div><div><h3>${ESC(e.title)} <button class="lang" data-lang="${ESC(e.id)}" title="Language of the free text; click to switch">${e.lang==='tr'?'TR':'EN'}</button></h3>${e.text?`<p>${ESC(e.text)}</p>`:''}${gallery(e.img)}<div class="meta">${Object.keys(rr).map(k => { const c = CAPS.find(x => x[0]===k); return c ? `<span class="sb s${+rr[k]}">${ESC(c[1])}: ${SNAME[+rr[k]]}</span>` : ''; }).join('')}${e.cfg?`<span>Config: ${ESC(e.cfg)}</span>`:''}${e.ref&&ALL[e.ref]?chip(e.ref):''}${e.by?`<span>by ${ESC(e.by)}</span>`:''}<button class="del${armed===e.id?' arm':''}" data-del="${ESC(e.id)}">${armed===e.id?'Confirm delete':'Delete'}</button></div></div></article>`; }).join('') : '<p style="color:var(--mut)">No entries for this filter.</p>';
+ const lst = document.getElementById('lst');
+ bindGo(lst);
+ lst.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (armed !== id) { armed = id; drawLog(); return; } armed = null; state.log = state.log.filter(x => x.id !== id); changed(); });
+ lst.querySelectorAll('[data-lang]').forEach(b => b.onclick = () => { const e = state.log.find(x => x.id === b.dataset.lang); if (e) { e.lang = e.lang === 'tr' ? 'en' : 'tr'; changed(); } });
+ document.querySelectorAll('#lfil [data-f]').forEach(b => b.onclick = () => { lfilter = b.dataset.f; drawLog(); });
+ const sq = document.getElementById('lsq'); sq.oninput = () => { lq = sq.value; const pos = sq.selectionStart; drawLog(); const n2 = document.getElementById('lsq'); n2.focus(); try { n2.setSelectionRange(pos,pos); } catch(e) {} };
+}
+function initLogForm(){
+ document.getElementById('lf-d').value = today();
+ document.getElementById('lf-res').innerHTML = CAPS.map(c => `<label>${ESC(c[1])}<select data-cap="${c[0]}"><option value="">—</option><option value="3">Success</option><option value="2">Partial</option><option value="1">Failed</option></select></label>`).join('');
+ document.getElementById('lf-r').innerHTML = '<option value="">—</option>' + LAYERS.map(L => `<optgroup label="${L.code}">${L.nodes.filter(n => !isCont(n)).map(n => `<option value="${n.id}">${ESC(n.l)}</option>`).join('')}</optgroup>`).join('');
+ const fi = document.getElementById('lf-i'), tp = document.getElementById('lf-tp'); fi.onchange = () => readImgs(fi, tp, lfImgs);
+ document.getElementById('lf').onsubmit = e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim(); const title = v('lf-h'); if (!title) return;
+  const res = {}; document.querySelectorAll('#lf-res select').forEach(x => { if (x.value) res[x.dataset.cap] = +x.value; });
+  const text = v('lf-x');
+  state.log.push({id:uid('l'), d:v('lf-d')||today(), type:v('lf-t'), title, text, res, cfg:v('lf-g'), ref:v('lf-r'), by:me, lang:detectLang(title+' '+text), img:lfImgs.splice(0)});
+  ['lf-h','lf-x','lf-g'].forEach(id => document.getElementById(id).value = ''); document.getElementById('lf-r').value = ''; document.querySelectorAll('#lf-res select').forEach(x => x.value = ''); tp.innerHTML = '';
+  document.getElementById('lf-m').textContent = me ? '' : 'Saved without a name. Fill “Your name” at the top so entries show who wrote them.'; changed(); };
+}
+
+/* ---------- Test analysis ---------- */
+function drawAnalysis(){
+ const log = state.log; const C = {}; CAPS.forEach(c => C[c[0]] = []);
+ log.slice().sort((a,b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (a.id < b.id ? -1 : 1)).forEach(e => { const r = resOf(e); Object.keys(r).forEach(k => { if (C[k]) C[k].push({v:+r[k], d:e.d}); }); });
+ const tests = log.filter(e => e.type === 'test').length, att = Object.values(C).reduce((a,x) => a + x.length, 0), ok = Object.values(C).reduce((a,x) => a + x.filter(y => y.v===3).length, 0);
+ const mx = Math.max(1, ...Object.values(C).map(x => x.length));
+ const rows = CAPS.map(c => { const a = C[c[0]], n = a.length, s3 = a.filter(y => y.v===3).length, s2 = a.filter(y => y.v===2).length, s1 = a.filter(y => y.v===1).length; let streak = 0; for (let i = n-1; i >= 0 && a[i].v===3; i--) streak++; const f = a.find(y => y.v===3);
+  return `<div class="ar"><span>${ESC(c[1])}${n?`<small>last attempt ${ESC(a[n-1].d)}${f?` · first success ${ESC(f.d)}`:''}</small>`:'<small>not tried yet</small>'}</span><span class="sk" role="img" aria-label="${s3} success, ${s2} partial, ${s1} failed">${n?`<i style="width:${s3/mx*100}%;background:var(--ok)"></i><i style="width:${s2/mx*100}%;background:var(--oaS)"></i><i style="width:${s1/mx*100}%;background:var(--acc)"></i>`:''}</span><span class="nums">${n?`<b>${n}</b> attempts · <b>${s3}</b> success · <b>${s1}</b> failed${s2?` · ${s2} partial`:''}<br>success rate <b>${Math.round(s3/n*100)}%</b> · success streak <b>${streak}</b>`:'—'}</span></div>`; }).join('');
+ document.getElementById('an').innerHTML = `<h2>Test analysis</h2><p class="lead">Computed from the test and flight entries in the Project log: how often each capability was attempted, how often it succeeded, and what happened last. Agree on a team rule for calling a capability “verified” (for example 3 successes in a row); the streak column is for that.</p>
+ <div class="kp"><div><b>${tests}</b><span>test entries</span></div><div><b>${att}</b><span>capability attempts</span></div><div><b>${att?Math.round(ok/att*100)+'%':'—'}</b><span>overall success rate</span></div><div><b>${CAPS.filter(c => { const a = C[c[0]]; return a.length && a[a.length-1].v===3; }).length} / ${CAPS.length}</b><span>capabilities whose last attempt succeeded</span></div></div>
+ <div class="key"><span><i style="background:var(--ok)"></i>Success</span><span><i style="background:var(--oaS)"></i>Partial</span><span><i style="background:var(--acc)"></i>Failed</span><span>Bar length = number of attempts</span></div>${rows}${att?'':'<p style="color:var(--mut);margin-top:10px">No test entries yet. After the first bench or flight test, add an entry in the <a href="#log" style="color:var(--lcS)">Project log</a> and fill “Which capabilities did this entry exercise?”.</p>'}`;
+}
+
+/* ---------- Inventory ---------- */
+const invFor = pa => state.inv.filter(t => t.pa === pa);
+const specRows = s => String(s||'').split('\n').map(l => l.trim()).filter(Boolean).map(l => { const i = l.indexOf(':'); return i > 0 ? [l.slice(0,i).trim(), l.slice(i+1).trim()] : ['', l]; });
+const safeUrl = u => /^https:\/\/[^\s"'<>]+$/i.test(u||'') ? u : '';
+function massInfo(){ let g = 0; const miss = []; state.inv.forEach(t => { const n = t.units.filter(u => u.status === 'installed').length; if (!n) return; const m = parseFloat(t.mass); if (isFinite(m)) g += m*n; else miss.push(t.name); }); return {g, miss, n: state.inv.reduce((a,t) => a + t.units.filter(u => u.status==='installed').length, 0)}; }
+function massCell(){ const m = massInfo(); return m.n ? `<b>${(m.g/1000).toFixed(2)} kg</b>${m.miss.length?` <span style="color:var(--acc)">+ ${m.miss.length} unweighed</span>`:''}` : '<span style="color:var(--mut)">no installed units</span>'; }
+let iq = '', icat = '', ied = null, iarm = null; const ifImgs = [];
+function invForm(t){
+ t = t || {cat:'other', kind:'cots', units:[]};
+ return `<form class="lf card" id="if"><h3>${ied?'Edit part':'Add a part type'}</h3><p class="hint" style="margin:0">A part type (e.g. “Cube Orange+”) holds the datasheet and specs; each physical piece is a unit with its own status, so a battery’s history stays with that battery.</p>
+ <div class="row"><label>Category<select id="if-c">${CATS.map(c => `<option value="${c[0]}"${t.cat===c[0]?' selected':''}>${c[1]}</option>`).join('')}</select></label><label>Make or buy<select id="if-k"><option value="cots"${t.kind==='cots'?' selected':''}>Bought (COTS)</option><option value="custom"${t.kind==='custom'?' selected':''}>Own design</option></select></label></div>
+ <label>Name<input id="if-n" required value="${ESC(t.name)}" placeholder="e.g. Cube Orange+"></label>
+ <div class="row"><label>Manufacturer<input id="if-m" value="${ESC(t.mfr)}"></label><label>Revision (own parts)<input id="if-r" value="${ESC(t.rev)}" placeholder="e.g. Rev A"></label></div>
+ <div class="row"><label>Mass per unit (g, measured)<input id="if-g" inputmode="decimal" value="${ESC(t.mass)}" placeholder="weigh it"></label><label>Physical node<select id="if-p"><option value="">—</option>${LAYERS[3].nodes.map(n => `<option value="${n.id}"${t.pa===n.id?' selected':''}>${ESC(n.l)}</option>`).join('')}</select></label></div>
+ <label>Specs, one “Key: value” per line<textarea id="if-s" placeholder="Voltage: 6S (22.2 V)&#10;Max current: 60 A">${ESC(t.specs)}</textarea></label>
+ <label>Datasheet link (https)<input id="if-d" type="url" value="${ESC(t.ds)}" placeholder="https://…"></label>
+ <label>Notes<textarea id="if-o" style="min-height:60px">${ESC(t.notes)}</textarea></label>
+ <label>Photos (up to 3)<input type="file" id="if-i" accept="image/*" multiple></label><div class="thumbs" id="if-tp"></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" type="submit">${ied?'Save changes':'Add part'}</button>${ied?'<button class="btn" type="button" id="if-x">Cancel</button>':''}</div></form>`;
+}
+function drawInv(){
+ const el = document.getElementById('inv'); const m = massInfo(); const pct = Math.min(100, m.g/MTOW*100);
+ const nUnits = state.inv.reduce((a,t) => a + t.units.length, 0);
+ document.getElementById('vt-i').textContent = '(' + state.inv.length + ')';
+ const q = fold(iq);
+ const list = state.inv.filter(t => (!icat || t.cat === icat) && (!q || fold([t.name, t.mfr, t.specs, t.notes, t.rev, CNAME[t.cat]].join(' ')).includes(q)));
+ const used = CATS.filter(c => state.inv.some(t => t.cat === c[0]));
+ const card = t => { const sp = specRows(t.specs), ds = safeUrl(t.ds), miss = [!t.mass && 'mass', !ds && 'datasheet', !t.mfr && 'manufacturer'].filter(Boolean);
+  return `<article class="ic" id="it-${t.id}"><header><div><span class="ty">${ESC(CNAME[t.cat]||t.cat)}</span> ${t.kind==='custom'?`<span class="ty st-custom">Own design${t.rev?' · '+ESC(t.rev):''}</span>`:''}<h3>${ESC(t.name)}</h3><p class="k">${ESC(t.mfr||'Manufacturer unknown')}${t.mass?` · ${ESC(t.mass)} g`:''}</p></div><div class="ib"><button class="btn sm" data-ed="${t.id}">Edit</button><button class="btn sm${iarm===t.id?' arm':''}" data-ix="${t.id}">${iarm===t.id?'Confirm delete':'Delete'}</button></div></header>
+  ${gallery(t.img)}${sp.length?`<table class="spec">${sp.map(r => `<tr><th>${ESC(r[0])}</th><td>${ESC(r[1])}</td></tr>`).join('')}</table>`:''}
+  <div class="chips">${ds?`<a class="chip" href="${ESC(ds)}" target="_blank" rel="noopener">Datasheet ↗</a>`:''}${t.pa&&ALL[t.pa]?chip(t.pa):''}${miss.length?`<span class="chip st" style="color:var(--acc);border-color:var(--acc)">To verify: ${miss.join(', ')}</span>`:''}</div>
+  ${t.notes?`<p class="note">${ESC(t.notes)}</p>`:''}
+  <div class="units"><b>Units</b>${t.units.map((u,i) => `<div class="un"><span>${ESC(u.label)}</span><select data-us="${t.id}:${i}" aria-label="Status of ${ESC(t.name)} ${ESC(u.label)}">${USTAT.map(s => `<option value="${s[0]}"${u.status===s[0]?' selected':''}>${s[1]}</option>`).join('')}</select><input data-un="${t.id}:${i}" value="${ESC(u.notes)}" placeholder="cycles, damage, where…" aria-label="Unit notes"><button class="x" data-ud="${t.id}:${i}" aria-label="Remove unit">×</button></div>`).join('')}<button class="btn sm" data-ua="${t.id}">+ Unit</button></div></article>`; };
+ el.innerHTML = `<h2>Inventory</h2><p class="lead">Every part the team owns or designs: photos, specs, datasheet, mass, and which physical node it realises. Installed units feed the mass budget, the TPM table and the PA diagram. Specs from a datasheet are the maker’s claim; measured values go in the notes or the mass field.</p>
+ <div class="kp"><div><b>${state.inv.length}</b><span>part types</span></div><div><b>${nUnits}</b><span>units</span></div><div><b>${state.inv.filter(t => !t.mass || !safeUrl(t.ds)).length}</b><span>with missing mass or datasheet</span></div><div><b>${(m.g/1000).toFixed(2)} kg</b><span>installed mass of ${MTOW/1000} kg MTOW</span></div></div>
+ <div class="mb"><div class="mbar"><i style="width:${pct}%;background:${m.g>MTOW?'var(--acc)':'var(--ok)'}"></i></div><span>${m.n?`${m.n} installed unit${m.n===1?'':'s'}, ${Math.round(m.g)} g of ${MTOW} g; margin ${Math.round(MTOW-m.g)} g.${m.miss.length?` Not weighed yet: ${m.miss.map(ESC).join(', ')}.`:''}`:'Mark units as “Installed” to build the mass budget.'}</span></div>
+ <div class="invg"><div>${invForm(ied ? state.inv.find(t => t.id === ied) : null)}</div><div><div class="lfil"><button class="chip" data-ic="" aria-pressed="${icat===''}">All</button>${used.map(c => `<button class="chip" data-ic="${c[0]}" aria-pressed="${icat===c[0]}">${c[1]}</button>`).join('')}<input id="isq" placeholder="Search parts" aria-label="Search parts" value="${ESC(iq)}"></div><div class="icl">${list.length?list.map(card).join(''):'<p style="color:var(--mut)">No parts for this filter.</p>'}</div></div></div>`;
+ bindGo(el);
+ const fi = document.getElementById('if-i'), tp = document.getElementById('if-tp');
+ if (!ifImgs.length && ied) { const t = state.inv.find(x => x.id === ied); (t.img||[]).forEach(s => ifImgs.push(s)); }
+ readImgs({files:[]}, tp, ifImgs); fi.onchange = () => readImgs(fi, tp, ifImgs);
+ document.getElementById('if').onsubmit = e => { e.preventDefault(); const v = id => document.getElementById(id).value.trim(); if (!v('if-n')) return;
+  const d = {cat:v('if-c'), kind:v('if-k'), name:v('if-n'), mfr:v('if-m'), rev:v('if-r'), mass:v('if-g').replace(',', '.'), pa:v('if-p'), specs:document.getElementById('if-s').value.trim(), ds:safeUrl(v('if-d')), notes:v('if-o'), img:ifImgs.splice(0), by:me};
+  if (ied) Object.assign(state.inv.find(t => t.id === ied), d); else state.inv.push(Object.assign({id:uid('i'), units:[{label:'#1', status:'stock', notes:''}]}, d));
+  ied = null; changed(); };
+ const cx = document.getElementById('if-x'); if (cx) cx.onclick = () => { ied = null; ifImgs.length = 0; drawInv(); };
+ const T = s => { const [id,i] = s.split(':'); return [state.inv.find(t => t.id === id), +i]; };
+ el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => { ied = b.dataset.ed; ifImgs.length = 0; drawInv(); document.getElementById('if').scrollIntoView({behavior:'smooth',block:'start'}); });
+ el.querySelectorAll('[data-ix]').forEach(b => b.onclick = () => { const id = b.dataset.ix; if (iarm !== id) { iarm = id; drawInv(); return; } iarm = null; state.inv = state.inv.filter(t => t.id !== id); if (ied === id) ied = null; changed(); });
+ el.querySelectorAll('[data-us]').forEach(s => s.onchange = () => { const [t,i] = T(s.dataset.us); t.units[i].status = s.value; changed(); });
+ el.querySelectorAll('[data-un]').forEach(s => s.onchange = () => { const [t,i] = T(s.dataset.un); t.units[i].notes = s.value; changed(); });
+ el.querySelectorAll('[data-ud]').forEach(b => b.onclick = () => { const [t,i] = T(b.dataset.ud); t.units.splice(i, 1); changed(); });
+ el.querySelectorAll('[data-ua]').forEach(b => b.onclick = () => { const t = state.inv.find(x => x.id === b.dataset.ua); t.units.push({label:'#'+(t.units.length+1), status:'stock', notes:''}); changed(); });
+ el.querySelectorAll('[data-ic]').forEach(b => b.onclick = () => { icat = b.dataset.ic; drawInv(); });
+ const sq = document.getElementById('isq'); sq.oninput = () => { iq = sq.value; const pos = sq.selectionStart; drawInv(); const n2 = document.getElementById('isq'); n2.focus(); try { n2.setSelectionRange(pos,pos); } catch(e) {} };
+}
+
+/* ---------- Views, saving ---------- */
+function setView(v, noHash){ view = v; document.querySelectorAll('.vt').forEach(b => b.setAttribute('aria-selected', b.dataset.view === v)); ['arch','log','an','inv','gl'].forEach(k => document.getElementById('v-'+k).hidden = k !== v); if (!noHash) { const h = v === 'arch' ? cur : VH[v]; try { if (location.hash !== '#'+h) history.replaceState(null,'','#'+h); } catch(e) {} } }
+function saveMsg(t){ document.getElementById('save').textContent = t || (mode === 'shared' ? 'Changes are saved to the page; everyone with access sees them.' : mode === 'ro' ? 'Read-only in this view.' : 'Changes are kept in this browser only.'); }
+function drawAll(){ drawRail(); drawV(); drawLog(); drawAnalysis(); drawInv(); drawDia(); drawDet(); drawExtra(); }
+function changed(){ drawAll(); if (mode === 'shared') { saveMsg('Saving…'); clearTimeout(timer); timer = setTimeout(publish, 1200); } else if (mode === 'local') { try { localStorage.setItem('iha-arch-state-v2', JSON.stringify(state)); } catch(e) { saveMsg('Browser storage is full; remove some photos.'); } } }
+function buildDoc(){
+ const end = '<' + '/script>', esc = o => JSON.stringify(o).replace(/</g, '\\u003c');
+ const css = document.getElementById('css').textContent, js = document.getElementById('app-js').textContent, model = document.getElementById('model').textContent;
+ return '<!DOCTYPE html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Fixed-Wing UAV System Architecture</title>\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">\n<style id="css">' + css + '</style>\n</head>\n<body>\n<div id="app"><p style="padding:24px">Loading model…</p></div>\n<noscript><p style="padding:24px">This page is drawn with JavaScript.</p></noscript>\n<script type="application/json" id="model">' + model + end + '\n<script type="application/json" id="state">' + esc(state) + end + '\n<script id="app-js">' + js + end + '\n</body>\n</html>\n';
+}
+async function publish(){ if (!art || busy) return; busy = true; try { await art.publish(buildDoc()); saveMsg('Saved.'); } catch(e) { const c = e && (e.code || e.message || ''); if (/not_granted|not_writer/.test(c)) { mode = 'ro'; saveMsg(); } else if (/too_large|size/i.test(c)) saveMsg('Too large to save: remove some photos.'); else if (!/conflict/.test(c)) saveMsg('Could not save; try again.'); } busy = false; }
+
+document.getElementById('addf').onsubmit = e => { e.preventDefault(); const t = document.getElementById('addt').value.trim(); if (!t) return; state.extra.push({id:uid('x'), p:document.getElementById('addp').value, t, by:me}); document.getElementById('addt').value = ''; changed(); };
+document.getElementById('me').onchange = e => { me = e.target.value.trim(); try { localStorage.setItem('iha-user', me); } catch(x) {} };
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => { sel = null; setLayer(t.dataset.l); });
+document.getElementById('lbl').onclick = e => { allLbl = !allLbl; e.currentTarget.setAttribute('aria-pressed', allLbl); drawDia(); };
+document.getElementById('clr').onclick = () => { sel = null; highlight(); drawDet(); };
+document.getElementById('dia').addEventListener('click', () => { sel = null; highlight(); drawDet(); });
+const route = h => { if (HV[h]) setView(HV[h], 1); else if (LAYERS.some(l => l.id === h)) { setView('arch', 1); if (h !== cur) setLayer(h); } };
+window.addEventListener('hashchange', () => route(location.hash.slice(1)));
+document.querySelectorAll('.vt').forEach(b => b.onclick = () => setView(b.dataset.view));
+
+drawRail(); setLayer(cur); initLogForm(); drawLog(); drawAnalysis(); drawInv(); setView('arch', true); route(H0);
+(async () => { try { art = window.claude && window.claude.use ? await window.claude.use('artifact') : null; } catch(e) { art = null; }
+ if (art) { mode = 'shared'; saveMsg(); }
+ else { try { const s = JSON.parse(localStorage.getItem('iha-arch-state-v2') || 'null'); if (s && s.checks) { state = normalize(s); drawAll(); } } catch(e) {} }
+})();
+}
+</script>
+</body>
+</html>

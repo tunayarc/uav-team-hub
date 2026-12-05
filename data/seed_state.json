@@ -1,0 +1,246 @@
+{
+ "checks": {
+  "p0c": "2026-11-30",
+  "p0d": "2026-11-30",
+  "p0e": "2026-11-30",
+  "p0f": "2026-11-30",
+  "p0g": "2026-11-30",
+  "p0h": "2026-11-29",
+  "p0i": "2026-12-01",
+  "p0b": "2026-12-05",
+  "p0l": "2026-12-05",
+  "p0m": "2026-12-05",
+  "p4g": "2026-12-05",
+  "p0n": "2026-12-05",
+  "p0o": "2026-12-05"
+ },
+ "extra": [],
+ "log": [
+  {
+   "id": "l1",
+   "d": "2026-11-29",
+   "type": "change",
+   "title": "Capella projesi başlatıldı",
+   "text": "“Teknofest IHA” modeli açıldı, OA katmanında ilk aktörler çizildi. Model eleman adları İngilizce.",
+   "ref": "",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "tr"
+  },
+  {
+   "id": "l2",
+   "d": "2026-11-30",
+   "type": "analysis",
+   "title": "2026 şartnameleri ve VTOL keşif analizi",
+   "text": "İHA ve SİHA şartnameleri özetlendi, İHA zorunlu kurallar skill’i hazırlandı. SİHA için VTOL karşılaştırması: aynı görevde QuadPlane yaklaşık 10,3 kg, konvansiyonel yaklaşık 4,4 kg MTOW.",
+   "ref": "",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "tr"
+  },
+  {
+   "id": "l3",
+   "d": "2026-12-01",
+   "type": "decision",
+   "title": "Proje ilkesi: profesyonel mühendislik projesi",
+   "text": "Öğrenci projesi gibi değil; sonunda tekrarlanabilir bir engineering paper. Kalman filtresi, autopilot, güç elektroniği sıfırdan yazılmaz; kanıtlanmış hazır çözüm kullanılır, özgün iş değer kattığı yere (PCB, mission software, airframe) yapılır.",
+   "ref": "",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "tr"
+  },
+  {
+   "id": "l4",
+   "d": "2026-12-05",
+   "type": "change",
+   "title": "Mimari kitaplara göre revize edildi",
+   "text": "NASA ve Kossiakoff adımlarıyla karşılaştırıldı. Tahsis kontrolü eksik buldu: F15 güç dağıtımı, navigasyon sensörleri, tespit downlink’i eklendi. Gereksinimler T/A/I/D yöntemli biçime çevrildi.",
+   "ref": "mis",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "tr"
+  },
+  {
+   "id": "l5",
+   "d": "2026-12-05",
+   "type": "decision",
+   "title": "Tam otonomi ana hedef; manuel devralma opsiyonel",
+   "text": "Kalkıştan inişe sıfır müdahale (R22). İnsan canlı görüntüden izler (R23); manuel devralma yalnız acil durum katmanı (R24). 4×4 ve 2×2 bırakmaları OA’da ayrı aktivite oldu.",
+   "ref": "oa10",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "tr"
+  },
+  {
+   "id": "l7",
+   "d": "2026-12-05",
+   "type": "decision",
+   "title": "Mass target set at two levels (R25, TBR)",
+   "text": "Threshold: payload at least 40 % of take-off mass (1.6 kg of 4 kg). Objective: payload at least 50 % (2.0 kg) with empty mass at most 2.0 kg. Design-to empty mass 1.7 kg for margin. Why: payload and empty mass are the biggest score items, scores are relative to other teams, and a single hard number leaves no margin. Valid for the İHA fixed-wing category; to be reviewed after the first weighed prototype and used as a criterion in the İHA/SİHA trade study.",
+   "ref": "F1",
+   "res": {},
+   "cfg": "",
+   "by": "Tunay (via Claude)",
+   "lang": "en"
+  },
+  {
+   "id": "l6",
+   "d": "2026-12-05",
+   "type": "change",
+   "title": "Prototype moved to English; model separated; inventory added",
+   "text": "UI is English; choice fields are stored as codes, free text may be Turkish or English. The model now lives in its own data block (future model file). Inventory tab: part types with datasheets, units with status, mass budget.",
+   "ref": "",
+   "res": {},
+   "cfg": "",
+   "by": "Claude (from chat)",
+   "lang": "en"
+  }
+ ],
+ "inv": [
+  {
+   "id": "i1",
+   "cat": "fc",
+   "name": "Cube Orange+",
+   "mfr": "CubePilot",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_fc",
+   "mass": "",
+   "ds": "",
+   "specs": "Firmware: ArduPlane\nIMU and barometer: internal",
+   "notes": "Identified from team photos; verify the label.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i2",
+   "cat": "sensor",
+   "name": "GNSS + compass module",
+   "mfr": "",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_gnss",
+   "mass": "",
+   "ds": "",
+   "specs": "",
+   "notes": "Model to be read from the label.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i3",
+   "cat": "compute",
+   "name": "Jetson Orin Nano developer kit",
+   "mfr": "NVIDIA",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_jet",
+   "mass": "",
+   "ds": "",
+   "specs": "Power modes: 7–25 W",
+   "notes": "Identified from team photos; verify which variant.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i4",
+   "cat": "motor",
+   "name": "SunnySky motor (model TBD)",
+   "mfr": "SunnySky",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_mot",
+   "mass": "",
+   "ds": "",
+   "specs": "",
+   "notes": "KV and model to be read from the motor. Thrust test planned.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i5",
+   "cat": "esc",
+   "name": "Hobbywing ESC (model TBD)",
+   "mfr": "Hobbywing",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_esc",
+   "mass": "",
+   "ds": "",
+   "specs": "",
+   "notes": "Current rating to be verified.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i6",
+   "cat": "battery",
+   "name": "6S LiPo 10000 mAh 25C",
+   "mfr": "",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_bat",
+   "mass": "",
+   "ds": "",
+   "specs": "Cells: 6S\nCapacity: 10000 mAh\nDischarge: 25C\nEnergy: 222 Wh (label)",
+   "notes": "Likely oversized for a 4 kg aircraft.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i7",
+   "cat": "battery",
+   "name": "LiPo 5800 mAh",
+   "mfr": "",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_bat",
+   "mass": "",
+   "ds": "",
+   "specs": "Capacity: 5800 mAh\nCells: TBD",
+   "notes": "Cell count to be read from the label.",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  }
+ ]
+}

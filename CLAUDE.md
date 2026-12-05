@@ -1,0 +1,67 @@
+# UAV Team Hub — instructions for Claude Code
+
+Read this file and `SPEC.md` at the start of every session. `SPEC.md` says **what** to build; this file says **how** to work.
+
+## What this project is
+
+A private web app for an 8-person university team (IEEE student branch, METU NCC) building a fixed-wing UAV for the TEKNOFEST International UAV Competition. It replaces Capella and spreadsheets as the team's single shared tool: system architecture (Arcadia layers OA/SA/LA/PA), progress rail, project log, test analysis, inventory, glossary.
+
+The working prototype is `docs/prototype/index.html` (a single HTML page). Open it in a browser to see the expected look and behaviour. Its data is exported in `data/model.json` and `data/seed_state.json`.
+
+It runs **locally first** (one developer laptop). Later it moves to an IEEE branch server (probably a Linux VPS). Write nothing that only works on one machine.
+
+## Project principle (from the team; do not violate)
+
+- Treat this as a professional engineering project, not a student exercise. The end product of the UAV project is a reproducible engineering paper; this app is where its raw material lives.
+- **Use proven, boring, off-the-shelf solutions.** Do not hand-roll what a mature library or the framework already does (auth, sessions, password hashing, CSRF, admin, migrations, image processing, markdown, date handling).
+- Custom code only where it adds value: the domain model, the architecture diagram, the analysis views, the import/export.
+
+## The person you work with
+
+Tunay (EEE student) is the product owner. He gives ideas and decisions; you write all the code. He reads Turkish and English; explain decisions to him briefly in Turkish, keep code, comments, commits and UI in English.
+
+- Ask before: adding a dependency, changing the data model in a way that needs a data migration on existing data, deleting data, or anything that touches GitHub remotes.
+- Do not ask about things the spec or this file already decides.
+
+## Stack (decided)
+
+- Python 3.12+, **Django 5.x**, **SQLite** locally (keep it PostgreSQL-compatible: no SQLite-only SQL).
+- Server-rendered Django templates. Small vanilla JS only where interaction needs it (the architecture diagram, filters). **No** React/Vue/SPA, no Node build step, no CSS framework that needs a build. Plain CSS reusing the prototype's design tokens.
+- **Pillow** for images. **pytest + pytest-django** for tests. **ruff** for lint/format.
+- Dependencies pinned in `requirements.txt`. Settings from environment variables (`django-environ` or plain `os.environ`), with a `.env.example`; never commit secrets.
+- Static files served by Django in dev; `whitenoise` acceptable for production later.
+
+## Rules for the code
+
+1. **UI is English.** Every label, button, enum display name, analysis text. Users may write free-text fields (log text, notes) in Turkish; that is data, not UI.
+2. **Choice fields are stored as language-neutral codes** (`test`, `decision`, …), with English display labels.
+3. **Every state change writes an audit event** (who, server time, action, target, old → new, reason). Audit events are append-only: no update or delete path, not even in the admin.
+4. **Nothing is hard-deleted from the UI.** Use soft delete (`deleted_at`, `deleted_by`, `delete_reason`). Admin superusers may hard-delete only through a management command that also writes an audit event.
+5. **Authorization on the server**, never only by hiding buttons. Every view that changes data requires login and the right role; write a test for each.
+6. **Turkish-aware search:** search compares folded text (İ/I/ı → i, then ç ğ ö ş ü → c g o s u, lowercase). Implement once in a utility, store a folded search column, test it.
+7. **Uploaded images:** re-encode with Pillow (strips EXIF/GPS), max 1600 px long side, JPEG/WebP, size limit; validate the type by content, not by extension.
+8. **Migrations are part of the change.** Never edit an applied migration. Keep `data/model.json` import idempotent.
+9. Times stored in UTC, shown in Europe/Istanbul (the team's local time).
+10. Keep views thin: domain logic in `services.py` / model methods, so it is testable without HTTP.
+
+## How to work
+
+- Work in small, verifiable steps from the milestone list in `SPEC.md`. One milestone at a time; finish with tests passing and the app running.
+- Before writing a feature, state in 2–4 lines what you will change and how you will check it.
+- After each step: run `ruff check`, `ruff format --check`, `pytest`, and `python manage.py check`. Fix failures before moving on. Do not claim something works without running it.
+- Commit after each completed step with a clear message (imperative mood, what and why). Do not push unless Tunay asks.
+- Update `README.md` (how to run) and `docs/DECISIONS.md` (short ADR-style entries: decision, why, alternatives rejected) when you make a non-obvious choice.
+- If the spec is ambiguous or contradicts itself, stop and ask with a concrete proposal, rather than guessing silently.
+
+## Commands (keep this section current)
+
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py import_model data/model.json
+python manage.py import_seed data/seed_state.json
+python manage.py createsuperuser
+python manage.py runserver
+pytest
+```
