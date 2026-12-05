@@ -12,24 +12,21 @@ PASSWORD = "correct-horse-battery-9"
 _numbers = itertools.count(1)
 
 
-@pytest.fixture(autouse=True)
-def _empty_audit_trail(request):
-    """Start each database test with no audit events.
+@pytest.fixture
+def new_events(db):
+    """Audit events written after this fixture was set up, oldest first.
 
-    The calendar seed migration (D32) writes eight system events; most tests
-    assert on exactly the events they cause. Raw SQL inside the test's own
-    transaction, rolled back afterwards: the app itself has no delete path.
-    Mark a test `keep_seed_audit` to see the seeded events.
+    The audit trail is append-only, in tests too: tests never delete events
+    (the calendar seed writes some). They assert the delta instead: call
+    `new_events()` after the action. Request the fixture after the fixtures
+    that set up the scene, so their own events (if any) are not counted.
     """
-    if "keep_seed_audit" in request.keywords or not (
-        "db" in request.fixturenames or request.node.get_closest_marker("django_db")
-    ):
-        return
-    request.getfixturevalue("db")
-    from django.db import connection
+    from django.db.models import Max
 
-    with connection.cursor() as cursor:
-        cursor.execute("DELETE FROM audit_auditevent")
+    from audit.models import AuditEvent
+
+    start = AuditEvent.objects.aggregate(last=Max("pk"))["last"] or 0
+    return lambda: list(AuditEvent.objects.filter(pk__gt=start).order_by("pk"))
 
 
 @pytest.fixture

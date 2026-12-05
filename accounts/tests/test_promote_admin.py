@@ -3,10 +3,9 @@ from allauth.account.models import EmailAddress
 from django.core.management import CommandError, call_command
 
 from accounts.models import Role
-from audit.models import AuditEvent
 
 
-def test_promote_admin_makes_pending_user_superuser_and_audits(make_user):
+def test_promote_admin_makes_pending_user_superuser_and_audits(make_user, new_events):
     user = make_user(Role.VIEWER, approved=False, verified=False, email="e1@metu.edu.tr")
 
     call_command("promote_admin", "E1@metu.edu.tr", "--reason", "First admin", verbosity=0)
@@ -19,7 +18,7 @@ def test_promote_admin_makes_pending_user_superuser_and_audits(make_user):
         True,
     )
     assert EmailAddress.objects.get(user=user).verified
-    [event] = AuditEvent.objects.all()
+    [event] = new_events()
     assert (event.action, event.actor, event.reason) == (
         "user.promote_superuser",
         None,
@@ -37,13 +36,13 @@ def test_promote_admin_makes_pending_user_superuser_and_audits(make_user):
     ],
     ids=["unknown", "deactivated", "other-domain"],
 )
-def test_promote_admin_refusals(make_user, setup, email):
+def test_promote_admin_refusals(make_user, setup, email, new_events):
     make_user(**{"email": "e2@metu.edu.tr", **setup})
 
     with pytest.raises(CommandError):
         call_command("promote_admin", email, verbosity=0)
 
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
 def test_promote_admin_twice_is_refused(make_user):

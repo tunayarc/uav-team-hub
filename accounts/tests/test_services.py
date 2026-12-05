@@ -5,12 +5,20 @@ from django.core.exceptions import PermissionDenied, ValidationError
 
 from accounts import services
 from accounts.models import Role
-from audit.models import AuditEvent
+
+_since = {}
+
+
+@pytest.fixture(autouse=True)
+def _audit_baseline(new_events):
+    """Every test here asserts only the events it caused (the trail is append-only)."""
+    _since["events"] = new_events
 
 
 def _events(action=None):
-    events = AuditEvent.objects.all()
-    return list(events.filter(action=action) if action else events)
+    """Events written by this test, newest first, optionally of one action."""
+    events = reversed(_since["events"]())
+    return [e for e in events if action is None or e.action == action]
 
 
 # --- approve ---

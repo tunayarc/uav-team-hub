@@ -10,9 +10,16 @@ Every page follows this file (CLAUDE.md, "Design"). It records the chosen direct
 - From *Flight deck*: the collapsible left rail on desktop, and the "This week" test cards.
 - From *Drawing set*: the title block in the corner of every main page.
 
-**Character.** The hub reads as the team's mission clock and drawing set at once. The top of every page always says where the team stands: the next deadline, the days to the competition, the stage the competition is in. Below that, pages are calm, generous and confident. The type is very large and wide, the surfaces are quiet, and colour appears only when it means something. It should feel like a precise engineering tool with a sense of occasion, not an admin template.
+**Character.** The hub reads as the team's mission clock and drawing set at once. The top of every page always says where the team stands: the next deadline, the days to the competition, where today falls among the stages. Below that, pages are calm, generous and confident. The type is very large and wide, the surfaces are quiet, and colour appears only when it means something. It should feel like a precise engineering tool with a sense of occasion, not an admin template.
 
-**Where the boldness goes.** It goes into two places only: the countdown numbers and the phase bar, and the very wide page titles. Everything else stays quiet: no shadows on cards, few borders, neutral badges.
+**Minimal, stylish and fast (D36, D39).**
+
+- Few borders, more whitespace. Surfaces are separated by tone (`--bg` and `--raised`), not by lines. Inputs and secondary buttons keep a hairline, because it says "you can type or press here".
+- Rounded, consistently, from tokens: controls 12 px, cards 16 px, chips fully round.
+- One clear focal point per screen. Remove anything that does not help a task.
+- Fast: the budget in §10 is checked by the tests.
+
+**Where the boldness goes.** It goes into two places only: the countdown numbers and the very wide page and day titles. Everything else stays quiet: no shadows on cards, neutral badges, magenta only for the one primary action and for active states.
 
 ## 2. Tokens
 
@@ -29,7 +36,7 @@ The script solves every meaning colour against the theme's surfaces. It refuses 
 
 | Token | Value (hub) | Used for |
 |---|---|---|
-| `--font-display` | Archivo (variable width and weight) | page titles, section headings, countdowns, big numbers, title block values, dates |
+| `--font-display` | Archivo (variable width and weight) | page titles, day headings, section headings, countdowns, big numbers, title block values, dates and times |
 | `--font-text` | Atkinson Hyperlegible Next | everything else |
 | `--display-stretch` | 125 % | page titles, countdowns, the logo |
 | `--tight-stretch` | 88 % | title block values, phase bar dates, times in tables |
@@ -40,6 +47,8 @@ Why these typefaces:
 - **Archivo** was designed for both headings and dense text and has a real width axis. At 125 % it gives the countdowns and page titles the "mission report" voice; at 88 % it fits title blocks and dates.
 - **Atkinson Hyperlegible Next** was designed by the Braille Institute so that easily confused letters (I l 1, 0 O) stay distinct. That suits part numbers, parameter names and log text read on a phone in a hangar.
 - Both are OFL-licensed, served from `static/fonts/`, and contain Turkish letters (ş ğ İ ı ç ö ü). Numbers use tabular figures everywhere (`font-variant-numeric: tabular-nums` on `body`).
+- **Weights in use:** Archivo 600–800 at widths 88–125 %; Atkinson 400–700. The font files contain only these ranges (`docs/design/fonts.py`). Using a weight or width outside them means re-cutting the files and updating `FONT_FILES` in `tokens.py`.
+- Italic (reasons on the timeline) is the browser's slanted Atkinson; no italic files are shipped.
 
 ### Surfaces and brand (hub theme)
 
@@ -50,15 +59,23 @@ Why these typefaces:
 | `--ink` | #10141a | #e6ebf1 | text |
 | `--muted` | #525c68 | #97a2b0 | secondary text (≥ 4.5:1) |
 | `--line` | #dde1e7 | #262d37 | hairlines, input borders |
-| `--brand` | #b82390 | #ff6bcf | actions and links only |
+| `--brand` | #b82390 | #ff6bcf | the one primary action and active states only |
 | `--on-brand` | #ffffff | #0e1116 | text on a brand button |
 
 **Brand: flight-director magenta.** On avionics displays magenta marks the active route: the thing to follow next. No meaning family uses it, it stays vivid in both modes, and it gives the team a colour of its own. It is never used for data. The other themes in `tokens.py` show how to change it.
 
+Where magenta appears, and nowhere else:
+
+- the **single primary button** of a view (`.btn.pri`: "Add a date", "Approve", "Search");
+- **active states:** the current rail item's icon, the current tab, the "today" marker on the phase line, the focus ring, a landing mark (`:target`);
+- the logo mark, and the plus of **New entry**, which is otherwise a plain button (D36).
+
+Links are ink with a soft underline.
+
 ### Space, shape, motion
 
 - Spacing: `--space-1` … `--space-8` = 4, 8, 12, 16, 24, 32, 48, 64 px.
-- Shape: `--radius` 8 px (controls), `--radius-lg` 14 px (panels, rows). The title block has square corners on purpose.
+- Shape: `--radius` 12 px (controls: buttons, inputs, menu items), `--radius-lg` 16 px (cards, panels, menus, an open timeline item, the title block), `--radius-sm` 6 px (small marks: layer tags, kbd, focus ring), `--radius-pill` (chips, badges, tags, the search box, filters). Never a raw radius in CSS.
 - Widths: `--page-max` 1320 px, `--measure` 72ch for running text, `--rail` 232 px (68 px collapsed).
 - Motion: `--fast` 120 ms, `--base` 180 ms, `--ease`. Nothing is longer than 200 ms (§8).
 
@@ -71,29 +88,24 @@ Every colour means one thing. The four families never share a colour, and a colo
 | Arcadia layers | `--oa` `--sa` `--la` `--pa` (+ `-fill`) | square tag `.ly.ly-pa` with the code ("PA") | anything linked to the model: nodes, requirements, log entries, parts |
 | Subteams | `--avionics` `--software` `--structures` `--aerodynamics` `--management` (+ `-fill`) | round dot `.subt` or monogram `.mono`, always with the name | people, ownership, log entries, "This week" cards |
 | Status | `--pass` `--partial` `--fail` `--todo` (+ `-fill`) | icon plus word `.st.st-pass` (✓ ◐ ✕ ○) | test results, capability state, progress items |
-| Brand | `--brand` | buttons, links, focus ring, the active rail item | actions only |
+| Brand | `--brand` | the primary button, active states, focus ring | the one primary action, and what is active (§2) |
 
 - **Status colours:** Passed is teal, Partial violet, Failed red, Not started grey. The layers keep the diagram's colours (OA orange, SA green, LA blue, PA yellow), so status cannot use green and yellow.
 - **Text variants vs fills:** the plain token (e.g. `--sa`) is for coloured text, icons and dots on the page, solved per mode to ≥ 4.5:1 against `--bg` and `--raised`. The `-fill` token is a vivid background for tags and monograms. It is the same in both modes and carries `--on-fill` (#111316) at ≥ 4.8:1.
 - **Kept apart by more than hue:** subteams are muted (deeper in light mode, paler in dark mode) and the signal colours are vivid. The closest pair from two families is ΔE 0.080 (OKLab), four times the just-noticeable difference.
-- **Neutral things stay neutral.** Roles, account states (pending, deactivated, superuser), "Estimated" and "Official" are neutral badges. Pending uses a dashed outline and a clock, and Estimated a dashed outline.
-- **Errors** use the Failed red (text, and the left rule of an error message): something failed. Success messages use the Passed teal rule and tick.
-- **Links inside data** (names in tables, facts) are ink with an underline, and turn brand on hover. Standalone links and buttons are brand.
+- **Neutral things stay neutral.** Roles, account states (pending, deactivated, superuser), timeline tags, "Estimated" and "Official" are neutral pills. Pending uses an outline and a clock, and Estimated a dashed outline ("est." in tight places).
+- **Errors** use the Failed red (the icon and the text): something failed. Success messages use the Passed teal tick.
+- **Links** are ink with a soft underline that darkens on hover, inside data and outside it.
 
 ## 4. Layout
 
 ### Desktop (≥ 1181 px)
 
 ```
-┌ top bar (raised) ──────────────────────────────────────────────────────────────────┐
-│ ✈ UAV Team Hub   [🔍 Search people, parts, log…  /]   Next deadline │ Competition   [+ New entry N]  (TA) Name │
-│                                                       41 days to go │ T−277 days                    Admin    │
-│                                                       İHA/SİHA dec. │ 8–13 Sep 2027 [Estimated]              │
-├ phase bar (raised) ───────────────────────────────────────────────────────────────┤
-│ ◆━━━━━━━━◇────────○────────○────────○────────○────────○───── … ─────○              │
-│ 15 Jan    12 Feb   28 Feb est. 9–16 Mar est.  …                       8–13 Sep est.  │
-│ İHA/SİHA… Prelim…  Application Project Pres…                          Competition…   │
-│ readout: Team milestone: İHA/SİHA decision, 15 Jan 2027, in 41 days                │
+┌ top bar and phase line (raised, about 100 px) ─────────────────────────────────────┐
+│ ✈ UAV Team Hub   [🔍 Search people, parts, log…  /]   Next deadline  Competition   [+ New entry N]  (TA) Name │
+│                                                       41 days to go  T−277 days est.                 Admin    │
+│ Next: İHA/SİHA decision · 41 days   |◆───◇───◇───○───○───○───○───○───○───○───○                       ⌄       │
 ├──────────┬─────────────────────────────────────────────────────────────────────────┤
 │ rail     │  Page title (Archivo 125 %)                       ┌ title block ──────┐ │
 │ ◈ Archit.│  Lead sentence in muted text.                     │ Project           │ │
@@ -104,7 +116,7 @@ Every colour means one thing. The four families never share a colour, and a colo
 ```
 
 - **Top bar:** logo, global search, the two countdowns side by side, "New entry" (members and admins), and the account button. The account button opens a menu with your page, password, Display (Device / Light / Dark) and sign out.
-- **Phase bar:** under the top bar, full width. See §6.
+- **Phase bar:** under the top bar, full width: one thin line and one label. The chevron opens the full list. See §6.
 - **Rail:** all sections in the order of `core/navigation.py`, with icon and label. The collapse button (or `[`) shrinks it to icons. The state is remembered in this browser (`localStorage`) and applied before the first paint. The active item gets a brand bar and brand icon.
 - **Page header:** the page title (`h1`), an optional lead sentence, and the title block, aligned to the bottom right.
 - Text is left-aligned everywhere. Nothing is centred except icons in buttons.
@@ -117,11 +129,10 @@ The rail is always collapsed to icons, and the account button shows only the mon
 
 ```
 ┌──────────────────────────────────────┐
-│ ✈ (🔍) Next deadline │ Competition    │  ← sticky top bar
-│        41 days to go │ T−277 days     │
-│        İHA/SİHA dec. │ 8–13 Sep 2027  │
-│ ◆─◇─○─○─○─○─○─○─○─○                   │  ← compact phase strip (tap a stage)
-│ Team milestone: İHA/SİHA decision, … │  ← readout
+│ ✈ (🔍) Next deadline  Competition     │  ← sticky top bar
+│        41 days to go  T−277 days est. │
+│ |◆─◇─◇─○─○─○─○─○─○─○─○            ⌄  │  ← phase line (tap a dot for its tooltip)
+│ Next: İHA/SİHA decision · 41 days     │
 ├──────────────────────────────────────┤
 │ Page title                            │
 │ Sheet │ counts │ Date                 │  ← title block in one row
@@ -133,23 +144,24 @@ The rail is always collapsed to icons, and the account button shows only the mon
 └──────────────────────────────────────┘
 ```
 
-- **Top bar:** shrinks to logo, the two countdowns and a search button that opens the Search page. "Estimated" tags are left out here; the Calendar and the readout keep them.
-- **Phase strip:** markers only. Tapping a stage writes its name, dates, status and days into the readout line.
+- **Top bar:** shrinks to logo, the two countdowns and a search button that opens the Search page.
+- **Phase line:** the line and the chevron, with the "Next" label under them. Tapping a dot shows its tooltip; the chevron opens the full list as a vertical list.
 - **Tab bar:** Architecture, Log, Tests, Inventory, and More. More opens a sheet with Glossary, Calendar, Team and Activity, then the account items and the Display switch. When a More page is open, More is highlighted.
-- **New entry:** a floating button above the tab bar on every page, for members and admins. It is the fastest route to a log entry (§7).
-- Content is a single column. Tables become labelled blocks, so nothing scrolls sideways.
+- **New entry:** a floating raised button (magenta plus, ink word) above the tab bar on every page, for members and admins. It is the fastest route to a log entry (§7).
+- Content is a single column. The timeline puts the day heading above its events; filters fold behind a "Filters" button. Nothing scrolls sideways.
 
 ## 5. Components
 
 | Component | Class | Notes |
 |---|---|---|
-| Button | `.btn`, `.btn.pri`, `.btn.sm`, `.btn.arm` | 42 px tall (34 px `sm`). Primary = brand fill, one per view. `arm` = a destructive action in red text. The label says what happens ("Approve", "Add date"). |
+| Button | `.btn`, `.btn.pri`, `.btn.sm`, `.btn.arm` | 42 px tall (34 px `sm`), `--radius`. Primary = brand fill, **one per view**. A plain `.btn` has a hairline. `arm` = a destructive action in red text. The label says what happens ("Approve", "Add date"). |
+| New entry | `.btn.newentry`, `.fab` | A plain button with a magenta plus and the `N` key; on the phone a raised floating pill. Never brand-filled, because it is on every page and the page's own primary action comes first. |
 | Panel | `.panel` | Raised surface, `--radius-lg`, no border, no shadow. Use it for forms and grouped content, not around every item. |
 | Page header | `.pagehead` in `base.html` | Pages give `page_title`, optional `lead`, optional `sheet` and `sheet_counts`. |
-| Title block | `.tblock` (`templates/_titleblock.html`) | Project, Sheet, the page's key counts, Date. Drawn with 1 px ink lines, square corners, values in Archivo at 88 % width. Every main page has one. Counts are the 1–3 numbers that matter on that page. |
+| Title block | `.tblock` (`templates/_titleblock.html`) | Project, Sheet, the page's key counts, Date, on a quiet raised card with a fixed width (no layout shift); values in Archivo at 88 % width. Every main page has one. Counts are the 1–3 numbers that matter on that page. |
 | Section heading | `h2.sect` with `<span class="n">` | The heading with its count beside it ("Active 7"). |
-| Badge | `.badge`, `.badge.pending`, `.badge.off` | Neutral pill for roles and states. |
-| Estimated | `em.est` / `abbr` in the phase bar | Dashed outline: "not confirmed yet". |
+| Badge, tag | `.badge`, `.badge.pending`, `.badge.off`, `.tl-tag` | Neutral pill (`--radius-pill`), tinted, no border, for roles, states and the kind of a timeline event. |
+| Estimated | `em.est`, `abbr.est` ("est.") | Dashed pill: "not confirmed yet". |
 | Subteam | `.subt.sub-<code>` | Dot plus name. |
 | Monogram | `.mono.sub-<code>` | Initials on the subteam fill; outlined when there is no subteam. |
 | Layer tag | `.ly.ly-<layer>` | Square, vivid fill, dark ink, both modes. |
@@ -158,25 +170,51 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Date row | `.date-row` | Big date in Archivo, name, kind marker (● stage, ◆ team milestone), Estimated/Official, days. |
 | Form | `.lf` | Label above the field, error below it in red, hint below that. Fields are 44 px tall. One primary button. |
 | Messages | `.msgs .msg`, `.msg.error` | After an action: what happened, in a few words ("Approved Deniz Koç."). |
-| Empty state | `.empty` | Dashed outline; says what is missing and what to do next. |
+| Empty state | `.empty` | A raised card; says what is missing and what to do next. |
 | Menu / sheet | `[popover].menu`, `.sheet` | Native popover: Escape and outside click close it. |
-| Event table | `table.events` | Hairline rows, ink header rule; labelled blocks on a phone. |
+| Timeline | `audit/_timeline.html` (`.tl`), built by `audit/timeline.py` | See below. Used by Activity and person pages; the Project log will use it. |
+| Changes | `audit/_changes.html` (`dl.chg`) | Field label, then before (muted) → after, human values. A created record shows only the values. |
+| Filters | `form.filters[data-auto]` | One compact row of round controls that applies itself on change (`site.js` swaps the parts named in `data-swap`). Without script an Apply button shows. On a phone: a "Filters" button with the count of active filters. |
+| Tooltip | `.tip` inside a phase dot | Inverted (ink background), `--radius`, opens on hover, focus or tap, and towards the page when the dot is near an edge (`data-edge`). |
 | "This week" cards | `.week` | Tests this week, passed, partial, failed, open decisions. On the log page and the overview from Milestone 4, built from real log data; hidden until the log exists. A card lights (`.lit`, top rule in its status colour) only when its number needs attention. |
 | Tick | `.tick` | Progress items (Milestone 3): the check draws itself in 180 ms when ticked. |
 | Icons | `templates/_icons.html` | 24 px grid, 1.8 px strokes, `currentColor`. Use `<svg class="i"><use href="#i-name"/></svg>` with `aria-hidden="true"` next to a visible word. |
 
-The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#date-3`) with a brand rule and a light brand wash. After a change, redirect to the changed item's anchor, so the person sees what they just changed.
+The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#date-3`) with a light brand wash that fades in. After a change, redirect to the changed item's anchor, so the person sees what they just changed.
+
+### Timeline
+
+The way the hub shows history (D37): Activity, the person page, and later the Project log.
+
+```
+Today                ○  • Tunay Arıcı approved Can Yıldız as Member · Software   (Approval)  20:33  ⌄
+Saturday 5 December  │
+                     ○  • Tunay Arıcı made Emre Aydın Admin                      (Role)      20:31  ⌄
+                     │    Leads avionics from January                              ← reason, muted italic
+Yesterday            ○  System added Competition week on 8–13 Sep 2027          (Calendar)  09:00  ⌄
+Friday 4 December    │
+```
+
+- **Days:** large heading in Archivo ("Today", "Yesterday", the weekday within a week, then the date), the full date under it, local time (Cyprus). On a phone the heading sits above its events.
+- **Summary, one line:** the actor once, as a subteam dot and name; the verb, the target in semibold and the rest of the sentence; a neutral tag; the time ("20:33"); the reason as one muted italic line. Human values only: "5 Dec, 20:33", labels instead of codes, no ISO strings, no monospace, no empty columns.
+- **Merged events:** the same person on the same target within 2 minutes read as one sentence ("approved … as Member · Software"). "Approved by" is left out when it is the actor.
+- **Open in place:** click, tap, Enter or Space opens the item (native `<details>`); again closes it. Open shows every field change (before → after), the reason, actor and target linked, the full date and time with its UTC offset, the IP for admins, a link to the event, and for merged items each record with its own time and changes.
+- **Address:** `/activity/<id>/` opens the page that holds the event, with it open and focused.
+- **Sentences** come from each app's phrase describer (`audit.targets.register_phrases`). A new action without one still reads, as "<actor> <action label>: <target>", but give it a sentence.
 
 ## 6. Phase bar and countdowns
 
 The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar page; see D32. The rules are in `deadlines/timeline.py`:
 
-- **Done / current / upcoming:** a date is done once its last day has passed. The first date not done is *current*; the rest are *upcoming*. The bar advances by itself with today's date (Istanbul).
+- **Done / current / upcoming:** a date is done once its last day has passed. The first date not done is *current*; the rest are *upcoming*. The bar advances by itself with today's date (local time, Cyprus).
 - **Next deadline** = the current date, whatever its kind. It shows the days to its first day, or "days left" while a range is underway.
 - **Competition** = the last competition stage on the calendar (Competition week): "T−N days" to its first day, "Now" while it runs. After that it disappears.
-- **Markers:** ● circle = competition stage, ◆ diamond = team milestone. Done markers are filled ink; the current one is a thick ink ring and its name is bold.
-- **Estimated dates** carry "est." in the bar and "Estimated" (dashed tag) in the countdowns, the readout and the Calendar, until an admin marks them Official.
-- **Readout:** hovering, focusing or tapping a stage writes "Name, dates (estimated), in N days" into the line under the bar. By default it shows the next deadline.
+- **Collapsed (default):** one thin line. Done part solid ink, the rest muted; a small magenta "today" marker; dots evenly spaced (so stages a week apart never collide on a phone), the today marker placed between them in proportion to the days. The only text is the next date: "Next: İHA/SİHA decision · 41 days".
+- **Markers:** ● circle = competition stage, ◆ diamond = team milestone. Done markers are filled ink; the current one is a thick ink ring.
+- **Tooltip:** hovering, focusing or tapping a dot shows its name, dates and time of day, Estimated or Official, and the days left or ago.
+- **Expanded:** the chevron at the right end opens every date with its name, "est." pill and days, with more space, and a link to the Calendar. The choice is remembered in this browser (`localStorage`, applied before paint, like the rail).
+- **Estimated dates** carry "est." in the countdowns and the expanded list, and "Estimated" in the tooltip and on the Calendar, until an admin marks them Official.
+- **Time of day (optional):** a competition stage's time is Turkish time, as TEKNOFEST publishes it; a team milestone's is local time. When the clocks differ (Cyprus winter), both are shown: "23:59 Turkish time (22:59 Cyprus time)" (D35).
 
 ## 7. UX rules (every milestone)
 
@@ -192,7 +230,8 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
    - `/` focuses search.
    - `N` opens a new log entry.
    - `[` collapses or expands the rail.
-   - Escape closes menus.
+   - Escape closes menus and phase-bar tooltips.
+   - Enter or Space opens and closes a timeline item.
    - New frequent actions get a key, shown as `<kbd>` on the button and listed here.
 5. **Focus is always visible:** a 2 px brand outline (`:focus-visible`). Never remove it.
 6. **Nothing scrolls sideways** at any width from 320 px up. Tables become labelled blocks on a phone, and long words wrap (`overflow-wrap: anywhere` for emails and ids). The only exception is a tab strip inside a page, which may scroll with a fade at its edge.
@@ -208,6 +247,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
 - A button says what it does, and the message after it uses the same verb ("Approve" → "Approved Deniz Koç.").
 - No exclamation marks. No apologies in errors. No filler ("Please note that…").
 - Numbers are set large when they matter (countdowns, counts beside headings).
+- **Dates and times** (`core/dates.py`, filters `human` and `full_time`): "5 Dec, 20:33" in lists (the year only when it is not this year), "Saturday 5 December 2026, 20:33 (UTC+2)" in full, ranges as "9–16 Mar 2027". Always local time (Cyprus, D35). Never ISO strings or monospace in the UI.
 
 **Delight, where it fits.**
 
@@ -221,8 +261,9 @@ Never confetti, mascots, sounds or anything childish.
 
 **Motion.**
 
-- Motion only answers an action: opening a menu, landing on a changed item, ticking, collapsing the rail.
+- Motion only answers an action: opening a menu or tooltip, opening a timeline item, landing on a changed item, ticking.
 - Nothing moves on its own, and nothing loops.
+- Only `transform` and `opacity` are animated (popovers may also keep `display` and `overlay` during their exit). Layout properties never are: the rail collapses instantly.
 - Every transition is 200 ms or less (`--fast` 120 ms, `--base` 180 ms).
 - Motion never delays the task: no entrance animations on page load, no waiting for an animation before input works.
 - `prefers-reduced-motion: reduce` turns off all transitions and animations (`site.css`, last block).
@@ -237,8 +278,27 @@ Never confetti, mascots, sounds or anything childish.
 
 - [ ] Extends `base.html`; sets `page_title`, a `lead` if useful, and `sheet_counts` for the title block.
 - [ ] Uses only tokens and the components above. Any new component is added to §5 in the same commit.
-- [ ] Colour only from a meaning family, and always with a word. Brand only for actions and links.
+- [ ] Colour only from a meaning family, and always with a word. Brand only for the one primary action and active states.
+- [ ] One focal point; no border where tone or space separates; radii from tokens.
 - [ ] Empty state and error messages written (§7.3).
 - [ ] The frequent task on the page counted in taps; a keyboard shortcut added if it is frequent.
 - [ ] Screenshots checked at 1440 px and 390 px, in light and dark. Nothing scrolls sideways, and focus is visible.
-- [ ] Motion ≤ 200 ms, none on load, none with reduced motion.
+- [ ] Motion ≤ 200 ms, transform and opacity only, none on load, none with reduced motion.
+- [ ] Works before any script runs; nothing changes size when the fonts arrive (§10).
+- [ ] History shown with the timeline component, not a table.
+
+## 10. Performance budget
+
+Checked on every test run by `core/tests/test_budget.py` (D39). A change that breaks it does not ship.
+
+| Rule | Limit | Now |
+|---|---|---|
+| JavaScript | No framework, no build step: `static/js/site.js` only | 1 file |
+| CSS + JS, gzipped | under 100 KB | about 11 KB |
+| Fonts | at most 2 families; latin and latin-ext subsets; only the weights and widths used; under 160 KB for all files | 2 families, 4 files, 147 KB (the latin-ext files load only when the page has such letters) |
+| Font loading | the latin files preloaded in `base.html`; `font-display: swap`; a metric-matched Arial fallback per family | yes |
+| Layout shift on load | none: no box may size itself to text that changes when the fonts arrive (fixed widths for the logo, countdowns, "Next" label, title block) | CLS 0 in most cold loads, at most 0.003 |
+| Without JavaScript | every page usable: links, forms, tooltips on hover and focus, `<details>` for opening items, an Apply button for filters | yes |
+| Motion | transform and opacity only, ≤ 200 ms, off with reduced motion | yes |
+
+To re-cut the fonts after a weight or width change: `docs/design/fonts.py` (needs fontTools and brotli in a throwaway environment; not a project dependency). It also prints the fallback metrics for `FALLBACKS` in `tokens.py`.

@@ -26,7 +26,8 @@ def test_viewer_sees_person_with_email_and_history(viewer_client, admin_user, me
     assert response.status_code == 200
     assert member.email in html
     assert member.credit in html
-    assert [r["event"].action for r in response.context["rows"]] == ["user.signup", "user.approve"]
+    items = [item for day in response.context["days"] for item in day.items]
+    assert [i.newest.action for i in items] == ["user.signup", "user.approve"]
     assert "10.9.8.7" not in html  # IP stays admin-only
 
 

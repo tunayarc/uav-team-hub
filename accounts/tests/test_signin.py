@@ -9,7 +9,6 @@ from django.test import override_settings
 from django.urls import reverse
 
 from accounts.models import Role, User
-from audit.models import AuditEvent
 from conftest import PASSWORD
 
 SIGNUP = reverse("account_signup")
@@ -52,7 +51,7 @@ def test_signup_form_asks_names_and_department(client):
     assert "Electrical and Electronics Engineering" in html
 
 
-def test_signup_creates_pending_viewer_and_sends_verification(client):
+def test_signup_creates_pending_viewer_and_sends_verification(client, new_events):
     response = _signup(client)
 
     assert response.status_code == 302
@@ -64,7 +63,7 @@ def test_signup_creates_pending_viewer_and_sends_verification(client):
     assert user.is_pending
     assert not _signed_in(client)
     assert len(mail.outbox) == 1
-    [event] = AuditEvent.objects.all()
+    [event] = new_events()
     assert (event.action, event.actor) == ("user.signup", user)
     assert event.before is None
 

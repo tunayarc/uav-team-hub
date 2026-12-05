@@ -53,11 +53,11 @@ def test_actor_none_means_system(member):
     assert event.actor is None
 
 
-def test_reason_required_actions_refuse_blank_reason(member):
+def test_reason_required_actions_refuse_blank_reason(member, new_events):
     with pytest.raises(ValidationError):
         _record(member, action=Action.USER_DEACTIVATE, reason="   ")
 
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
 def test_unknown_action_is_refused(member):
@@ -68,10 +68,12 @@ def test_unknown_action_is_refused(member):
 @pytest.mark.django_db(transaction=True)
 def test_record_outside_a_transaction_is_refused(member):
     # A real (non-wrapped) test: there is no surrounding transaction here.
+    before = AuditEvent.objects.count()
+
     with pytest.raises(AuditUsageError):
         record(actor=member, action=Action.USER_APPROVE, target=member)
 
-    assert not AuditEvent.objects.exists()
+    assert AuditEvent.objects.count() == before
 
 
 def test_existing_event_cannot_be_saved_again(member):
@@ -100,12 +102,12 @@ def test_event_cannot_be_deleted(member):
     ids=["update", "delete", "bulk_update", "update_or_create"],
 )
 def test_bulk_changes_are_refused(member, operation):
-    _record(member)
+    event = _record(member)
 
     with pytest.raises(AppendOnlyError):
         operation(AuditEvent.objects.all())
 
-    assert AuditEvent.objects.get().reason == ""
+    assert AuditEvent.objects.get(pk=event.pk).reason == ""
 
 
 def test_admin_is_read_only(rf, member):

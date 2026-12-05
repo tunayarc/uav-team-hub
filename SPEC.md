@@ -40,7 +40,7 @@ About 8 team members, plus possibly an academic advisor.
 - **M** Written in the same database transaction as the change it records (service-layer helper, not signals sprinkled around).
 - **M** Append-only: no edit/delete in UI or admin; admin shows it read-only.
 - **M** A **reason is required** for: unticking a progress item, deleting anything, editing someone else's log entry, changing a user's role.
-- **M** An "Activity" page: newest first, filter by person, action type, date range; each row links to its target.
+- **M** An "Activity" page: newest first, filter by person, action type, date range; each row links to its target. Shown as the day-grouped timeline (DESIGN.md §5): related events (same person, same target, within 2 minutes) read as one sentence; each event opens in place with every field change, the reason, actor and target, the full local time, and the IP for admins; each event has its own address `/activity/<id>/` (D37).
 - **S** Each object page shows its own history (its audit events).
 
 ## 4. Architecture model (from `data/model.json`)
@@ -119,18 +119,20 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 
 ## 10a. Calendar, countdowns and search (added 2026-12-05, PO decision)
 
-- **M** Model `Deadline`: name, kind (`official` competition stage | `team` milestone), start date, end date (optional, for ranges), status (`estimated` | `official`), note, order; soft delete with reason. Admins add, edit and delete on the Calendar page, every change audited; everyone signed in reads it.
+- **M** Model `Deadline`: name, kind (`official` competition stage | `team` milestone), start date, end date (optional, for ranges), optional time of day, status (`estimated` | `official`), note, order; soft delete with reason. A competition stage's time is Turkish time (Europe/Istanbul, as TEKNOFEST publishes it); a team milestone's is local time. When the two clocks differ, both are shown (D35). Admins add, edit and delete on the Calendar page, every change audited; everyone signed in reads it.
 - **M** Seeded with the competition's 2026 calendar shifted to 2027 and marked Estimated (D32).
-- **M** Every signed-in page shows the two countdowns (next deadline, competition T−N) and the phase bar, advancing with today's date (DESIGN.md §6).
+- **M** Every signed-in page shows the two countdowns (next deadline, competition T−N) and the phase bar, advancing with today's date (DESIGN.md §6). The phase bar is one thin line with a "Next" label; a chevron opens the full list (D36).
 - **M** One global search (people now; requirements and model elements in M3, log entries in M4, parts in M5), Turkish-folded (rule 6).
 - **M** Light and dark follow the device until the user picks one; the choice is stored on the account (D31).
 
 ## 11. Non-functional
 
 - **M** Runs locally with the commands in `CLAUDE.md` on Windows, macOS and Linux.
+- **M** Times are stored in UTC and shown in the team's local time, Northern Cyprus (`Asia/Famagusta`: UTC+2 in winter, UTC+3 in summer). Day boundaries (Activity's date filter, "Today", countdowns) are local days (D35).
+- **M** Performance budget (DESIGN.md §10): no JS framework; CSS + JS under 100 KB gzipped; at most two font families, latin and latin-ext subsets, only the weights used, preloaded, `font-display: swap` with metric-matched fallbacks; no layout shift on load; usable before any JS runs; motion only on transform and opacity, under 200 ms. Checked by `core/tests/test_budget.py`.
 - **M** Works on a phone (DESIGN.md: tab bar, compact top bar and phase strip, one-tap New entry), light and dark mode.
 - **M** Basic accessibility: keyboard reachable controls, labels on inputs, visible focus, sufficient contrast.
-- **M** Tests: permission checks for every write view, audit written for every change, Turkish fold function, import idempotency, mass budget arithmetic, test-analysis statistics.
+- **M** Tests: permission checks for every write view, audit written for every change (asserted as the events the action added, never by emptying the trail: D38), Turkish fold function, import idempotency, mass budget arithmetic, test-analysis statistics.
 - **M** `python manage.py check --deploy` clean when `DEBUG=False` settings are used (secure cookies, HSTS configurable, allowed hosts from env).
 - **S** Backup: management command `backup` that copies the SQLite file (using SQLite's backup API) and media into a dated archive.
 - **W** Real-time multi-user editing, notifications, mobile app.

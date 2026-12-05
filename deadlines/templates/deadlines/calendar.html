@@ -16,6 +16,7 @@
       <h2>{{ d.name }}</h2>
       <div class="meta">
         <span class="kind{% if s.is_team %} team{% endif %}">{{ d.get_kind_display }}</span>
+        {% if s.time %}<span>{{ s.time }}</span>{% endif %}
         {% if s.is_estimated %}<em class="est">Estimated</em>{% else %}<span class="badge">Official</span>{% endif %}
         <span{% if s.state == "current" %} class="now"{% endif %}>{% if s.state == "current" %}Next: {% endif %}{{ s.when }}</span>
       </div>

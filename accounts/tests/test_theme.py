@@ -4,19 +4,18 @@ import pytest
 from django.urls import reverse
 
 from accounts.services import set_theme
-from audit.models import AuditEvent
 
 URL = reverse("set-theme")
 
 
 @pytest.mark.parametrize("theme", ["light", "dark", "system"])
-def test_saving_a_theme_returns_to_the_page(viewer_client, viewer, theme):
+def test_saving_a_theme_returns_to_the_page(viewer_client, viewer, theme, new_events):
     response = viewer_client.post(URL, {"theme": theme, "next": "/team/"})
 
     assert response["Location"] == "/team/"
     viewer.refresh_from_db()
     assert viewer.theme == theme
-    assert not AuditEvent.objects.exists()  # a display preference, not a team change
+    assert new_events() == []  # a display preference, not a team change
 
 
 def test_unknown_theme_changes_nothing(viewer_client, viewer):

@@ -22,7 +22,6 @@ GOOD = {
 }
 
 
-@pytest.mark.keep_seed_audit
 def test_seed_has_the_eight_estimated_2027_stages_audited_as_system(db):
     seeded = list(Deadline.objects.live())
 
@@ -32,7 +31,7 @@ def test_seed_has_the_eight_estimated_2027_stages_audited_as_system(db):
     assert seeded[-1].name == "Competition week"
     assert (seeded[-1].start_date, seeded[-1].end_date) == (date(2027, 9, 8), date(2027, 9, 13))
     assert "Malatya Tulga Airport" in seeded[-1].note
-    events = AuditEvent.objects.filter(action="deadline.create")
+    events = AuditEvent.objects.filter(action="deadline.create", target_type="deadlines.deadline")
     assert events.count() == 8
     assert all(e.actor is None for e in events)
 
@@ -47,7 +46,7 @@ def test_everyone_signed_in_reads_the_calendar(viewer_client):
 
 @pytest.mark.parametrize("name", ["calendar-add", "calendar-edit", "calendar-delete"])
 @pytest.mark.parametrize("role", ["viewer", "member"])
-def test_non_admins_get_403_on_every_change(client, make_user, name, role):
+def test_non_admins_get_403_on_every_change(client, make_user, name, role, new_events):
     client.force_login(make_user(role))
     target = Deadline.objects.first()
     url = reverse(name) if name == "calendar-add" else reverse(name, args=[target.pk])
@@ -56,7 +55,7 @@ def test_non_admins_get_403_on_every_change(client, make_user, name, role):
 
     assert response.status_code == 403
     assert Deadline.objects.live().count() == 8
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
 @pytest.mark.parametrize("name", ["calendar-add", "calendar-edit", "calendar-delete"])
@@ -67,12 +66,12 @@ def test_changes_need_post(admin_client_app, name):
     assert admin_client_app.get(url).status_code == 405
 
 
-def test_admin_adds_a_team_milestone(admin_client_app, admin_user):
+def test_admin_adds_a_team_milestone(admin_client_app, admin_user, new_events):
     response = admin_client_app.post(reverse("calendar-add"), GOOD)
 
     added = Deadline.objects.get(name="Internal design review")
     assert response["Location"] == f"{URL}#date-{added.pk}"
-    event = AuditEvent.objects.get()
+    [event] = new_events()
     assert (event.action, event.actor, event.after["kind"]) == (
         "deadline.create",
         admin_user,
@@ -93,7 +92,7 @@ def test_end_before_start_is_refused_with_the_form_kept(admin_client_app):
     assert not Deadline.objects.filter(name=GOOD["name"]).exists()
 
 
-def test_admin_marks_a_date_official(admin_client_app):
+def test_admin_marks_a_date_official(admin_client_app, admin_user, new_events):
     target = Deadline.objects.get(name="PSR results")
     data = {
         **GOOD,
@@ -110,22 +109,23 @@ def test_admin_marks_a_date_official(admin_client_app):
 
     target.refresh_from_db()
     assert target.status == "official"
-    event = AuditEvent.objects.get()
+    [event] = new_events()
     assert (event.before, event.after) == ({"status": "estimated"}, {"status": "official"})
-    rows = admin_client_app.get(reverse("activity")).content.decode()
-    assert "Date is:</span> Estimated → Official" in rows
+    html = admin_client_app.get(reverse("activity-event", args=[event.pk])).content.decode()
+    assert f"</i>{admin_user.full_name}</span> marked <b>PSR results</b> Official</span>" in html
+    assert '<dt>Date is</dt><dd><span class="old">Estimated</span>' in html
 
 
-def test_saving_without_changes_writes_no_event(admin_user):
+def test_saving_without_changes_writes_no_event(admin_user, new_events):
     target = Deadline.objects.first()
     data = {f: getattr(target, f) for f in services.FIELDS}
 
     services.update_deadline(admin_user, target.pk, data)
 
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
-def test_delete_is_soft_and_needs_a_reason(admin_client_app, admin_user):
+def test_delete_is_soft_and_needs_a_reason(admin_client_app, admin_user, new_events):
     target = Deadline.objects.get(name="PSR results")
 
     admin_client_app.post(reverse("calendar-delete", args=[target.pk]), {"reason": ""})
@@ -138,7 +138,7 @@ def test_delete_is_soft_and_needs_a_reason(admin_client_app, admin_user):
         target.deleted_at and target.deleted_by == admin_user and target.delete_reason == "Merged"
     )
     assert f'id="date-{target.pk}"' not in admin_client_app.get(URL).content.decode()
-    event = AuditEvent.objects.get()
+    [event] = new_events()
     assert (event.action, event.reason) == ("deadline.delete", "Merged")
 
 

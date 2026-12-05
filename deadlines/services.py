@@ -9,7 +9,7 @@ from audit.services import record
 
 from .models import Deadline
 
-FIELDS = ("name", "kind", "start_date", "end_date", "status", "note", "order")
+FIELDS = ("name", "kind", "start_date", "end_date", "time", "status", "note", "order")
 
 
 def snapshot(deadline: Deadline) -> dict:

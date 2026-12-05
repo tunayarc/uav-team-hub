@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block lead %}<p class="lead">{% if can_manage %}Approve new accounts, set subteams, change roles. Role changes and deactivation need a reason, and every change shows on Activity.{% else %}Who is on the team, and which subteam they work in. Open a name for their history.{% endif %}</p>{% endblock %}
 {% block content %}
 {% for key, title, members in groups %}
@@ -13,7 +14,7 @@
     <details class="manage"{% if key == "pending" %} open{% endif %}>
       <summary>{% if key == "pending" %}Approve{% else %}Manage{% endif %}</summary>
       <div class="forms">
-      <p class="hint">{{ member.email }} · {% if key == "pending" %}signed up {{ member.date_joined|date:"j M Y, H:i" }}{% elif member.approved_at %}approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
+      <p class="hint">{{ member.email }} · {% if key == "pending" %}signed up {{ member.date_joined|human }}{% elif member.approved_at %}approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
       {% if key == "pending" %}
       <form method="post" action="{% url 'team-approve' member.pk %}" class="lf">{% csrf_token %}
         <label>Role<select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>

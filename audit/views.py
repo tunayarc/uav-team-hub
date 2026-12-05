@@ -3,7 +3,9 @@ from datetime import datetime, time, timedelta
 from django import forms
 from django.contrib.auth import get_user_model
 from django.core.paginator import Paginator
-from django.shortcuts import render
+from django.db.models import Q
+from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Role
@@ -11,7 +13,7 @@ from accounts.permissions import role_required
 
 from .actions import Action
 from .models import AuditEvent
-from .presentation import event_rows
+from .timeline import timeline
 
 PAGE_SIZE = 50
 
@@ -41,7 +43,7 @@ class ActivityFilterForm(forms.Form):
 
 
 def _start_of_day(day):
-    """Midnight Istanbul time on `day`, as an aware datetime (compared in UTC)."""
+    """Midnight local time (Cyprus) on `day`, as an aware datetime (compared in UTC)."""
     return timezone.make_aware(datetime.combine(day, time.min))
 
 
@@ -58,20 +60,39 @@ def filter_events(data: dict):
     return events
 
 
+def page_of(event: AuditEvent) -> int:
+    """The page of the unfiltered Activity list that holds `event` (newest first)."""
+    newer = AuditEvent.objects.filter(Q(at__gt=event.at) | Q(at=event.at, pk__gt=event.pk))
+    return newer.count() // PAGE_SIZE + 1
+
+
 @role_required(Role.VIEWER)
-def activity(request):
-    form = ActivityFilterForm(request.GET or None)
-    data = form.cleaned_data if form.is_valid() else {}
-    page = Paginator(filter_events(data), PAGE_SIZE).get_page(request.GET.get("page"))
-    rows = event_rows(page.object_list, request.user)
+def activity(request, event_id=None):
+    """The day-grouped timeline of every change (DESIGN.md, "Timeline").
+
+    /activity/<id>/ is the event's own address: the page that holds it, with the
+    event open and focused. Filters do not apply there."""
+    open_pk = None
+    if event_id is None:
+        form = ActivityFilterForm(request.GET or None)
+        data = form.cleaned_data if form.is_valid() else {}
+        page_number = request.GET.get("page")
+    else:
+        event = get_object_or_404(AuditEvent, pk=event_id)
+        form, data, open_pk = ActivityFilterForm(), {}, event.pk
+        page_number = request.GET.get("page") or page_of(event)
+    page = Paginator(filter_events(data), PAGE_SIZE).get_page(page_number)
     return render(
         request,
         "audit/activity.html",
         {
             "page_title": "Activity",
             "form": form,
+            "active_filters": sum(1 for value in data.values() if value),
             "page": page,
-            "rows": rows,
+            "days": timeline(page.object_list, request.user, open_pk=open_pk),
+            "can_see_ip": request.user.is_app_admin,
+            "pager_base": reverse("activity"),
             "sheet_counts": [("Events", page.paginator.count)],
         },
     )

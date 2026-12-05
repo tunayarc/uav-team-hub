@@ -8,7 +8,6 @@ from django.urls import reverse
 
 from accounts.management.commands.createsuperuser import Command
 from accounts.models import Role, User
-from audit.models import AuditEvent
 from conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
@@ -22,7 +21,7 @@ def _createsuperuser(monkeypatch, email):
     call_command("createsuperuser", "--noinput", "--email", email, verbosity=0)
 
 
-def test_createsuperuser_makes_approved_admin_with_verified_email(monkeypatch):
+def test_createsuperuser_makes_approved_admin_with_verified_email(monkeypatch, new_events):
     _createsuperuser(monkeypatch, "Tunay.Arici@metu.edu.tr")
 
     user = User.objects.get()
@@ -34,17 +33,17 @@ def test_createsuperuser_makes_approved_admin_with_verified_email(monkeypatch):
         True,
     )
     assert EmailAddress.objects.get(user=user).verified
-    [event] = AuditEvent.objects.all()
+    [event] = new_events()
     assert (event.action, event.actor) == ("user.create_superuser", None)
 
 
 @pytest.mark.parametrize("email", ["owner@gmail.com", "owner@ee.metu.edu.tr"])
-def test_createsuperuser_refuses_other_domains(monkeypatch, email):
+def test_createsuperuser_refuses_other_domains(monkeypatch, email, new_events):
     with pytest.raises(CommandError, match="@metu.edu.tr"):
         _createsuperuser(monkeypatch, email)
 
     assert not User.objects.exists()
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
 def test_createsuperuser_prompt_asks_again_for_other_domains(monkeypatch, capsys):
@@ -126,10 +125,10 @@ def test_app_admin_without_staff_cannot_open_django_admin(admin_client_app):
     assert login.status_code == 403
 
 
-def test_django_admin_shows_users_and_audit_read_only(client):
+def test_django_admin_shows_users_and_audit_read_only(client, new_events):
     root = _superuser()
     client.force_login(root)
-    event = AuditEvent.objects.get()
+    [event] = new_events()
 
     assert client.get(reverse("admin:accounts_user_changelist")).status_code == 200
     assert client.get(reverse("admin:audit_auditevent_changelist")).status_code == 200
@@ -141,4 +140,4 @@ def test_django_admin_shows_users_and_audit_read_only(client):
         ).status_code
         == 403
     )
-    assert AuditEvent.objects.get().reason == ""
+    assert [e.reason for e in new_events()] == [""]

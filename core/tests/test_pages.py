@@ -95,6 +95,24 @@ def test_header_shows_countdowns_and_phase_bar(viewer_client):
     assert "Estimated" in html
 
 
+def test_phase_bar_is_one_line_with_a_next_label_and_an_expand_control(viewer_client):
+    html = viewer_client.get(reverse("architecture")).content.decode()
+    bar = html.split('class="ph-bar"')[1].split('class="ph-full"')[0]
+
+    assert bar.count('class="ph-next"') == 1 and "Next: <b>" in bar  # the only label
+    assert '<span class="today"' in bar
+    assert 'aria-controls="phases-full"' in bar
+    assert '<span class="tip">' in bar  # name, dates, status and days on hover or tap
+    assert 'href="/calendar/">Open the Calendar</a>' in html
+
+
+def test_new_entry_is_quiet_not_the_primary_button(member_client):
+    html = member_client.get(reverse("architecture")).content.decode()
+
+    assert '<a class="btn newentry"' in html
+    assert "btn pri" not in html.split("</header>")[0]
+
+
 def test_page_follows_device_theme_until_one_is_chosen(viewer_client, viewer):
     assert "data-theme" not in viewer_client.get(reverse("log")).content.decode()[:200]
 

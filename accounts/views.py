@@ -11,7 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent
-from audit.presentation import event_rows
+from audit.timeline import timeline
 
 from . import services
 from .forms import ApproveForm, ReasonForm, RoleChangeForm, SubteamForm
@@ -46,7 +46,9 @@ def person(request, user_id):
             "page_title": member.full_name,
             "member": member,
             "page": page,
-            "rows": event_rows(page.object_list, request.user),
+            "days": timeline(page.object_list, request.user),
+            "can_see_ip": request.user.is_app_admin,
+            "pager_base": request.path,
             "sheet": "Person",
             "sheet_counts": [("Events", page.paginator.count)],
         },

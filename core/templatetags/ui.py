@@ -23,3 +23,19 @@ def initials(person) -> str:
     first = (getattr(person, "first_name", "") or "")[:1]
     last = (getattr(person, "last_name", "") or "")[:1]
     return (first + last).upper() or "?"
+
+
+@register.filter
+def human(moment) -> str:
+    """'5 Dec, 20:33' in local time (core.dates)."""
+    from core.dates import human_datetime
+
+    return human_datetime(moment) if moment else ""
+
+
+@register.filter
+def full_time(moment) -> str:
+    """'Saturday 5 December 2026, 20:33 (UTC+2)' in local time."""
+    from core.dates import full_datetime
+
+    return full_datetime(moment) if moment else ""

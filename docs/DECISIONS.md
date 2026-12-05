@@ -39,7 +39,7 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 ## D8. Imported seed data keeps its original author text (2026-12-05, PO approved; Milestone 4)
 
-- **Decision:** log author FK may be empty; `author_label` keeps the seed's text ("Claude (from chat)"). Imported ticks have no person and are stamped 12:00 Istanbul time on their date.
+- **Decision:** log author FK may be empty; `author_label` keeps the seed's text ("Claude (from chat)"). Imported ticks have no person and are stamped 12:00 local time on their date.
 
 ## D9. Audit stores the connecting IP only (2026-12-05, PO approved)
 
@@ -126,7 +126,7 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 ## D26. Activity page (2026-12-05, Milestone 2)
 
-- **Decision:** every approved role can read it (D12); filters by person, action and an Istanbul-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to that person's page (superseded by D29; first version linked the admin-only Team page).
+- **Decision:** every approved role can read it (D12); filters by person, action and a local-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to that person's page (superseded by D29; first version linked the admin-only Team page).
 
 ## D27. promote_admin command (2026-12-05, PO request)
 
@@ -141,7 +141,7 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 ## D29. Person page and readable changes (2026-12-05, PO request)
 
-- **Decision:** `/people/<id>/` shows one person's credit, role and state, email, department, subteam, approval, and their history (changes by them and to them), to every approved role. IP addresses stay admin-only. Names in the header, Team and Activity link to it. Changes in event tables read in plain English: each app registers, next to its target describer, a change describer in `audit.targets` (field labels, choice labels, names instead of ids, Istanbul times); stored audit data is unchanged.
+- **Decision:** `/people/<id>/` shows one person's credit, role and state, email, department, subteam, approval, and their history (changes by them and to them), to every approved role. IP addresses stay admin-only. Names in the header, Team and Activity link to it. Changes in event tables read in plain English: each app registers, next to its target describer, a change describer in `audit.targets` (field labels, choice labels, names instead of ids, local times); stored audit data is unchanged. (The event table became the timeline: D37.)
 - **Why:** "approved_by_id: – → 1" means nothing to a reader of the paper's raw material; the audit rows stay exact, only their display changes.
 
 ## D30. Design system: a combination of the three directions (2026-12-05, PO decision)
@@ -166,14 +166,14 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 - **Why:** it is a personal display preference that changes nothing anyone else sees. Auditing it would fill Activity and person pages with noise. Storing it on the account makes it follow the person to every device, with no flash of the wrong theme.
 - **Rejected:** an audited preference (noise); `localStorage` only (does not follow the person).
 
-## D32. Calendar as data, seeded by a data migration (2026-12-05, PO decision)
+## D32. Calendar as data, seeded by a data migration (2026-12-05, PO decision; the test fixture part superseded by D38)
 
 - **Decision:** the `deadlines` app holds `Deadline`:
   - Fields: name, kind official/team, start date, optional end date, status estimated/official, note, order.
   - Soft delete with reason. Admin-only changes through `deadlines/services.py`, audited as `deadline.create`, `deadline.update` (changed fields only) and `deadline.delete` (reason required).
   - Migration `0002_seed_2027_calendar` inserts the 2026 official calendar shifted by one year, all Estimated, each with a `deadline.create` event with no actor ("System").
   - Countdown rules are in `deadlines/timeline.py` and DESIGN.md §6. The competition is the last competition stage, so no extra field is needed.
-  - Tests start with an empty audit trail: an autouse fixture in `conftest.py` deletes the seeded events inside each test's transaction. Mark a test `keep_seed_audit` to see them.
+  - ~~Tests start with an empty audit trail: an autouse fixture in `conftest.py` deletes the seeded events inside each test's transaction.~~ Superseded by D38: the append-only rule holds in tests too.
 - **Why:** every install, including the later server, starts with the same calendar, and admins keep it current without code changes.
 - **Rejected:** a management command (one more manual setup step); hard-coded dates.
 
@@ -193,3 +193,50 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 - **Why:** the phone's More menu lists Team for everyone, and knowing who is in which subteam is everyday information.
 - **Rejected:** keeping it admin-only (members would have no list of the team).
 
+
+## D35. Local time is Northern Cyprus (2026-12-05, PO decision)
+
+- **Decision:**
+  - `TIME_ZONE = "Asia/Famagusta"`: UTC+2 in winter, UTC+3 in summer. Storage stays UTC. Every displayed time, "Today", the countdowns and Activity's date-filter day boundaries use it. The copy says "local time (Cyprus)".
+  - `core/dates.py` formats times for people: "5 Dec, 20:33" in lists, "Saturday 5 December 2026, 20:33 (UTC+2)" in full. No ISO strings and no monospace in the UI.
+  - `Deadline.time` (optional) is Turkish time for competition stages (`deadlines.models.COMPETITION_TIME_ZONE = "Europe/Istanbul"`, as TEKNOFEST publishes it) and local time for team milestones. When the two clocks differ (Cyprus winter), both are shown: "23:59 Turkish time (22:59 Cyprus time)", with the local date when it falls on another day.
+- **Why:** the team is at METU NCC. Istanbul has no daylight saving and is UTC+3 all year, so in winter it was an hour off.
+- **Rejected:** keeping Europe/Istanbul (wrong half the year); converting official times to local time when stored (the organisers' published time would be lost).
+
+## D36. Minimal style and the collapsed phase bar (2026-12-05, PO decision)
+
+- **Decision:**
+  - Fewer borders and more space. Rounder shapes from tokens: controls 12 px (`--radius`), cards 16 px (`--radius-lg`), small marks 6 px (`--radius-sm`), chips fully round (`--radius-pill`).
+  - Brand magenta only for the one primary action and for active states (current rail item, current tab, today marker, focus ring). Links are ink. "New entry" is a plain button with a magenta plus; on the phone a raised floating button.
+  - The phase bar is one thin line: done part solid, the rest muted, a "today" marker, dots evenly spaced (a diamond for team milestones), and a single label, "Next: <name> · <days>". A dot shows a tooltip on hover, focus or tap (name, dates and time, Estimated or Official, days left or ago). A chevron opens the full list with a link to the Calendar; the choice is remembered in the browser like the rail. The header is about 100 px tall instead of 170.
+- **Why:** one focal point per screen; the phase bar's full list was useful once a day, not on every page view.
+- **Rejected:** dots placed by date (stages a week apart overlap on a phone); hiding the phase bar entirely (the countdowns alone do not show the sequence).
+
+## D37. Activity as a day-grouped timeline (2026-12-05, PO decision)
+
+- **Decision:**
+  - The timeline component (`audit/timeline.py`, `audit/_timeline.html`) groups events by local day ("Today", "Yesterday", weekday, then date). Each item is one sentence: the actor's subteam dot and name, what they did and to whom ("Tunay Arıcı approved Can Yıldız as Member · Software"), a neutral tag, the time, and the reason as a muted line.
+  - Consecutive events by the same person on the same target within 2 minutes are merged into one item. The item keeps every record, and the open view lists them one by one, so nothing in the trail is hidden.
+  - Each app registers a phrase describer next to its target and change describers (`audit.targets.register_phrases`).
+  - Items open in place with native `<details>` (mouse, Enter or Space; no script). `/activity/<id>/` renders the page that holds the event with it open and focused.
+  - The IP address is shown to admins in the open view (it was admin-only in the Django admin before).
+  - Filters apply themselves (`site.js` fetches the filtered page and swaps the list; without script an Apply button shows). On a phone they fold behind a "Filters" button.
+  - The person page uses the same component, and so will the Project log.
+- **Why:** a table of six columns read like a database dump; a sentence per change reads like the team's history.
+- **Rejected:** a separate event detail page (loses the context of the day); merging by action type only (would hide who did what).
+
+## D38. Tests never empty the audit trail (2026-12-05, PO decision; supersedes the fixture in D32)
+
+- **Decision:** the autouse fixture that deleted audit events and the `keep_seed_audit` marker are removed. Tests assert the delta: the `new_events` fixture returns the events written after it was set up, so a test checks that its action added exactly the expected events. Tests that need an event at a known time still place it with `QuerySet.update` on that one event.
+- **Why:** the append-only rule holds in tests too. A test that only passes on an empty trail would hide a bug where an action writes stray events.
+
+## D39. Performance budget (2026-12-05, PO decision)
+
+- **Decision:** DESIGN.md §10, checked by `core/tests/test_budget.py` on every test run:
+  - No JS framework: one small `site.js`. CSS + JS under 100 KB gzipped (about 11 KB now).
+  - At most two font families, latin and latin-ext subsets only. The variable fonts are cut to the axis ranges the CSS uses (Archivo weight 600–800 and width 88–125 %; Atkinson weight 400–700) by `docs/design/fonts.py`: 229 KB → 147 KB for all four files. The latin files are preloaded, `font-display: swap`.
+  - No layout shift: each family has an Arial fallback with matched size and line metrics (`size-adjust` and the overrides, generated into `tokens.css`), and the boxes that sized themselves to text (logo, countdowns, "Next" label, title block) have fixed widths. Measured in headless Edge with a cold cache: CLS 0 in most loads, at most 0.003 (good is under 0.1).
+  - Pages work before any script runs: tooltips on hover and focus, events open with `<details>`, filters have an Apply button.
+  - Motion only on transform and opacity, 120–180 ms. The rail now collapses without a width animation, and the landing mark fades in with opacity.
+- **Why:** the site is used on phones in the hangar and on the competition field, often on weak connections.
+- **Rejected:** dropping Archivo for a system font (loses the countdowns' voice); a font loading API script (more code than `font-display` plus fallback metrics).

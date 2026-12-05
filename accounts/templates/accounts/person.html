@@ -7,10 +7,10 @@
   <div><dt>Email</dt><dd>{{ member.email }}</dd></div>
   <div><dt>Department</dt><dd>{{ member.department }} · {{ member.get_department_display }}</dd></div>
   <div><dt>Subteam</dt><dd>{% if member.subteam %}<span class="subt sub-{{ member.subteam }}">{{ member.get_subteam_display }}</span>{% else %}–{% endif %}</dd></div>
-  <div><dt>Signed up</dt><dd>{{ member.date_joined|date:"j M Y, H:i" }}</dd></div>
-  <div><dt>Approved</dt><dd>{% if member.approved_at %}{{ member.approved_at|date:"j M Y, H:i" }}{% if member.approved_by %} by <a href="{% url 'person' member.approved_by_id %}">{{ member.approved_by.credit }}</a>{% endif %}{% else %}Not yet{% endif %}</dd></div>
+  <div><dt>Signed up</dt><dd>{{ member.date_joined|human }}</dd></div>
+  <div><dt>Approved</dt><dd>{% if member.approved_at %}{{ member.approved_at|human }}{% if member.approved_by %} by <a href="{% url 'person' member.approved_by_id %}">{{ member.approved_by.credit }}</a>{% endif %}{% else %}Not yet{% endif %}</dd></div>
 </dl>
 {% if user.is_app_admin %}<p style="margin-top:20px"><a href="{% url 'team' %}#user-{{ member.pk }}">Manage on the Team page</a></p>{% endif %}
 <h2 class="sect">History <span class="n">{{ page.paginator.count }}</span></h2>
-{% if rows %}{% include "audit/_events.html" %}{% else %}<div class="empty"><p>No changes by or to {{ member.first_name }} yet. They show up here as soon as they happen.</p></div>{% endif %}
+{% if days %}{% include "audit/_timeline.html" %}{% else %}<div class="empty"><p>No changes by or to {{ member.first_name }} yet. They show up here as soon as they happen.</p></div>{% endif %}
 {% endblock %}

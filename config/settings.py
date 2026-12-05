@@ -103,7 +103,8 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization: UI is English; times are stored in UTC and shown in the
 # team's local time.
 LANGUAGE_CODE = "en-us"
-TIME_ZONE = "Europe/Istanbul"
+TIME_ZONE = "Asia/Famagusta"  # Northern Cyprus: UTC+2 in winter, UTC+3 in summer (D35)
+# Official TEKNOFEST times of day are Turkish time (deadlines.models.COMPETITION_TIME_ZONE).
 USE_I18N = True
 USE_TZ = True
 

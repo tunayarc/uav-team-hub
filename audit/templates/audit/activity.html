@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{% block lead %}<p class="lead">Who did what, when and why. Every change, newest first, in Istanbul time.</p>{% endblock %}
+{% block lead %}<p class="lead">Who changed what, when and why, in local time (Cyprus). Open an event for the details.</p>{% endblock %}
 {% block content %}
-<form method="get" class="filters" aria-label="Filter activity">
-  <label>Person {{ form.person }}</label>
-  <label>Action {{ form.action }}</label>
-  <label>From {{ form.date_from }}</label>
-  <label>To {{ form.date_to }}</label>
-  <button class="btn pri" type="submit">Filter</button>
-  {% if request.GET %}<a class="btn" href="{% url 'activity' %}">Clear filters</a>{% endif %}
+<form method="get" action="{% url 'activity' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,.tblock,#clear-slot" aria-label="Filter activity">
+  <button class="btn sm filtbtn" type="button" aria-expanded="{% if active_filters %}true{% else %}false{% endif %}" aria-controls="filter-fields"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
+  <div class="ff" id="filter-fields">
+    <label><span class="sr">Person</span>{{ form.person }}</label>
+    <label><span class="sr">Action</span>{{ form.action }}</label>
+    <label><span class="fl">From</span>{{ form.date_from }}</label>
+    <label><span class="fl">To</span>{{ form.date_to }}</label>
+    <button class="btn sm apply" type="submit">Apply</button>
+    <span id="clear-slot">{% if active_filters %}<a class="clear" href="{% url 'activity' %}">Clear</a>{% endif %}</span>
+  </div>
 </form>
+<div id="results" aria-live="polite">
 {% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
-{% if rows %}{% include "audit/_events.html" %}{% elif request.GET %}
+{% if days %}{% include "audit/_timeline.html" %}{% elif active_filters %}
 <div class="empty"><h2>No changes match these filters</h2><p>Widen the dates or pick another person or action.</p><a class="btn sm" href="{% url 'activity' %}">Clear filters</a></div>
 {% else %}
 <div class="empty"><h2>Nothing has happened yet</h2><p>Changes show up here as soon as someone approves an account, edits the calendar or ticks an item.</p></div>
 {% endif %}
+</div>
 {% endblock %}

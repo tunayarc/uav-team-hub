@@ -8,6 +8,10 @@ from django.db.models import F, Q
 from django.db.models.functions import Length, Trim
 from django.db.models.lookups import GreaterThan
 
+# Official TEKNOFEST times of day are given in Turkish time; the team works in
+# local time (settings.TIME_ZONE, Cyprus). The two differ by an hour in winter (D35).
+COMPETITION_TIME_ZONE = "Europe/Istanbul"
+
 
 class Kind(models.TextChoices):
     OFFICIAL = "official", "Competition stage"
@@ -30,6 +34,12 @@ class Deadline(models.Model):
     start_date = models.DateField(help_text="The date, or the first day of a range.")
     end_date = models.DateField(
         null=True, blank=True, help_text="Last day of a range; empty for a single date."
+    )
+    time = models.TimeField(
+        null=True,
+        blank=True,
+        help_text="Time of day, if one is given: Turkish time for competition stages, "
+        "local time for team milestones.",
     )
     status = models.CharField(
         max_length=16, choices=DateStatus.choices, default=DateStatus.ESTIMATED
@@ -85,6 +95,11 @@ class Deadline(models.Model):
     @property
     def is_range(self) -> bool:
         return self.end_date is not None and self.end_date != self.start_date
+
+    @property
+    def time_zone(self) -> str:
+        """The zone `time` is given in."""
+        return COMPETITION_TIME_ZONE if self.kind == Kind.OFFICIAL else settings.TIME_ZONE
 
     @property
     def is_estimated(self) -> bool:

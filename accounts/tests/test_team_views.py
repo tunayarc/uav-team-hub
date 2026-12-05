@@ -6,7 +6,6 @@ from django.test import Client
 from django.urls import reverse
 
 from accounts.models import Role
-from audit.models import AuditEvent
 
 ACTION_URLS = ["team-approve", "team-role", "team-subteam", "team-deactivate", "team-reactivate"]
 EVERY_TEAM_URL = [("team", False), *[(name, True) for name in ACTION_URLS]]
@@ -19,7 +18,9 @@ def _url(name, takes_id, user_id):
 @pytest.mark.parametrize("name", ACTION_URLS)
 @pytest.mark.parametrize("role", [Role.VIEWER, Role.MEMBER])
 @pytest.mark.parametrize("method", ["get", "post"])
-def test_non_admins_get_403_on_every_team_action(client, make_user, pending, name, role, method):
+def test_non_admins_get_403_on_every_team_action(
+    client, make_user, pending, name, role, method, new_events
+):
     client.force_login(make_user(role))
 
     for user_id in (pending.pk, 999999):  # existing or not: same answer
@@ -28,7 +29,7 @@ def test_non_admins_get_403_on_every_team_action(client, make_user, pending, nam
 
     pending.refresh_from_db()
     assert pending.is_pending
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
 
 
 @pytest.mark.parametrize("role", [Role.VIEWER, Role.MEMBER])
@@ -97,42 +98,42 @@ def _messages(response):
     return [str(m) for m in get_messages(response.wsgi_request)]
 
 
-def test_approve_from_team_page(admin_client_app, pending):
+def test_approve_from_team_page(admin_client_app, pending, new_events):
     response = admin_client_app.post(reverse("team-approve", args=[pending.pk]), {"role": "member"})
 
     assert response["Location"] == f"{reverse('team')}#user-{pending.pk}"  # lands on the card
     pending.refresh_from_db()
     assert pending.role == Role.MEMBER and pending.is_approved
-    assert AuditEvent.objects.get().action == "user.approve"
+    assert [e.action for e in new_events()] == ["user.approve"]
 
 
-def test_role_change_without_reason_changes_nothing(admin_client_app, member):
+def test_role_change_without_reason_changes_nothing(admin_client_app, member, new_events):
     response = admin_client_app.post(
         reverse("team-role", args=[member.pk]), {"role": "admin", "reason": ""}
     )
 
     member.refresh_from_db()
     assert member.role == Role.MEMBER
-    assert not AuditEvent.objects.exists()
+    assert new_events() == []
     assert _messages(response) == ["This field is required."]
 
 
-def test_role_change_with_reason(admin_client_app, member):
+def test_role_change_with_reason(admin_client_app, member, new_events):
     admin_client_app.post(
         reverse("team-role", args=[member.pk]), {"role": "admin", "reason": "New team lead"}
     )
 
     member.refresh_from_db()
     assert member.role == Role.ADMIN
-    assert AuditEvent.objects.get().reason == "New team lead"
+    assert [e.reason for e in new_events()] == ["New team lead"]
 
 
-def test_subteam_from_team_page(admin_client_app, member):
+def test_subteam_from_team_page(admin_client_app, member, new_events):
     admin_client_app.post(reverse("team-subteam", args=[member.pk]), {"subteam": "aerodynamics"})
 
     member.refresh_from_db()
     assert member.subteam == "aerodynamics"
-    assert AuditEvent.objects.get().action == "user.subteam_change"
+    assert [e.action for e in new_events()] == ["user.subteam_change"]
 
 
 def test_deactivate_and_reactivate_from_team_page(admin_client_app, member):

@@ -1,20 +1,37 @@
-// Small enhancements for every page (DESIGN.md). Everything works without them.
+// Small enhancements for every page (DESIGN.md). Everything works without them:
+// tooltips open on hover and focus, events open with <details>, filters have an
+// Apply button that this script hides.
 (() => {
   const root = document.documentElement;
+  const remember = (key, value) => {
+    try { localStorage.setItem(key, value); } catch (e) { /* private mode */ }
+  };
 
-  // Phase bar: hovering, focusing or tapping a stage shows its dates in the readout.
-  const readout = document.querySelector(".phases .readout");
-  if (readout) {
-    const show = (el) => { readout.textContent = el.dataset.readout; };
-    const reset = () => { readout.textContent = readout.dataset.default; };
-    document.querySelectorAll(".ph button").forEach((el) => {
-      el.addEventListener("mouseenter", () => show(el));
-      el.addEventListener("focus", () => show(el));
-      el.addEventListener("click", () => show(el));
-      el.addEventListener("mouseleave", () => { if (document.activeElement !== el) reset(); });
-      el.addEventListener("blur", reset);
+  // Phase bar: tap a dot to show its tooltip (hover and focus need no script);
+  // the chevron opens the full list, remembered on this device like the rail.
+  const dots = document.querySelectorAll(".dot");
+  const hideTips = (except) => dots.forEach((d) => { if (d !== except) d.classList.remove("show"); });
+  dots.forEach((dot) => {
+    dot.querySelector("button").addEventListener("click", (event) => {
+      event.stopPropagation();
+      hideTips(dot);
+      dot.classList.toggle("show");
     });
-  }
+  });
+  document.addEventListener("click", () => hideTips(null));
+  const phToggle = document.querySelector(".ph-toggle");
+  const syncPhases = () => {
+    const open = root.dataset.phases === "open";
+    phToggle?.setAttribute("aria-expanded", String(open));
+    phToggle?.setAttribute("aria-label", open ? "Hide the dates" : "Show all dates");
+  };
+  phToggle?.addEventListener("click", () => {
+    if (root.dataset.phases === "open") delete root.dataset.phases;
+    else root.dataset.phases = "open";
+    remember("phases", root.dataset.phases || "closed");
+    syncPhases();
+  });
+  syncPhases();
 
   // Rail: collapse or expand, remembered on this device.
   const toggle = document.querySelector(".railtoggle");
@@ -26,14 +43,45 @@
   const flipRail = () => {
     if (root.dataset.rail === "collapsed") delete root.dataset.rail;
     else root.dataset.rail = "collapsed";
-    try { localStorage.setItem("rail", root.dataset.rail || "expanded"); } catch (e) { /* private mode */ }
+    remember("rail", root.dataset.rail || "expanded");
     sync();
   };
   toggle?.addEventListener("click", flipRail);
   sync();
 
+  // Filters that apply themselves: fetch the filtered page and swap in the parts
+  // named in data-swap; the address follows, so the view can be shared.
+  document.querySelectorAll("form[data-auto]").forEach((form) => {
+    const parts = (form.dataset.swap || "").split(",").filter(Boolean);
+    const button = form.querySelector(".filtbtn");
+    button?.addEventListener("click", () => {
+      const open = form.classList.toggle("open");
+      button.setAttribute("aria-expanded", String(open));
+    });
+    let pending;
+    form.addEventListener("change", async () => {
+      const query = new URLSearchParams([...new FormData(form)].filter(([, v]) => v !== ""));
+      const url = `${form.action}${query.size ? `?${query}` : ""}`;
+      pending?.abort();
+      pending = new AbortController();
+      try {
+        const response = await fetch(url, { signal: pending.signal, headers: { Accept: "text/html" } });
+        const page = new DOMParser().parseFromString(await response.text(), "text/html");
+        for (const selector of parts) {
+          const fresh = page.querySelector(selector);
+          const old = document.querySelector(selector);
+          if (fresh && old) old.replaceWith(fresh);
+        }
+        history.replaceState(null, "", url);
+      } catch (error) {
+        if (error.name !== "AbortError") window.location.assign(url);
+      }
+    });
+  });
+
   // Keyboard shortcuts: / search, N new log entry, [ collapse the rail.
   document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") hideTips(null);
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     const t = event.target;
     if (t.closest?.("input, textarea, select, [contenteditable]")) return;

@@ -23,10 +23,18 @@ OUT = ROOT / "static" / "css" / "tokens.css"
 LATIN = "U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD"
 LATIN_EXT = "U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF"
 
-# family name: (file stem with {s} for the subset, weight range, width range)
+# family name: (file stem with {s} for the subset, weight range, width range). The
+# files are limited to these ranges by docs/design/fonts.py (performance budget).
 FONT_FILES = {
-    "Archivo": ("archivo-{s}-standard.woff2", "100 900", "62% 125%"),
-    "Atkinson Hyperlegible Next": ("atkinson-next-{s}-wght.woff2", "200 800", "100%"),
+    "Archivo": ("archivo-{s}-standard.woff2", "600 800", "88% 125%"),
+    "Atkinson Hyperlegible Next": ("atkinson-next-{s}-wght.woff2", "400 700", "100%"),
+}
+# Arial set to take the same space as each family before it loads, so nothing moves
+# when it arrives (no layout shift). Printed by docs/design/fonts.py:
+# (local font, size-adjust, ascent-override, descent-override, line-gap-override)
+FALLBACKS = {
+    "Archivo": ('local("Arial Bold"),local("Arial-BoldMT"),local("Arial")', "128.95%", "68.09%", "16.29%", "0%"),
+    "Atkinson Hyperlegible Next": ('local("Arial"),local("ArialMT")', "99.97%", "98.43%", "31.61%", "0%"),
 }
 
 
@@ -37,8 +45,9 @@ class Theme:
     font_text: str  # everything else
     display_stretch: str  # width of display type (Archivo's wdth axis)
     tight_stretch: str  # condensed setting for the title block and dense labels
-    radius: str
-    radius_lg: str
+    radius: str  # controls: buttons, inputs, menu items
+    radius_lg: str  # cards, panels, menus, the timeline's open item
+    radius_sm: str = "8px"  # small marks: layer tags, kbd, tooltips
 
 
 THEMES = {
@@ -55,8 +64,9 @@ THEMES = {
         font_text='"Atkinson Hyperlegible Next", system-ui, sans-serif',
         display_stretch="125%",
         tight_stretch="88%",
-        radius="8px",
-        radius_lg="14px",
+        radius="12px",
+        radius_lg="16px",
+        radius_sm="6px",
     ),
     # Mission report as the base: one family, report-ink brand, quieter surfaces.
     "mission-report": Theme(
@@ -89,7 +99,19 @@ def font_faces(theme: Theme) -> list[str]:
                 f"font-stretch:{stretch};font-display:swap;"
                 f'src:url("../fonts/{stem.format(s=subset)}") format("woff2");unicode-range:{rng}}}'
             )
+        local, size, ascent, descent, gap = FALLBACKS[family]
+        out.append(
+            f'@font-face{{font-family:"{family} fallback";src:{local};size-adjust:{size};'
+            f"ascent-override:{ascent};descent-override:{descent};line-gap-override:{gap}}}"
+        )
     return out
+
+
+def with_fallback(stack: str) -> str:
+    """'"Archivo", system-ui, sans-serif' -> '"Archivo", "Archivo fallback", system-ui, ...'."""
+    first, _, rest = stack.partition(",")
+    return f'{first}, "{first.strip().strip(chr(34))} fallback",{rest}'
+
 
 
 def build(name: str) -> str:
@@ -113,12 +135,14 @@ def build(name: str) -> str:
         *font_faces(theme),
         ":root{",
         "color-scheme:light dark;",
-        f"--font-display:{theme.font_display};",
-        f"--font-text:{theme.font_text};",
+        f"--font-display:{with_fallback(theme.font_display)};",
+        f"--font-text:{with_fallback(theme.font_text)};",
         f"--display-stretch:{theme.display_stretch};",
         f"--tight-stretch:{theme.tight_stretch};",
         f"--radius:{theme.radius};",
         f"--radius-lg:{theme.radius_lg};",
+        f"--radius-sm:{theme.radius_sm};",
+        "--radius-pill:999px;",
         # type scale (px): a classic 1.2-ish ladder with a wide jump for display sizes
         "--step--1:13px;--step-0:15px;--step-1:16.5px;--step-2:19px;--step-3:24px;",
         "--step-4:32px;--step-5:clamp(34px,4.2vw,56px);",

@@ -1,0 +1,5 @@
+{% comment %}One record's field changes (before → after) and reason. Expects `record`.{% endcomment %}
+{% if record.changes %}<dl class="chg">{% for label, old, new in record.changes %}
+  <div><dt>{{ label }}</dt><dd>{% if record.created %}{{ new }}{% else %}<span class="old">{{ old }}</span><span class="to" aria-label="changed to">→</span>{{ new }}{% endif %}</dd></div>{% endfor %}
+</dl>{% endif %}
+{% if record.event.reason %}<p class="tl-reason"><span class="sr">Reason: </span>{{ record.event.reason }}</p>{% endif %}
