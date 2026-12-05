@@ -8,5 +8,4 @@ urlpatterns = [
     path("analysis/", views.analysis, name="analysis"),
     path("inventory/", views.inventory, name="inventory"),
     path("glossary/", views.glossary, name="glossary"),
-    path("activity/", views.activity, name="activity"),
 ]

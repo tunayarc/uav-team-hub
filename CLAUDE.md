@@ -65,6 +65,7 @@ export PYTHONUTF8=1                          # PowerShell: $env:PYTHONUTF8 = "1"
 pip install -r requirements.txt
 cp .env.example .env                         # then edit .env
 python manage.py migrate
+python manage.py createcachetable             # rate-limit counters (database cache); idempotent
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json
 python manage.py createsuperuser

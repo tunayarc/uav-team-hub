@@ -7,6 +7,17 @@ asgiref==3.13.0           # Django dependency
 sqlparse==0.6.1           # Django dependency
 tzdata==2026.6            # time-zone database (Windows has none built in)
 django-environ==0.14.0    # settings from environment variables / .env
+django-allauth==65.23.1   # sign-in: email + password, Google (D2)
+requests==2.34.2          # allauth socialaccount dependency
+urllib3==2.8.0            # requests dependency
+idna==3.21                # requests dependency
+charset-normalizer==3.5.3 # requests dependency
+certifi==2026.11.20       # requests dependency
+oauthlib==4.0.1           # allauth socialaccount dependency
+PyJWT==2.15.1             # allauth socialaccount dependency (Google ID tokens)
+cryptography==51.0.1      # PyJWT[crypto] dependency
+cffi==2.1.1               # cryptography dependency
+pycparser==3.12           # cffi dependency
 
 # --- Development: tests and lint ---
 pytest==9.2.0

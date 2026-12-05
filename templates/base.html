@@ -15,14 +15,29 @@
     <h1><a class="brand" href="{% url 'architecture' %}">UAV Team Hub</a></h1>
     <p>Fixed-wing UAV for the TEKNOFEST International UAV Competition · METU NCC IEEE student branch</p>
   </div>
-  <div class="acct">{% block account %}{% endblock %}</div>
+  <div class="acct">
+    {% if user.is_authenticated %}
+      <span>{{ user.full_name }} <span class="role">{{ user.get_role_display }}</span></span>
+      {% if user.is_app_admin %}<a href="{% url 'team' %}">Team</a>{% endif %}
+      <a href="{% url 'account_change_password' %}">Password</a>
+      <form method="post" action="{% url 'account_logout' %}" class="inline">{% csrf_token %}<button class="btn sm" type="submit">Sign out</button></form>
+    {% endif %}
+  </div>
 </header>
+{% if nav_items %}
 <nav class="views" aria-label="Main">
   {% for item in nav_items %}<a class="vt" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
 </nav>
-<main id="content">
+{% endif %}
+<main id="content"{% block main_attrs %}{% endblock %}>
+{% if messages %}
+<ul class="msgs" role="status">
+  {% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}
+</ul>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 <p class="foot">UAV Team Hub · private to the team · times shown in Istanbul time (TRT)</p>
+{% block body_end %}{% endblock %}
 </body>
 </html>

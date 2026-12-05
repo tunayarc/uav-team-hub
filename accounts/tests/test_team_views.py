@@ -1,0 +1,133 @@
+"""The Team page: who can reach it, and that each action works and is audited."""
+
+import pytest
+from django.contrib.messages import get_messages
+from django.test import Client
+from django.urls import reverse
+
+from accounts.models import Role
+from audit.models import AuditEvent
+
+ACTION_URLS = ["team-approve", "team-role", "team-subteam", "team-deactivate", "team-reactivate"]
+EVERY_TEAM_URL = [("team", False), *[(name, True) for name in ACTION_URLS]]
+
+
+def _url(name, takes_id, user_id):
+    return reverse(name, args=[user_id]) if takes_id else reverse(name)
+
+
+@pytest.mark.parametrize("name, takes_id", EVERY_TEAM_URL)
+@pytest.mark.parametrize("role", [Role.VIEWER, Role.MEMBER])
+@pytest.mark.parametrize("method", ["get", "post"])
+def test_non_admins_get_403_on_every_team_url(
+    client, make_user, pending, name, takes_id, role, method
+):
+    client.force_login(make_user(role))
+
+    for user_id in (pending.pk, 999999):  # existing or not: same answer
+        response = getattr(client, method)(_url(name, takes_id, user_id), {"reason": "x"})
+        assert response.status_code == 403
+
+    pending.refresh_from_db()
+    assert pending.is_pending
+    assert not AuditEvent.objects.exists()
+
+
+@pytest.mark.parametrize("name, takes_id", EVERY_TEAM_URL)
+def test_anonymous_is_sent_to_sign_in(client, pending, name, takes_id):
+    response = client.post(_url(name, takes_id, pending.pk))
+
+    assert response.status_code == 302
+    assert response["Location"].startswith(reverse("account_login"))
+
+
+@pytest.mark.parametrize("name", ACTION_URLS)
+def test_actions_refuse_get(admin_client_app, pending, name):
+    response = admin_client_app.get(reverse(name, args=[pending.pk]))
+
+    assert response.status_code == 405
+
+
+def test_actions_need_csrf_token(admin_user, pending):
+    client = Client(enforce_csrf_checks=True)
+    client.force_login(admin_user)
+
+    response = client.post(reverse("team-approve", args=[pending.pk]), {"role": "member"})
+
+    assert response.status_code == 403
+    pending.refresh_from_db()
+    assert pending.is_pending
+
+
+def test_team_page_lists_people_by_state(admin_client_app, pending, member, make_user):
+    gone = make_user(active=False)
+
+    response = admin_client_app.get(reverse("team"))
+
+    groups = {key: members for key, _, members in response.context["groups"]}
+
+    assert pending in groups["pending"]
+    assert member in groups["active"]
+    assert gone in groups["deactivated"]
+
+
+def _messages(response):
+    return [str(m) for m in get_messages(response.wsgi_request)]
+
+
+def test_approve_from_team_page(admin_client_app, pending):
+    response = admin_client_app.post(reverse("team-approve", args=[pending.pk]), {"role": "member"})
+
+    assert response["Location"] == reverse("team")
+    pending.refresh_from_db()
+    assert pending.role == Role.MEMBER and pending.is_approved
+    assert AuditEvent.objects.get().action == "user.approve"
+
+
+def test_role_change_without_reason_changes_nothing(admin_client_app, member):
+    response = admin_client_app.post(
+        reverse("team-role", args=[member.pk]), {"role": "admin", "reason": ""}
+    )
+
+    member.refresh_from_db()
+    assert member.role == Role.MEMBER
+    assert not AuditEvent.objects.exists()
+    assert _messages(response) == ["This field is required."]
+
+
+def test_role_change_with_reason(admin_client_app, member):
+    admin_client_app.post(
+        reverse("team-role", args=[member.pk]), {"role": "admin", "reason": "New team lead"}
+    )
+
+    member.refresh_from_db()
+    assert member.role == Role.ADMIN
+    assert AuditEvent.objects.get().reason == "New team lead"
+
+
+def test_subteam_from_team_page(admin_client_app, member):
+    admin_client_app.post(reverse("team-subteam", args=[member.pk]), {"subteam": "aerodynamics"})
+
+    member.refresh_from_db()
+    assert member.subteam == "aerodynamics"
+    assert AuditEvent.objects.get().action == "user.subteam_change"
+
+
+def test_deactivate_and_reactivate_from_team_page(admin_client_app, member):
+    admin_client_app.post(reverse("team-deactivate", args=[member.pk]), {"reason": "Left"})
+    member.refresh_from_db()
+    assert not member.is_active
+
+    admin_client_app.post(reverse("team-reactivate", args=[member.pk]), {"reason": "Back"})
+    member.refresh_from_db()
+    assert member.is_active
+
+
+def test_refused_action_shows_error_message(admin_client_app, admin_user):
+    response = admin_client_app.post(
+        reverse("team-deactivate", args=[admin_user.pk]), {"reason": "test"}
+    )
+
+    assert "You cannot deactivate your own account. Ask another admin." in _messages(response)
+    admin_user.refresh_from_db()
+    assert admin_user.is_active

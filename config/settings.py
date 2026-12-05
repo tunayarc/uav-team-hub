@@ -38,7 +38,13 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "allauth",
+    "allauth.account",
+    "allauth.socialaccount",
+    "allauth.socialaccount.providers.google",
     "core",
+    "accounts",
+    "audit",
 ]
 
 MIDDLEWARE = [
@@ -47,7 +53,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    # Every page needs a signed-in, approved user unless its view is marked
+    # login_not_required (allauth's sign-in pages, "awaiting approval").
+    "django.contrib.auth.middleware.LoginRequiredMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -80,7 +90,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
+    {
+        "NAME": "django.contrib.auth.password_validation.MinimumLengthValidator",
+        "OPTIONS": {"min_length": 10},
+    },
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
     {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
 ]
@@ -96,3 +109,112 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = VAR_DIR / "staticfiles"
+
+# Cache: shared by all server processes (allauth keeps its rate-limit counters
+# here). The table is created by `python manage.py createcachetable`.
+CACHES = {
+    "default": {
+        "BACKEND": "django.core.cache.backends.db.DatabaseCache",
+        "LOCATION": "django_cache",
+    }
+}
+
+# --- Accounts and sign-in (SPEC 2; DECISIONS D2-D7, D16-D24) ---
+
+AUTH_USER_MODEL = "accounts.User"
+
+# Profile choice lists: (stored code, English label). Add entries freely; never
+# change or remove a code that is in use. Keep "OTHER" last. No migration is
+# needed when these change (the model reads them through a function).
+# Department codes are the short names used in credits ("Tunay Arıcı · EEE · ...").
+TEAM_DEPARTMENTS = [
+    ("EEE", "Electrical and Electronics Engineering"),
+    ("CNG", "Computer Engineering"),
+    ("SNG", "Software Engineering"),
+    ("MECH", "Mechanical Engineering"),
+    ("ASE", "Aerospace Engineering"),
+    ("OTHER", "Other"),
+]
+TEAM_SUBTEAMS = [
+    ("avionics", "Avionics and electrical"),
+    ("software", "Software and autonomy"),
+    ("structures", "Structures and manufacturing"),
+    ("aerodynamics", "Aerodynamics"),
+    ("management", "Management"),
+]
+
+# One backend: allauth's email login plus the approval check. Django re-checks
+# it on every request, so a deactivated user's open sessions stop working.
+AUTHENTICATION_BACKENDS = ["accounts.backends.ApprovedUserBackend"]
+
+LOGIN_URL = "account_login"
+LOGIN_REDIRECT_URL = "architecture"
+
+# Django admin lives at a configurable path; superusers only.
+ADMIN_URL = env.str("ADMIN_URL", default="admin/")
+
+ACCOUNT_ADAPTER = "accounts.adapter.AccountAdapter"
+ACCOUNT_LOGIN_METHODS = {"email"}
+ACCOUNT_USER_MODEL_USERNAME_FIELD = None
+ACCOUNT_SIGNUP_FIELDS = ["email*", "password1*", "password2*"]
+ACCOUNT_SIGNUP_FORM_CLASS = "accounts.signup_fields.NamesSignupForm"
+ACCOUNT_FORMS = {"signup": "accounts.forms.TeamSignupForm"}
+ACCOUNT_EMAIL_VERIFICATION = "mandatory"
+ACCOUNT_EMAIL_CONFIRMATION_EXPIRE_DAYS = 3
+ACCOUNT_UNIQUE_EMAIL = True
+ACCOUNT_PREVENT_ENUMERATION = True
+ACCOUNT_CHANGE_EMAIL = False
+ACCOUNT_MAX_EMAIL_ADDRESSES = 1
+ACCOUNT_LOGIN_ON_EMAIL_CONFIRMATION = False
+ACCOUNT_LOGIN_ON_PASSWORD_RESET = False
+ACCOUNT_LOGOUT_ON_GET = False
+ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
+ACCOUNT_SESSION_REMEMBER = None  # the user ticks "Remember me"
+ACCOUNT_EMAIL_SUBJECT_PREFIX = "[UAV Team Hub] "
+ACCOUNT_DEFAULT_HTTP_PROTOCOL = env.str(
+    "ACCOUNT_DEFAULT_HTTP_PROTOCOL", default="http" if DEBUG else "https"
+)
+ACCOUNT_RATE_LIMITS = {
+    "login": "30/m/ip",
+    "login_failed": "10/m/ip,5/5m/key",
+    "signup": "10/h/ip",
+    "reset_password": "10/h/ip,3/h/key",
+    "reset_password_from_key": "20/h/ip",
+    "confirm_email": "1/3m/key",
+    "change_password": "5/m/user",
+}
+
+# Google sign-in: shown only when both credentials are set in the environment.
+GOOGLE_CLIENT_ID = env.str("GOOGLE_CLIENT_ID", default="")
+GOOGLE_CLIENT_SECRET = env.str("GOOGLE_CLIENT_SECRET", default="")
+SOCIALACCOUNT_PROVIDERS = {
+    "google": {
+        "APPS": (
+            [{"client_id": GOOGLE_CLIENT_ID, "secret": GOOGLE_CLIENT_SECRET, "key": ""}]
+            if GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+            else []
+        ),
+        "SCOPE": ["profile", "email"],
+        "AUTH_PARAMS": {"access_type": "online"},
+    }
+}
+SOCIALACCOUNT_FORMS = {"signup": "accounts.forms.SocialSignupForm"}
+SOCIALACCOUNT_AUTO_SIGNUP = False  # always show the form, so people confirm their names
+SOCIALACCOUNT_EMAIL_REQUIRED = True
+# Never sign someone in, or connect an account, just because the emails match.
+SOCIALACCOUNT_EMAIL_AUTHENTICATION = False
+SOCIALACCOUNT_EMAIL_AUTHENTICATION_AUTO_CONNECT = False
+SOCIALACCOUNT_STORE_TOKENS = False
+
+# Sessions and browser security headers
+SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 days
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"  # Lax, not Strict: the Google redirect needs it
+X_FRAME_OPTIONS = "DENY"
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CONTENT_TYPE_NOSNIFF = True
+
+# Email. Locally the console backend prints every email (with its links) in
+# the terminal running the server. The server's SMTP settings come in Milestone 7.
+EMAIL_BACKEND = env.str("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="UAV Team Hub <noreply@localhost>")

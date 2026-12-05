@@ -135,7 +135,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 4. **Project log and test analysis.** `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** Part types, units, specs, mass budget, image pipeline, PA links, TPM current value. Tests.
 6. **Export and backup.** `export_log`, CSV exports, `backup`. Tests.
-7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later).
+7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17).
 
 Each milestone is done when: tests pass, ruff is clean, the app runs, README is current, and Tunay has seen it in the browser.
 

@@ -74,3 +74,56 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 - **Decision:** pytest uses `config/test_settings.py`, which sets a test-only `SECRET_KEY` and `DEBUG=False` before loading the normal settings.
 - **Why:** the real settings refuse to start without `SECRET_KEY`; tests must run without a `.env` (e.g. on a CI machine).
+
+## D16. Approval gate: a login backend plus a login stage (2026-12-05, Milestone 2)
+
+- **Decision:** `accounts.backends.ApprovedUserBackend` (allauth's backend) refuses users without `approved_at`. Django re-checks this on every request, so pending or deactivated users have no working session anywhere (allauth, Django admin, old cookies). A custom allauth login stage, `accounts.stages.ApprovalStage`, runs **after** email verification and shows "awaiting approval" without signing the user in. No auto-login after email confirmation or password reset.
+- **Why:** allauth's `pre_login` hook runs before the email-verification stage; gating there would stop verification emails from ever being sent. A single hook is also not enough (security review).
+- **Rejected:** checking approval only in `pre_login` or only in views.
+
+## D17. Audit append-only in Python; database privileges on the server (2026-12-05, PO decision)
+
+- **Decision:** no database triggers. Append-only is enforced in `AuditEvent` (no second save, no delete) and its queryset (`update`, `delete`, `bulk_update`, `update_or_create` raise), and the admin is read-only. `actor` uses `PROTECT`, so users with history are never hard-deleted (deactivate instead). **Milestone 7:** on the server, the app's database user gets no UPDATE/DELETE privilege on the audit table.
+- **Why:** PO choice; keeps migrations plain and portable. The database privilege on the server is the hard guarantee.
+- **Rejected:** vendor-specific UPDATE/DELETE triggers (schema review suggestion).
+
+## D18. Account rules enforced in the database and services (2026-12-05, Milestone 2 reviews)
+
+- **Database:** email stored lowercase (CHECK) and unique; role in the list; `approved_by` only with `approved_at`; first/last name and department not blank; a superuser always has role `admin`.
+- **Services:** only active, approved admins act; no admin may change their own role or deactivate themselves; at least one active admin remains; only a superuser can change a superuser's role or active state; actions check the current state (only pending users can be approved). A reason is required for role change, deactivation and reactivation, checked centrally in `audit.services.record()` (`REASON_REQUIRED`).
+- **Snapshots:** an explicit field list (`accounts.services.SNAPSHOT_FIELDS`), never the password hash.
+
+## D19. No email changes in Milestone 2 (2026-12-05, PO decision)
+
+- **Decision:** allauth's email page answers 404 and `ACCOUNT_MAX_EMAIL_ADDRESSES = 1`. The email is the identity; changing it would need the @metu.edu.tr check again. Revisit if someone needs it.
+
+## D20. Passwords, rate limits and cache (2026-12-05, PO decision for the length)
+
+- **Decision:** minimum password length 10. allauth rate limits are set explicitly in settings. Django's database cache holds the counters (shared by all server processes; created with `createcachetable`). Sessions last 14 days.
+- **Rejected:** Redis (a new service for 8 users). Trusting proxy IP headers for rate limits is decided in Milestone 7.
+
+## D21. Google sign-in settings (2026-12-05, Milestone 2 security review)
+
+- **Decision:** never sign in or connect accounts because emails match (`SOCIALACCOUNT_EMAIL_AUTHENTICATION*` off), always show the sign-up form so people confirm their names and pick a department, the email field there is fixed to Google's address, no OAuth tokens stored, scopes `profile` and `email` only.
+
+## D22. Django admin behind allauth (2026-12-05, Milestone 2 security review)
+
+- **Decision:** the admin's login view redirects to allauth's sign-in (same rate limits and approval check); the admin path comes from `ADMIN_URL` (default `admin/`). Only staff (superusers) get in; users and audit events are read-only there (D5).
+
+## D23. createsuperuser: @metu.edu.tr only (2026-12-05, PO decision)
+
+- **Decision:** the same address rule as password sign-up, enforced in `accounts.services.create_superuser` (so it also holds with `--noinput`); the prompt asks again for other addresses. The superuser is approved, role `admin`, its email counts as verified (typed in by whoever runs the server), and the creation is audited with the system as actor.
+
+## D24. Department and subteam (2026-12-05, PO decision)
+
+- **Decision:** `department` (required at sign-up, both ways) and `subteam` (optional, set only by admins on the Team page, audited as `user.subteam_change`, no reason needed). Both lists live in settings (`TEAM_DEPARTMENTS`, `TEAM_SUBTEAMS`) as (code, English label). The model reads them through a function, so extending a list needs no migration; the database only refuses an empty department. Department codes are the short names (`EEE`); people are credited as "Name · EEE · Subteam label" (`User.credit`).
+- **Rejected:** a fixed list in a database CHECK (each new department would need a migration).
+
+## D25. What the audit trail records for accounts (2026-12-05, Milestone 2)
+
+- **Decision:** sign-up, superuser creation, approval, role change, subteam change, deactivation, reactivation. allauth's own sign-in bookkeeping is not audited: sign-ins, email confirmation, password change and reset, Google connections, `last_login`.
+- **Why:** these are authentication events, not changes to team data; recording them would need signal handlers (SPEC 3 asks for service-layer calls) and would flood the Activity page.
+
+## D26. Activity page (2026-12-05, Milestone 2)
+
+- **Decision:** every approved role can read it (D12); filters by person, action and an Istanbul-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to the Team page and are shown to admins only (others would get 403).

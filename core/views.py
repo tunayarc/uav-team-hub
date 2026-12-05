@@ -44,9 +44,3 @@ glossary = placeholder(
     3,
     "glossary imported from the architecture model.",
 )
-activity = placeholder(
-    "Activity",
-    "Who did what, when and why: the audit trail of every change.",
-    2,
-    "audit events, newest first, filterable by person, action and date.",
-)

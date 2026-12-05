@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="anb">
+  <h2>Team</h2>
+  <p class="lead">Approve new accounts, change roles, deactivate and reactivate. Every change is recorded on the Activity page; role changes, deactivation and reactivation need a reason. Subteams are set here by admins.</p>
+  {% for key, title, members in groups %}
+  <h3 class="grp">{{ title }} <span class="hint">({{ members|length }})</span></h3>
+  {% if members %}
+  <div class="scroll">
+  <table class="team">
+    <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Department</th><th scope="col">Subteam</th><th scope="col">Role</th><th scope="col">{% if key == "pending" %}Signed up{% else %}Approved{% endif %}</th><th scope="col">Actions</th></tr></thead>
+    <tbody>
+    {% for member in members %}
+    <tr id="user-{{ member.pk }}">
+      <td>{{ member.full_name }}{% if member == user %} <span class="hint">(you)</span>{% endif %}{% if member.is_superuser %} <span class="role">superuser</span>{% endif %}</td>
+      <td>{{ member.email }}</td>
+      <td>{{ member.get_department_display }}</td>
+      <td>{{ member.get_subteam_display|default:"–" }}</td>
+      <td>{% if member.is_approved %}{{ member.get_role_display }}{% else %}–{% endif %}</td>
+      <td>{% if key == "pending" %}{{ member.date_joined|date:"Y-m-d H:i" }}{% else %}{{ member.approved_at|date:"Y-m-d H:i" }}{% if member.approved_by %} by {{ member.approved_by.credit }}{% endif %}{% endif %}</td>
+      <td class="acts">
+        {% if key == "pending" %}
+          <form method="post" action="{% url 'team-approve' member.pk %}" class="act">{% csrf_token %}
+            <label>Role <select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <button class="btn sm pri" type="submit">Approve</button>
+          </form>
+        {% endif %}
+        {% if key == "active" and member != user %}
+          <form method="post" action="{% url 'team-role' member.pk %}" class="act">{% csrf_token %}
+            <label>Role <select name="role">{% for value, label in role_form.fields.role.choices %}<option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <label>Reason <input name="reason" required maxlength="500"></label>
+            <button class="btn sm" type="submit">Change role</button>
+          </form>
+        {% endif %}
+        {% if key != "deactivated" %}
+          <form method="post" action="{% url 'team-subteam' member.pk %}" class="act">{% csrf_token %}
+            <label>Subteam <select name="subteam">{% for value, label in subteam_form.fields.subteam.choices %}<option value="{{ value }}"{% if value == member.subteam %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+            <button class="btn sm" type="submit">Set subteam</button>
+          </form>
+        {% endif %}
+        {% if key != "deactivated" and member != user %}
+          <form method="post" action="{% url 'team-deactivate' member.pk %}" class="act">{% csrf_token %}
+            <label>Reason <input name="reason" required maxlength="500"></label>
+            <button class="btn sm" type="submit">Deactivate</button>
+          </form>
+        {% endif %}
+        {% if key == "deactivated" %}
+          <form method="post" action="{% url 'team-reactivate' member.pk %}" class="act">{% csrf_token %}
+            <label>Reason <input name="reason" required maxlength="500"></label>
+            <button class="btn sm" type="submit">Reactivate</button>
+          </form>
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="note">None.</p>
+  {% endif %}
+  {% endfor %}
+</section>
+{% endblock %}
