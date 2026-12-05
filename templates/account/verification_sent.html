@@ -1,0 +1,8 @@
+{% extends "account/base_entrance.html" %}
+{% load allauth %}
+{% block head_title %}Check your email{% endblock head_title %}
+{% block content %}
+{% element h1 %}Check your email{% endelement %}
+<p>We sent you a link to confirm your address. Open it, then sign in. An admin still has to approve a new account before it can be used.</p>
+<p>No email after a few minutes? Check your spam folder, or ask a team admin.</p>
+{% endblock content %}

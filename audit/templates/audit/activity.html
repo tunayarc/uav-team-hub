@@ -3,39 +3,16 @@
 <section class="anb">
   <h2>Activity</h2>
   <p class="lead">Who did what, when and why: every change, newest first. Times are Istanbul time.</p>
-  <form method="get" class="filters" aria-label="Filter activity">
+  <form method="get" class="lfil filt" aria-label="Filter activity">
     <label>Person {{ form.person }}</label>
     <label>Action {{ form.action }}</label>
     <label>From {{ form.date_from }}</label>
     <label>To {{ form.date_to }}</label>
-    <button class="btn sm pri" type="submit">Filter</button>
-    <a class="btn sm" href="{% url 'activity' %}">Clear</a>
+    <button class="btn pri" type="submit">Filter</button>
+    <a class="btn" href="{% url 'activity' %}">Clear</a>
   </form>
   {% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error">{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error">{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
-  {% if rows %}
-  <div class="scroll">
-  <table class="activity">
-    <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
-    <tbody>
-    {% for row in rows %}{% with e=row.event %}
-    <tr>
-      <td><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"Y-m-d H:i" }}</time></td>
-      <td>{% if e.actor %}{{ e.actor.credit }}{% else %}<span class="hint">System</span>{% endif %}</td>
-      <td>{{ e.get_action_display }}</td>
-      <td>{% if row.target.url %}<a href="{{ row.target.url }}">{{ row.target.label }}</a>{% else %}{{ row.target.label }}{% endif %}</td>
-      <td>{% if e.before is None %}<span class="hint">created</span>{% else %}{% for field, old, new in e.changes %}<div><b>{{ field }}</b>: {{ old|default_if_none:"–" }} → {{ new|default_if_none:"–" }}</div>{% endfor %}{% endif %}</td>
-      <td>{{ e.reason }}</td>
-    </tr>
-    {% endwith %}{% endfor %}
-    </tbody>
-  </table>
-  </div>
-  <nav class="pager" aria-label="Pages">
-    {% if page.has_previous %}<a class="btn sm" href="{% querystring page=page.previous_page_number %}">Newer</a>{% endif %}
-    <span class="hint">Page {{ page.number }} of {{ page.paginator.num_pages }} · {{ page.paginator.count }} event{{ page.paginator.count|pluralize }}</span>
-    {% if page.has_next %}<a class="btn sm" href="{% querystring page=page.next_page_number %}">Older</a>{% endif %}
-  </nav>
-  {% else %}
+  {% if rows %}{% include "audit/_events.html" %}{% else %}
   <p class="note">No activity{% if request.GET %} matches these filters{% endif %}.</p>
   {% endif %}
 </section>

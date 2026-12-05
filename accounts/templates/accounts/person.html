@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="anb">
+  <article class="card person">
+    <header>
+      <div><h2>{{ member.full_name }}</h2><p class="hint">{{ member.credit }}</p></div>
+      <div class="badges">{% include "accounts/_badges.html" %}</div>
+    </header>
+    <dl class="facts">
+      <div><dt>Email</dt><dd>{{ member.email }}</dd></div>
+      <div><dt>Department</dt><dd>{{ member.department }} · {{ member.get_department_display }}</dd></div>
+      <div><dt>Subteam</dt><dd>{{ member.get_subteam_display|default:"–" }}</dd></div>
+      <div><dt>Signed up</dt><dd>{{ member.date_joined|date:"Y-m-d H:i" }}</dd></div>
+      <div><dt>Approved</dt><dd>{% if member.approved_at %}{{ member.approved_at|date:"Y-m-d H:i" }}{% if member.approved_by %} by <a href="{% url 'person' member.approved_by_id %}">{{ member.approved_by.credit }}</a>{% endif %}{% else %}Not yet{% endif %}</dd></div>
+    </dl>
+    {% if user.is_app_admin %}<p class="hint" style="margin-top:12px"><a href="{% url 'team' %}#user-{{ member.pk }}">Manage on the Team page</a></p>{% endif %}
+  </article>
+  <h3 class="sect">History</h3>
+  {% if rows %}{% include "audit/_events.html" %}{% else %}<p class="note">No changes by or to this person yet.</p>{% endif %}
+</section>
+{% endblock %}

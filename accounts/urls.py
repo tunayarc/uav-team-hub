@@ -8,6 +8,11 @@ account_urlpatterns = [
     path("email/", views.email_management_disabled),
 ]
 
+# Mounted at people/.
+people_urlpatterns = [
+    path("<int:user_id>/", views.person, name="person"),
+]
+
 # Mounted at team/.
 team_urlpatterns = [
     path("", views.team, name="team"),

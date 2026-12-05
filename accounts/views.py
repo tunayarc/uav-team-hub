@@ -2,9 +2,14 @@ from django.contrib import messages
 from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_not_required
 from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Q
 from django.http import Http404
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
+
+from audit.models import AuditEvent
+from audit.presentation import event_rows
 
 from . import services
 from .forms import ApproveForm, ReasonForm, RoleChangeForm, SubteamForm
@@ -21,6 +26,27 @@ def awaiting_approval(request):
 def email_management_disabled(request):
     """Email changes are off in Milestone 2 (D19); replaces allauth's email page."""
     raise Http404
+
+
+@role_required(Role.VIEWER)
+def person(request, user_id):
+    """One person: credit, role and state, and their history (changes by them and to them)."""
+    User = get_user_model()
+    member = get_object_or_404(User.objects.select_related("approved_by"), pk=user_id)
+    events = AuditEvent.objects.select_related("actor").filter(
+        Q(actor=member) | Q(target_type=User._meta.label_lower, target_id=str(member.pk))
+    )
+    page = Paginator(events, 50).get_page(request.GET.get("page"))
+    return render(
+        request,
+        "accounts/person.html",
+        {
+            "page_title": member.full_name,
+            "member": member,
+            "page": page,
+            "rows": event_rows(page.object_list, request.user),
+        },
+    )
 
 
 @role_required(Role.ADMIN)

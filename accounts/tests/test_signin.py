@@ -253,3 +253,20 @@ def test_google_signup_ignores_a_typed_email():
 
     assert form.is_valid(), form.errors
     assert form.cleaned_data["email"] == "someone@gmail.com"
+
+
+def test_sign_in_page_uses_plain_labels_and_sentence_case(client):
+    html = client.get(LOGIN).content.decode()
+
+    assert "<h2>Sign in</h2>" in html
+    assert "Keep me signed in" in html
+    assert "Email:" not in html
+    assert 'class="lf"' in html
+
+
+def test_signup_errors_appear_under_their_field(client):
+    html = _signup(client, email="someone@gmail.com").content.decode()
+
+    email_input = html.index('name="email"')
+    error = html.index("ending in @metu.edu.tr")
+    assert error > email_input

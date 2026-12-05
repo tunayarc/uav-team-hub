@@ -126,9 +126,20 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 ## D26. Activity page (2026-12-05, Milestone 2)
 
-- **Decision:** every approved role can read it (D12); filters by person, action and an Istanbul-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to the Team page and are shown to admins only (others would get 403).
+- **Decision:** every approved role can read it (D12); filters by person, action and an Istanbul-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to that person's page (superseded by D29; first version linked the admin-only Team page).
 
 ## D27. promote_admin command (2026-12-05, PO request)
 
 - **Decision:** `python manage.py promote_admin <email> [--reason ...] [--actor <superuser email>]` makes an existing, active account a superuser admin: approves it if pending, sets role `admin`, staff and superuser, marks its email verified. It goes through `accounts.services.promote_to_superuser` and writes one audit event (`user.promote_superuser`, reason required; a default reason names the command), with the system as actor unless `--actor` names an active superuser (D7). Only @metu.edu.tr accounts, like `createsuperuser` (D23); the PO may relax this.
 - **Why:** the first admin signed up through the web form; the server will need the same path.
+
+## D28. Visual design follows the prototype (2026-12-05, PO request)
+
+- **Decision:** `static/css/hub.css` is the prototype's stylesheet unchanged (tokens, light/dark, `.top`, `.views`, `.card`, `.sb`, `.chip`, `.lf`, `.stack`); `static/css/site.css` adds only what the app needs beyond it. Inter and Inter Tight are served from `static/fonts/` (Fontsource woff2, OFL licence files beside them), never from a font CDN. allauth pages use our layout through overrides of its element templates (`templates/allauth/elements/`) and a few page templates with sentence-case copy. The Team page is one card per person; event tables (Activity, person page) stack into labelled blocks below 1000 px, so nothing scrolls sideways on a 390 px phone.
+- **Why:** the team already knows the prototype's look; local fonts keep the app working offline and send no visitor data to a third party.
+- **Rejected:** a CSS framework (needs a build or fights the prototype's tokens); restyling allauth with CSS only (its default markup puts errors above fields and uses colon labels).
+
+## D29. Person page and readable changes (2026-12-05, PO request)
+
+- **Decision:** `/people/<id>/` shows one person's credit, role and state, email, department, subteam, approval, and their history (changes by them and to them), to every approved role. IP addresses stay admin-only. Names in the header, Team and Activity link to it. Changes in event tables read in plain English: each app registers, next to its target describer, a change describer in `audit.targets` (field labels, choice labels, names instead of ids, Istanbul times); stored audit data is unchanged.
+- **Why:** "approved_by_id: – → 1" means nothing to a reader of the paper's raw material; the audit rows stay exact, only their display changes.

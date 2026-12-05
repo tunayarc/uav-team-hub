@@ -1,8 +1,10 @@
-"""How the Activity page names and links the target of each event.
+"""How the Activity page names the target of each event and shows its changes.
 
-Each app registers a describer for its own target types in its AppConfig.ready().
-A describer gets the set of target ids on the current page and the viewing
-user, and returns {target_id: Target}; one query per type, not per row.
+Each app registers, in its AppConfig.ready(), for its own target types:
+- a target describer: gets the set of target ids on the current page and the
+  viewing user, returns {target_id: Target}; one query per type, not per row.
+- a change describer: gets the events of that type on the page, returns
+  {event_pk: [(field label, old text, new text), ...]} in plain English.
 """
 
 from collections import defaultdict
@@ -17,12 +19,38 @@ class Target:
 
 
 Describer = Callable[[set[str], object], dict[str, Target]]
+ChangeDescriber = Callable[[list], dict[int, list[tuple[str, str, str]]]]
 
 _describers: dict[str, Describer] = {}
+_change_describers: dict[str, ChangeDescriber] = {}
 
 
 def register(target_type: str, describer: Describer) -> None:
     _describers[target_type] = describer
+
+
+def register_changes(target_type: str, describer: ChangeDescriber) -> None:
+    _change_describers[target_type] = describer
+
+
+def _plain(value) -> str:
+    return "–" if value in (None, "") else str(value)
+
+
+def describe_changes(events: Iterable) -> dict[int, list[tuple[str, str, str]]]:
+    """Map event pk to its changed fields as (label, old, new) text."""
+    by_type: dict[str, list] = defaultdict(list)
+    for event in events:
+        by_type[event.target_type].append(event)
+    result: dict[int, list[tuple[str, str, str]]] = {}
+    for target_type, typed_events in by_type.items():
+        describer = _change_describers.get(target_type)
+        if describer:
+            result.update(describer(typed_events))
+        else:
+            for event in typed_events:
+                result[event.pk] = [(f, _plain(o), _plain(n)) for f, o, n in event.changes()]
+    return result
 
 
 def describe(events: Iterable, viewer) -> dict[tuple[str, str], Target]:

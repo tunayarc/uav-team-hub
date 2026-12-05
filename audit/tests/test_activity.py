@@ -1,6 +1,5 @@
 from datetime import UTC, datetime
 
-import pytest
 from django.db import transaction
 from django.db.models import QuerySet
 from django.urls import reverse
@@ -57,7 +56,7 @@ def test_events_newest_first_with_credit_and_reason(viewer_client, admin_user, m
     assert rows == ["user.role_change", "user.approve"]
     assert f"{admin_user.full_name} · EEE · Software and autonomy" in html
     assert "Leads avionics now" in html
-    assert "member → admin" in html
+    assert "Role:</span> Member → Admin" in html
     assert "12:00" in html  # 09:00 UTC shown as Istanbul time (UTC+3)
 
 
@@ -107,17 +106,36 @@ def test_activity_is_paginated(viewer_client, member):
     assert len(second.context["rows"]) == 1
 
 
-@pytest.mark.parametrize("is_admin", [True, False])
-def test_user_targets_link_to_team_page_for_admins_only(
-    client, admin_user, viewer, member, is_admin
-):
+def test_user_targets_link_to_person_page(viewer_client, admin_user, member):
     _event(admin_user, member)
-    client.force_login(admin_user if is_admin else viewer)
 
-    html = client.get(URL).content.decode()
+    html = viewer_client.get(URL).content.decode()
 
-    assert (f"{reverse('team')}#user-{member.pk}" in html) is is_admin
-    assert member.full_name in html
+    assert f'href="{reverse("person", args=[member.pk])}"' in html
+    assert f'href="{reverse("person", args=[admin_user.pk])}"' in html  # who
+
+
+def test_changes_read_as_plain_english(viewer_client, admin_user, member):
+    _event(
+        admin_user,
+        member,
+        Action.USER_APPROVE,
+        before={"role": "viewer", "approved_at": None, "approved_by_id": None, "is_active": True},
+        after={
+            "role": "member",
+            "approved_at": "2026-12-05T14:33:55Z",
+            "approved_by_id": admin_user.pk,
+            "is_active": False,
+        },
+    )
+
+    html = viewer_client.get(URL).content.decode()
+
+    assert "Role:</span> Viewer → Member" in html
+    assert "Approved:</span> – → 2026-12-05 17:33" in html  # Istanbul time
+    assert f"Approved by:</span> – → {admin_user.credit}" in html
+    assert "Active:</span> Yes → No" in html
+    assert "approved_by_id" not in html
 
 
 def test_ip_is_not_shown_on_activity_page(viewer_client, member, rf):

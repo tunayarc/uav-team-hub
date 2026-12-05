@@ -5,7 +5,7 @@ from django.conf import settings
 from django.contrib import admin
 from django.urls import include, path
 
-from accounts.urls import account_urlpatterns, team_urlpatterns
+from accounts.urls import account_urlpatterns, people_urlpatterns, team_urlpatterns
 
 # Django admin signs in through allauth (same rate limits and approval check),
 # not through its own login form.
@@ -17,6 +17,7 @@ urlpatterns = [
     path("accounts/", include(account_urlpatterns)),
     path("accounts/", include("allauth.urls")),
     path("team/", include(team_urlpatterns)),
+    path("people/", include(people_urlpatterns)),
     path("activity/", include("audit.urls")),
     path("", include("core.urls")),
 ]

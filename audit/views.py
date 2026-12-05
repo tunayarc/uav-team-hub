@@ -9,9 +9,9 @@ from django.utils import timezone
 from accounts.models import Role
 from accounts.permissions import role_required
 
-from . import targets
 from .actions import Action
 from .models import AuditEvent
+from .presentation import event_rows
 
 PAGE_SIZE = 50
 
@@ -63,11 +63,7 @@ def activity(request):
     form = ActivityFilterForm(request.GET or None)
     data = form.cleaned_data if form.is_valid() else {}
     page = Paginator(filter_events(data), PAGE_SIZE).get_page(request.GET.get("page"))
-    described = targets.describe(page.object_list, request.user)
-    rows = [
-        {"event": event, "target": described[(event.target_type, event.target_id)]}
-        for event in page.object_list
-    ]
+    rows = event_rows(page.object_list, request.user)
     return render(
         request,
         "audit/activity.html",

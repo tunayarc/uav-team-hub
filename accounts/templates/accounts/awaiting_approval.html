@@ -1,8 +1,11 @@
 {% extends "base.html" %}
-{% block main_attrs %} class="anb auth"{% endblock %}
+{% block main_attrs %} class="auth"{% endblock %}
 {% block content %}
-<h2>Awaiting approval</h2>
-<p class="lead">Your account exists, but an admin has not approved it yet. Every new account is checked by an admin, who also gives it its role.</p>
-<p>Ask a team admin to approve you, then sign in again.</p>
-<p><a href="{% url 'account_login' %}">Back to sign in</a></p>
+<div class="card authc">
+  <div><span class="sb pending">Pending approval</span></div>
+  <h2>Awaiting approval</h2>
+  <p>Your account exists, but an admin has not approved it yet. The admin also gives it its role.</p>
+  <p>Ask a team admin to approve you, then sign in again.</p>
+  <p><a href="{% url 'account_login' %}">Back to sign in</a></p>
+</div>
 {% endblock %}

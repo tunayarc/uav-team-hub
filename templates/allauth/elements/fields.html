@@ -1,0 +1,15 @@
+{% load allauth %}{% comment %}Form fields in the prototype's .lf style: label above, error and hint below.{% endcomment %}
+{% with form=attrs.form %}
+{% if form.non_field_errors %}<ul class="nfe" role="alert">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+{% for field in form.visible_fields %}
+{% if field.widget_type == "checkbox" %}
+<label class="chk">{{ field }} {% if field.name == "remember" %}Keep me signed in{% else %}{{ field.label }}{% endif %}</label>
+{% else %}
+<label>{{ field.label|lower|capfirst }}{{ field }}</label>
+{% endif %}
+{% for error in field.errors %}<p class="ferr" id="{{ field.auto_id }}_error">{{ error }}</p>{% endfor %}
+{% if field.name == "password1" %}<p class="hint">At least 10 characters. Not a common password, not only digits, not close to your name or email.</p>
+{% elif field.help_text %}<p class="hint">{{ field.help_text }}</p>{% endif %}
+{% endfor %}
+{% endwith %}
