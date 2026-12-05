@@ -1,0 +1,126 @@
+<!DOCTYPE html><html lang="en" class="flight-deck"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Team · flight-deck</title><script>const m=new URLSearchParams(location.search).get('mode');if(m)document.documentElement.dataset.mode=m;</script><style>:root{--bg:light-dark(#e6e9ed,#090b0e);--raised:light-dark(#f7f8fa,#13171c);--ink:light-dark(#101418,#e4ebf2);--muted:light-dark(#4c5560,#8f9cab);--line:light-dark(#c9d0d8,#232a33);--oa:light-dark(#a14d00,#ec781c);--oa-fill:#ff9044;--sa:light-dark(#00751d,#3fad4a);--sa-fill:#61cc69;--la:light-dark(#2763ba,#5b99f4);--la-fill:#68a5ff;--pa:light-dark(#766300,#b29700);--pa-fill:#fbd509;--avionics:light-dark(#044d65,#86c5e1);--avionics-fill:#83c1dd;--software:light-dark(#454175,#b8b7f4);--software-fill:#abaae6;--structures:light-dark(#624013,#ddb689);--structures-fill:#d7af83;--aerodynamics:light-dark(#424b0a,#b6c384);--aerodynamics-fill:#b8c687;--management:light-dark(#643956,#e2aecf);--management-fill:#d9a5c7;--pass:light-dark(#00725b,#00ac8a);--pass-fill:#47d2ae;--partial:light-dark(#7e4eae,#b382e7);--partial-fill:#c190f6;--fail:light-dark(#c1262c,#ff645f);--fail-fill:#f75d59;--todo:light-dark(#4c5560,#8f9cab);--todo-fill:#d1d1d1;--brand:light-dark(#af1487,#fc68cd);--brand-fill:#ff6bcf;--on-fill:#111316;}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light dark}html[data-mode=light]{color-scheme:light}html[data-mode=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.i{width:1em;height:1em;flex:none}
+kbd{font:inherit;font-size:.78em;line-height:1;padding:.2em .45em;border-radius:5px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sub-avionics{--c:var(--avionics);--cf:var(--avionics-fill)}.sub-software{--c:var(--software);--cf:var(--software-fill)}
+.sub-structures{--c:var(--structures);--cf:var(--structures-fill)}.sub-aerodynamics{--c:var(--aerodynamics);--cf:var(--aerodynamics-fill)}
+.sub-management{--c:var(--management);--cf:var(--management-fill)}
+.ly-oa{--cf:var(--oa-fill)}.ly-sa{--cf:var(--sa-fill)}.ly-la{--cf:var(--la-fill)}.ly-pa{--cf:var(--pa-fill)}
+.st-pass{--c:var(--pass);--cf:var(--pass-fill)}.st-partial{--c:var(--partial);--cf:var(--partial-fill)}
+.st-fail{--c:var(--fail);--cf:var(--fail-fill)}.st-todo{--c:var(--todo);--cf:var(--todo-fill)}
+.lit-brand{--cf:var(--brand);--on:var(--bg)}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--cf);box-shadow:inset 0 0 0 1.5px var(--c);flex:none}
+.who{display:inline-flex;align-items:center;gap:.45em;color:var(--ink);font-weight:500}
+.me{display:inline-flex;align-items:center;gap:.5em;font-weight:600;white-space:nowrap}
+.mono{display:grid;place-items:center;border-radius:50%;background:var(--cf);color:var(--on-fill);font-weight:700;flex:none}
+.mono.none{background:var(--raised);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.ly{display:inline-grid;place-items:center;min-width:2.1em;height:1.55em;padding:0 .3em;border-radius:3px;background:var(--cf);color:var(--on-fill);font-size:.76em;font-weight:700;letter-spacing:.03em}
+.el{display:inline-flex;align-items:center;gap:.45em}
+.st{display:inline-flex;align-items:center;gap:.4em;color:var(--c);font-weight:600;white-space:nowrap}
+.st .i{stroke-width:2.2}
+.att{display:inline-flex;align-items:center;gap:.35em}
+.search{display:flex;align-items:center;gap:10px;color:var(--muted);background:var(--raised);min-width:0}
+.search input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink)}
+.search input::placeholder{color:var(--muted)}
+.search:focus-within{box-shadow:0 0 0 2px var(--brand)}
+.btn{display:inline-flex;align-items:center;gap:.5em;border:0;cursor:pointer;background:var(--brand);color:var(--bg);font-weight:600;white-space:nowrap;transition:transform 80ms ease-out,filter 120ms}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px) scale(.99)}
+.btn kbd{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.sel{border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:.55em .7em}
+.chip{display:inline-flex;align-items:center;gap:.45em;border:0;cursor:pointer;border-radius:999px;background:var(--raised);padding:.4em .85em;font-weight:500;transition:background 120ms}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.c{color:var(--muted)}
+.role{color:var(--muted);font-weight:500;font-size:.86em}
+.count{color:var(--muted);font-weight:500;margin-left:.4em}
+h3 a:hover,.n:hover,.who:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.toast{display:flex;width:fit-content;align-items:center;gap:.6em;background:var(--ink);color:var(--bg);font-weight:500;animation:pop 180ms ease-out}
+.toast .i{color:var(--pass-fill)}
+.entry.saved{animation:saved 200ms ease-out}
+@keyframes pop{from{transform:translateY(4px);opacity:0}}
+@keyframes saved{from{background:color-mix(in srgb,var(--brand) 14%,transparent)}}
+.fab{display:none}
+.gone summary{cursor:pointer;color:var(--muted);font-weight:600}
+.gone p{margin-top:8px;color:var(--muted)}.gone a{color:var(--brand);font-weight:600}
+.pal .fam ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px 24px;margin-top:14px}
+.sw{display:grid;gap:6px}.sw-fill{display:grid;place-items:center;height:44px;border-radius:8px;color:#111316;font-weight:700}
+.sw-text{color:var(--c)}.sw-hex{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pal .fam{margin-top:28px}.pal{max-width:1100px}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:14px}.demo .btn{padding:8px 14px;border-radius:8px}
+.lnk{color:var(--brand);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+@media (max-width:860px){.tabs{mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);padding-right:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:700px){.fab{display:block;position:sticky;bottom:14px;margin-top:24px;z-index:2}
+.fab .btn{width:100%;justify-content:center;box-shadow:0 8px 24px -8px rgb(0 0 0/.45)}.head .acts{display:none}}
+@font-face{font-family:"Saira";src:url(../fonts/saira-latin-standard.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Saira";src:url(../fonts/saira-latin-ext-standard.woff2) format("woff2");font-weight:100 900;font-stretch:50% 125%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:"Atkinson Next";src:url(../fonts/atkinson-next-latin-wght.woff2) format("woff2");font-weight:200 800;font-stretch:100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Atkinson Next";src:url(../fonts/atkinson-next-latin-ext-wght.woff2) format("woff2");font-weight:200 800;font-stretch:100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}@font-face{font-family:"Atkinson Mono";src:url(../fonts/atkinson-mono-latin-wght.woff2) format("woff2");font-weight:200 800;font-stretch:100%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Atkinson Mono";src:url(../fonts/atkinson-mono-latin-ext-wght.woff2) format("woff2");font-weight:200 800;font-stretch:100%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+body{font:400 15.5px/1.55 "Atkinson Next",system-ui,sans-serif;display:grid;grid-template-columns:236px minmax(0,1fr);min-height:100vh}
+.rail{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px;padding:22px 14px;background:var(--raised)}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 10px 22px;font:700 19px/1 Saira;font-stretch:115%}
+.mark{width:24px;height:24px}
+.tabs{display:flex;flex-direction:column;gap:2px}
+.tabs a{padding:9px 12px;border-radius:8px;color:var(--muted);font:500 15.5px Saira;font-stretch:108%;transition:background 120ms,color 120ms}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current]{background:var(--bg);color:var(--ink);box-shadow:inset 3px 0 var(--brand)}
+.railfoot{margin-top:auto;padding:0 12px;font-size:13px;color:var(--muted)}
+.bar{display:flex;align-items:center;gap:20px;padding:20px 40px}
+.search{flex:1;max-width:560px;border-radius:10px;padding:10px 14px}
+.me{margin-left:auto}
+main{padding:12px 40px 96px;max-width:1280px}
+.head{display:flex;justify-content:space-between;align-items:end;gap:24px}
+h1{font:650 48px/1 Saira;font-stretch:120%;letter-spacing:-.01em}
+.lead{margin-top:10px;font-size:17px;color:var(--muted);max-width:56ch}
+.acts{margin-top:18px}
+.btn{padding:11px 18px;border-radius:10px}
+.ann{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:28px 0 30px}
+.ann>div{display:flex;flex-direction:column;gap:6px;padding:13px 15px;border-radius:10px;background:var(--raised)}
+.ann b{font:600 30px/1 "Atkinson Mono";font-variant-numeric:tabular-nums}
+.ann span{font:600 12px/1 Saira;font-stretch:112%;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.ann .lit{background:color-mix(in srgb,var(--cf) 13%,var(--raised));box-shadow:inset 0 3px var(--cf)}
+.ann .lit b{color:var(--c)}.ann .lit span{color:var(--ink)}
+.ann .lit span::before{content:"";display:inline-block;width:7px;height:7px;margin:0 8px 1px 0;border-radius:50%;background:var(--cf);box-shadow:0 0 8px var(--cf)}
+.pending{display:grid;grid-template-columns:auto 1fr auto;gap:4px 16px;align-items:center;padding:18px 20px;border-radius:14px;background:var(--raised);box-shadow:inset 4px 0 var(--brand);margin-bottom:36px}
+.pending .mono{width:46px;height:46px;font:700 16px Saira}
+.pending h2{font:600 21px/1.2 Saira;font-stretch:110%}
+.act{display:flex;gap:10px}
+.crew{display:grid;gap:30px}
+.grp h2{display:flex;align-items:center;gap:10px;font:600 18px Saira;font-stretch:110%;margin-bottom:12px}
+.grp h2 .dot{display:none}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px}
+.subtag{grid-column:2;display:inline-flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600;color:var(--ink)}
+.p{position:relative;overflow:hidden;display:grid;grid-template-columns:44px 1fr;gap:0 12px;align-items:center;padding:16px 16px 14px;border-radius:12px;background:var(--raised)}
+.p::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--c)}
+.p .mono{width:44px;height:44px;grid-row:span 4;align-self:start;font:700 15px Saira;font-stretch:110%}
+.p .n{font-weight:600;font-size:16.5px}.p .n small{font-weight:500;color:var(--muted);margin-left:6px}
+.p .c{font-size:13.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gone{margin-top:36px}
+.filters{display:grid;gap:10px;margin:0 0 22px}.filters div{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border-radius:8px}
+.toast{padding:10px 16px;border-radius:10px;margin-bottom:22px}
+.day{background:var(--raised);border-radius:14px;padding:8px 22px 6px;margin-bottom:14px}
+.day h2{font:600 15px Saira;font-stretch:110%;padding:12px 0 6px;color:var(--ink)}.day h2 span{color:var(--muted);font-weight:500;margin-left:6px}
+.entry{display:grid;grid-template-columns:64px 1fr 130px;gap:0 18px;padding:16px 0}
+.entry+.entry{box-shadow:0 -1px var(--line)}
+.entry time{font:500 15px "Atkinson Mono";color:var(--muted);padding-top:22px}
+.kind{font-size:13px;color:var(--muted)}
+.entry h3{font:600 18px/1.3 Saira;font-stretch:106%;margin:1px 0 4px}
+.text{max-width:72ch;margin-bottom:10px;color:var(--ink)}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;font-size:14px;color:var(--muted)}
+.result{padding-top:22px}
+.st{padding:4px 10px 4px 8px;border-radius:999px;background:color-mix(in srgb,var(--c) 14%,transparent)}
+.pal{padding-top:8px}body:has(.pal){display:block}body:has(.pal) .pal{padding:32px 40px}
+@media (max-width:860px){
+body{display:block}.rail{position:static;height:auto;flex-direction:row;align-items:center;gap:0;padding:0;background:none}
+.brand{padding:18px 18px 0}.railfoot{display:none}
+.rail{flex-wrap:wrap}.tabs{order:3;flex-basis:100%;flex-direction:row;overflow-x:auto;padding:10px 18px 0;gap:4px}
+.tabs a{white-space:nowrap}.tabs a[aria-current]{background:var(--raised);box-shadow:inset 0 -3px var(--brand)}
+.bar{padding:14px 18px;gap:12px;flex-wrap:wrap}.search{flex-basis:100%;max-width:none;order:2}.me{order:1;margin-left:0}
+main{padding:8px 18px 80px}h1{font-size:38px}.lead{font-size:16px}
+.ann{grid-template-columns:1fr 1fr}.pending{grid-template-columns:auto 1fr}.act{grid-column:1/-1}.act .btn{flex:1;justify-content:center}
+.day{padding:6px 16px 4px}.entry{grid-template-columns:1fr}.entry time{padding:0;font-size:14px}.result{padding:8px 0 0}}
+</style></head><body><aside class="rail"><a class="brand" href="#"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/><path d="M2.5 13.5h19A10 10 0 0 1 2.5 13.5z" fill="currentColor"/><path d="M8 11h3l1 1.5 1-1.5h3" fill="none" stroke="var(--brand)" stroke-width="2"/></svg>UAV Team Hub</a><nav class="tabs" aria-label="Main"><a href="#">Architecture</a><a href="#">Project log</a><a href="#">Test analysis</a><a href="#">Inventory</a><a href="#">Glossary</a><a href="#">Activity</a><a href="#" aria-current=page>Team</a></nav><p class="railfoot">8 people · 5 subteams</p></aside><div class="col"><header class="bar"><label class="search"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span class="sr">Search</span><input placeholder="Search parts, log, requirements, people"><kbd>/</kbd></label><a class="me sub-avionics" href="#"><i class="dot"></i>Tunay Arıcı<span class="role">Admin</span></a></header><main><section class="head"><div><h1>Team</h1><p class="lead">Eight people in five subteams. Approve newcomers, and keep roles and subteams current.</p></div></section><div class="ann" role="status"><div class="lit lit-brand"><b>1</b><span>Approval pending</span></div><div><b>8</b><span>Active</span></div><div><b>5</b><span>Subteams</span></div><div><b>1</b><span>Deactivated</span></div></div><section class="pending" aria-labelledby="p-h"><span class="mono none">DK</span><div><h2 id="p-h">Deniz Koç wants to join</h2><p class="c">CNG · deniz.koc@metu.edu.tr · signed up 2 hours ago</p></div><form class="act"><label class="sr" for="r">Role</label><select id="r" class="sel"><option>Member</option><option>Viewer</option><option>Admin</option></select><button class="btn" type="button"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Approve</button></form></section><div class="crew"><section class="grp sub-all"><h2><i class="dot"></i>Crew<span class="count">8</span></h2><ul class="people"><li class="p sub-avionics"><span class="mono">TA</span><a class="n" href="#">Tunay Arıcı <small>you</small></a><span class="role">Admin</span><span class="c">EEE · tunay@metu.edu.tr</span><span class="subtag sub-avionics"><i class="dot"></i>Avionics</span></li><li class="p sub-avionics"><span class="mono">MÖ</span><a class="n" href="#">Mert Öztürk</a><span class="role">Member</span><span class="c">EEE · mert@metu.edu.tr</span><span class="subtag sub-avionics"><i class="dot"></i>Avionics</span></li><li class="p sub-software"><span class="mono">ED</span><a class="n" href="#">Elif Demir</a><span class="role">Member</span><span class="c">CNG · elif@metu.edu.tr</span><span class="subtag sub-software"><i class="dot"></i>Software</span></li><li class="p sub-software"><span class="mono">SÇ</span><a class="n" href="#">Selin Çelik</a><span class="role">Member</span><span class="c">SNG · selin@metu.edu.tr</span><span class="subtag sub-software"><i class="dot"></i>Software</span></li><li class="p sub-structures"><span class="mono">KA</span><a class="n" href="#">Kerem Aydın</a><span class="role">Member</span><span class="c">MECH · kerem@metu.edu.tr</span><span class="subtag sub-structures"><i class="dot"></i>Structures</span></li><li class="p sub-structures"><span class="mono">BŞ</span><a class="n" href="#">Burak Şahin</a><span class="role">Viewer</span><span class="c">MECH · burak@metu.edu.tr</span><span class="subtag sub-structures"><i class="dot"></i>Structures</span></li><li class="p sub-aerodynamics"><span class="mono">ZK</span><a class="n" href="#">Zeynep Kaya</a><span class="role">Member</span><span class="c">ASE · zeynep@metu.edu.tr</span><span class="subtag sub-aerodynamics"><i class="dot"></i>Aero</span></li><li class="p sub-management"><span class="mono">AY</span><a class="n" href="#">Ayşe Yılmaz</a><span class="role">Admin</span><span class="c">ASE · ayse@metu.edu.tr</span><span class="subtag sub-management"><i class="dot"></i>Management</span></li></ul></section></div><details class="gone"><summary>Deactivated <span class="count">1</span></summary><p>Can Arslan · MECH · Structures. Deactivated 14 November by Ayşe Yılmaz: “Left the team.” <a href="#">Reactivate</a></p></details></main></div></body></html>

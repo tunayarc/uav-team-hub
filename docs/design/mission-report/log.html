@@ -1,0 +1,120 @@
+<!DOCTYPE html><html lang="en" class="mission-report"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Project log · mission-report</title><script>const m=new URLSearchParams(location.search).get('mode');if(m)document.documentElement.dataset.mode=m;</script><style>:root{--bg:light-dark(#fcfcfd,#101216);--raised:light-dark(#f2f3f5,#181b20);--ink:light-dark(#0e1014,#f0f1f3);--muted:light-dark(#575d68,#9ca2ad);--line:light-dark(#e2e4e8,#272b32);--oa:light-dark(#ab5200,#f07c21);--oa-fill:#ff9044;--sa:light-dark(#007c1f,#43b04d);--sa-fill:#61cc69;--la:light-dark(#2c69c0,#5e9cf8);--la-fill:#68a5ff;--pa:light-dark(#7d6900,#b69a00);--pa-fill:#fbd509;--avionics:light-dark(#0f536c,#8ac9e5);--avionics-fill:#83c1dd;--software:light-dark(#4a477b,#bbbbf7);--software-fill:#abaae6;--structures:light-dark(#68461a,#e1ba8d);--structures-fill:#d7af83;--aerodynamics:light-dark(#475112,#bac788);--aerodynamics-fill:#b8c687;--management:light-dark(#6a3e5c,#e5b1d3);--management-fill:#d9a5c7;--pass:light-dark(#007960,#06b08e);--pass-fill:#47d2ae;--partial:light-dark(#8454b4,#b686ea);--partial-fill:#c190f6;--fail:light-dark(#c92f33,#ff6b65);--fail-fill:#f75d59;--todo:light-dark(#575d68,#9ca2ad);--todo-fill:#d1d1d1;--brand:light-dark(#293855,#c5d9fe);--brand-fill:#b1c5e9;--on-fill:#111316;}
+*,*::before,*::after{box-sizing:border-box}
+html{color-scheme:light dark}html[data-mode=light]{color-scheme:light}html[data-mode=dark]{color-scheme:dark}
+body{margin:0;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--brand);outline-offset:3px;border-radius:4px}
+h1,h2,h3,p,ul,ol,dl,dd{margin:0}ul,ol{padding:0;list-style:none}
+button,input,select{font:inherit;color:inherit}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.i{width:1em;height:1em;flex:none}
+kbd{font:inherit;font-size:.78em;line-height:1;padding:.2em .45em;border-radius:5px;background:color-mix(in srgb,currentColor 12%,transparent)}
+.sub-avionics{--c:var(--avionics);--cf:var(--avionics-fill)}.sub-software{--c:var(--software);--cf:var(--software-fill)}
+.sub-structures{--c:var(--structures);--cf:var(--structures-fill)}.sub-aerodynamics{--c:var(--aerodynamics);--cf:var(--aerodynamics-fill)}
+.sub-management{--c:var(--management);--cf:var(--management-fill)}
+.ly-oa{--cf:var(--oa-fill)}.ly-sa{--cf:var(--sa-fill)}.ly-la{--cf:var(--la-fill)}.ly-pa{--cf:var(--pa-fill)}
+.st-pass{--c:var(--pass);--cf:var(--pass-fill)}.st-partial{--c:var(--partial);--cf:var(--partial-fill)}
+.st-fail{--c:var(--fail);--cf:var(--fail-fill)}.st-todo{--c:var(--todo);--cf:var(--todo-fill)}
+.lit-brand{--cf:var(--brand);--on:var(--bg)}
+.dot{display:inline-block;width:.62em;height:.62em;border-radius:50%;background:var(--cf);box-shadow:inset 0 0 0 1.5px var(--c);flex:none}
+.who{display:inline-flex;align-items:center;gap:.45em;color:var(--ink);font-weight:500}
+.me{display:inline-flex;align-items:center;gap:.5em;font-weight:600;white-space:nowrap}
+.mono{display:grid;place-items:center;border-radius:50%;background:var(--cf);color:var(--on-fill);font-weight:700;flex:none}
+.mono.none{background:var(--raised);color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--line)}
+.ly{display:inline-grid;place-items:center;min-width:2.1em;height:1.55em;padding:0 .3em;border-radius:3px;background:var(--cf);color:var(--on-fill);font-size:.76em;font-weight:700;letter-spacing:.03em}
+.el{display:inline-flex;align-items:center;gap:.45em}
+.st{display:inline-flex;align-items:center;gap:.4em;color:var(--c);font-weight:600;white-space:nowrap}
+.st .i{stroke-width:2.2}
+.att{display:inline-flex;align-items:center;gap:.35em}
+.search{display:flex;align-items:center;gap:10px;color:var(--muted);background:var(--raised);min-width:0}
+.search input{flex:1;min-width:0;border:0;background:none;outline:none;color:var(--ink)}
+.search input::placeholder{color:var(--muted)}
+.search:focus-within{box-shadow:0 0 0 2px var(--brand)}
+.btn{display:inline-flex;align-items:center;gap:.5em;border:0;cursor:pointer;background:var(--brand);color:var(--bg);font-weight:600;white-space:nowrap;transition:transform 80ms ease-out,filter 120ms}
+.btn:hover{filter:brightness(1.08)}.btn:active{transform:translateY(1px) scale(.99)}
+.btn kbd{background:color-mix(in srgb,var(--bg) 22%,transparent)}
+.sel{border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:.55em .7em}
+.chip{display:inline-flex;align-items:center;gap:.45em;border:0;cursor:pointer;border-radius:999px;background:var(--raised);padding:.4em .85em;font-weight:500;transition:background 120ms}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.c{color:var(--muted)}
+.role{color:var(--muted);font-weight:500;font-size:.86em}
+.count{color:var(--muted);font-weight:500;margin-left:.4em}
+h3 a:hover,.n:hover,.who:hover{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.toast{display:flex;width:fit-content;align-items:center;gap:.6em;background:var(--ink);color:var(--bg);font-weight:500;animation:pop 180ms ease-out}
+.toast .i{color:var(--pass-fill)}
+.entry.saved{animation:saved 200ms ease-out}
+@keyframes pop{from{transform:translateY(4px);opacity:0}}
+@keyframes saved{from{background:color-mix(in srgb,var(--brand) 14%,transparent)}}
+.fab{display:none}
+.gone summary{cursor:pointer;color:var(--muted);font-weight:600}
+.gone p{margin-top:8px;color:var(--muted)}.gone a{color:var(--brand);font-weight:600}
+.pal .fam ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:18px 24px;margin-top:14px}
+.sw{display:grid;gap:6px}.sw-fill{display:grid;place-items:center;height:44px;border-radius:8px;color:#111316;font-weight:700}
+.sw-text{color:var(--c)}.sw-hex{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.pal .fam{margin-top:28px}.pal{max-width:1100px}
+.demo{display:flex;flex-wrap:wrap;align-items:center;gap:12px 22px;margin-top:14px}.demo .btn{padding:8px 14px;border-radius:8px}
+.lnk{color:var(--brand);text-decoration:underline;text-underline-offset:3px;font-weight:600}
+@media (max-width:860px){.tabs{mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);padding-right:40px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+@media (max-width:700px){.fab{display:block;position:sticky;bottom:14px;margin-top:24px;z-index:2}
+.fab .btn{width:100%;justify-content:center;box-shadow:0 8px 24px -8px rgb(0 0 0/.45)}.head .acts{display:none}}
+@font-face{font-family:"Archivo";src:url(../fonts/archivo-latin-standard.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}@font-face{font-family:"Archivo";src:url(../fonts/archivo-latin-ext-standard.woff2) format("woff2");font-weight:100 900;font-stretch:62% 125%;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+body{font:400 16.5px/1.6 Archivo,system-ui,sans-serif}
+.bar,.phases,.tabs,main{max-width:1240px;margin-inline:auto;padding-inline:48px}
+.bar{display:flex;align-items:center;gap:28px;padding-block:22px 14px}
+.brand{font:800 19px/1 Archivo;font-stretch:125%;letter-spacing:-.01em}
+.search{flex:1;max-width:460px;border-radius:999px;padding:9px 16px}
+.tminus{margin-left:auto;display:flex;align-items:baseline;gap:8px;white-space:nowrap}
+.tminus b{font:800 24px/1 Archivo;font-stretch:125%;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.tminus span{font-size:13.5px;color:var(--muted)}
+.phases{display:flex;gap:4px;font-size:12.5px;color:var(--muted)}
+.phases li{flex:1;padding-top:9px;border-top:3px solid var(--line);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.phases .done{border-color:var(--ink);color:var(--ink)}.phases .now{border-color:var(--brand);color:var(--brand);font-weight:700}
+.tabs{display:flex;gap:4px;padding-block:22px 0;overflow-x:auto}
+.tabs a{padding:7px 14px;border-radius:999px;color:var(--muted);font-weight:500;white-space:nowrap;transition:background 120ms,color 120ms}
+.tabs a:hover{color:var(--ink);background:var(--raised)}
+.tabs a[aria-current]{background:var(--ink);color:var(--bg)}
+main{padding-block:60px 110px}
+.head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:32px;margin-bottom:48px}
+h1{font:800 92px/.9 Archivo;font-stretch:125%;letter-spacing:-.035em}
+.lead{margin-top:20px;font-size:20px;line-height:1.5;color:var(--muted);max-width:44ch}
+.acts{margin-top:28px}
+.btn{padding:12px 20px;border-radius:999px}
+.pending{display:grid;grid-template-columns:auto 1fr auto;gap:4px 18px;align-items:center;padding:22px 0;margin-bottom:12px;border-block:1px solid var(--line)}
+.pending .mono{width:56px;height:56px;font:700 18px Archivo;font-stretch:115%}
+.pending h2{font:700 24px/1.2 Archivo;font-stretch:112%}
+.act{display:flex;gap:10px}
+.sel{border-radius:999px}
+.grp{display:grid;grid-template-columns:260px 1fr;gap:32px;padding:34px 0;border-bottom:1px solid var(--line)}
+.grp h2{font:700 24px/1.15 Archivo;font-stretch:118%;letter-spacing:-.01em}
+.grp h2 .dot{width:13px;height:13px;margin-right:10px;vertical-align:1px}
+.grp h2 .count{display:block;margin:10px 0 0;font:800 44px/1 Archivo;font-stretch:125%;color:var(--c)}
+.people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:26px 28px;align-items:start}
+.p{display:grid;grid-template-columns:58px 1fr;gap:1px 16px;align-items:center;align-content:center}
+.p .mono{width:58px;height:58px;grid-row:span 3;font:700 19px Archivo;font-stretch:118%}
+.p .n{font:600 19px/1.25 Archivo;font-stretch:108%}.p .n small{font-weight:500;color:var(--muted);font-size:13px;margin-left:6px}
+.p .c{font-size:14px}
+.gone{margin-top:34px}
+.filters{display:grid;gap:10px;margin-bottom:36px}.filters div{display:flex;flex-wrap:wrap;gap:8px}
+.toast{padding:10px 18px;border-radius:999px;margin-bottom:40px}
+.day{display:grid;grid-template-columns:220px 1fr;gap:32px;margin-bottom:28px}
+.day h2{font:800 36px/1 Archivo;font-stretch:125%;letter-spacing:-.02em}.day h2 span{display:block;margin-top:8px;font:500 15px Archivo;color:var(--muted);letter-spacing:0}
+.entries{border-left:2px solid var(--line);padding-left:32px}
+.entry{position:relative;display:grid;grid-template-columns:1fr auto;gap:0 24px;padding:4px 0 30px}
+.entry::before{content:"";position:absolute;left:-40px;top:9px;width:10px;height:10px;border-radius:50%;background:var(--bg);box-shadow:0 0 0 2px var(--ink)}
+.entry time{grid-column:1/-1;font:500 14px Archivo;font-stretch:90%;font-variant-numeric:tabular-nums;color:var(--muted)}
+.kind{display:none}
+.entry time::after{content:attr(data-kind)}
+.entry h3{font:700 23px/1.2 Archivo;font-stretch:110%;letter-spacing:-.005em;margin:2px 0 8px}
+.text{max-width:66ch;margin-bottom:12px}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 20px;font-size:14.5px;color:var(--muted)}
+.result{padding-top:30px}
+.pal{padding-top:0}.pal h1{font-size:64px}
+@media (max-width:760px){
+.bar,.phases,.tabs,main{padding-inline:20px}.bar{flex-wrap:wrap;gap:12px 16px}.search{order:3;flex-basis:100%;max-width:none}
+.tminus{margin-left:auto}.me{display:none}.phases li{font-size:0;padding-top:0}.phases li.now{font-size:12px;flex:2.5;padding-top:7px}
+main{padding-block:36px 80px}.head{grid-template-columns:1fr}h1{font-size:54px}.lead{font-size:17px}
+.grp,.day{grid-template-columns:1fr;gap:16px}.grp h2 .count{font-size:32px}
+.pending{grid-template-columns:auto 1fr}.act{grid-column:1/-1}.act .btn{flex:1;justify-content:center}
+.entries{padding-left:22px}.entry::before{left:-29px}.entry{grid-template-columns:1fr;padding-bottom:24px}.result{padding:8px 0 0}}
+</style></head><body><header class="bar"><a class="brand" href="#">UAV Team Hub</a><label class="search"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="m10.5 10.5 3.5 3.5"/></svg><span class="sr">Search</span><input placeholder="Search parts, log, requirements, people"><kbd>/</kbd></label><div class="tminus" title="Sample date"><b>T−212</b><span>days to the competition</span></div><a class="me sub-avionics" href="#"><i class="dot"></i>Tunay Arıcı<span class="role">Admin</span></a></header><ol class="phases" aria-label="Project phases"><li class="done">Concept</li><li class="done">Preliminary design</li><li class="now">Critical design</li><li class="">Build</li><li class="">Flight tests</li><li class="">Competition</li></ol><nav class="tabs" aria-label="Main"><a href="#">Architecture</a><a href="#" aria-current=page>Project log</a><a href="#">Test analysis</a><a href="#">Inventory</a><a href="#">Glossary</a><a href="#">Activity</a><a href="#">Team</a></nav><main><section class="head"><div><h1>Project log</h1><p class="lead">What we did, why, and what happened: the raw material of the paper.</p><p class="acts"><a class="btn" href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>New entry <kbd>N</kbd></a></p></div></section><div class="filters" role="group" aria-label="Filter"><div><button class="chip" type="button" aria-pressed="true">All</button><button class="chip" type="button" aria-pressed="false">Tests</button><button class="chip" type="button" aria-pressed="false">Decisions</button><button class="chip" type="button" aria-pressed="false">Builds</button><button class="chip" type="button" aria-pressed="false">Plans</button><button class="chip" type="button" aria-pressed="false">Notes</button></div><div><button class="chip sub-avionics" type="button" aria-pressed="false"><i class="dot"></i>Avionics</button><button class="chip sub-software" type="button" aria-pressed="false"><i class="dot"></i>Software</button><button class="chip sub-structures" type="button" aria-pressed="false"><i class="dot"></i>Structures</button><button class="chip sub-aerodynamics" type="button" aria-pressed="false"><i class="dot"></i>Aero</button><button class="chip sub-management" type="button" aria-pressed="false"><i class="dot"></i>Management</button></div></div><p class="toast" role="status"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Saved. Press <kbd>N</kbd> for another entry.</p><section class="day"><h2>Today <span>Saturday 5 December</span></h2><div class="entries"><article class="entry saved"><time data-kind=" · Test">14:20</time><div class="body"><p class="kind">Test</p><h3><a href="#">Wind tunnel run 3: stall at 14° angle of attack</a></h3><p class="text">Stall began 2° earlier than XFLR5 predicted. Tuft photos attached; next run with vortex generators on the outer panels.</p><p class="meta"><a class="who sub-aerodynamics" href="#"><i class="dot"></i>Zeynep Kaya</a><span class="el"><b class="ly ly-pa" title="PA layer">PA</b>Main wing</span><span class="el"><b class="ly ly-sa" title="SA layer">SA</b>Fly the mission envelope</span><span class="att"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5.5 6 10a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L4 8a4.2 4.2 0 0 0 6 6l3.5-3.5"/></svg>4 photos</span></p></div><div class="result"><span class="st st-partial"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/><path d="M8 2.5a5.5 5.5 0 0 1 0 11z" fill="currentColor"/></svg>Partial</span></div></article><article class="entry"><time data-kind=" · Test">11:05</time><div class="body"><p class="kind">Test</p><h3><a href="#">Telemetry range check at 1.2 km</a></h3><p class="text">RSSI −92 dBm at 1.2 km, no lost packets in 10 minutes. Antenna mast at 2 m.</p><p class="meta"><a class="who sub-avionics" href="#"><i class="dot"></i>Mert Öztürk</a><span class="el"><b class="ly ly-pa" title="PA layer">PA</b>RFD900x telemetry</span><span class="el"><b class="ly ly-la" title="LA layer">LA</b>Ground link</span><span class="att"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5.5 6 10a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L4 8a4.2 4.2 0 0 0 6 6l3.5-3.5"/></svg>1 log file</span></p></div><div class="result"><span class="st st-pass"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3.5 8.5 3 3 6-7"/></svg>Passed</span></div></article></div></section><section class="day"><h2>Yesterday <span>Friday 4 December</span></h2><div class="entries"><article class="entry"><time data-kind=" · Decision">21:40</time><div class="body"><p class="kind">Decision</p><h3><a href="#">ArduPlane 4.5 instead of PX4</a></h3><p class="text">Vote 6–2. Better documented fixed-wing auto-landing, and four of us have flown it before.</p><p class="meta"><a class="who sub-software" href="#"><i class="dot"></i>Selin Çelik</a><span class="el"><b class="ly ly-la" title="LA layer">LA</b>Flight control</span><span class="el"><b class="ly ly-sa" title="SA layer">SA</b>Land autonomously</span></p></div><div class="result"></div></article><article class="entry"><time data-kind=" · Build">16:30</time><div class="body"><p class="kind">Build</p><h3><a href="#">Fuselage mould laid up, two carbon layers</a></h3><p class="text">Cure overnight at room temperature; demould Monday.</p><p class="meta"><a class="who sub-structures" href="#"><i class="dot"></i>Kerem Aydın</a><span class="el"><b class="ly ly-pa" title="PA layer">PA</b>Fuselage</span><span class="att"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5.5 6 10a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L4 8a4.2 4.2 0 0 0 6 6l3.5-3.5"/></svg>6 photos</span></p></div><div class="result"></div></article></div></section><section class="day"><h2>Thursday <span>3 December</span></h2><div class="entries"><article class="entry"><time data-kind=" · Test">18:10</time><div class="body"><p class="kind">Test</p><h3><a href="#">ESC thermal test at 40 A</a></h3><p class="text">ESC reached 98 °C after 90 s and cut throttle. Ordering a 60 A ESC; retest with the new duct.</p><p class="meta"><a class="who sub-avionics" href="#"><i class="dot"></i>Mert Öztürk</a><span class="el"><b class="ly ly-pa" title="PA layer">PA</b>Propulsion ESC</span><span class="att"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 5.5 6 10a1.4 1.4 0 0 0 2 2l5-5a2.8 2.8 0 0 0-4-4L4 8a4.2 4.2 0 0 0 6 6l3.5-3.5"/></svg>2 photos</span></p></div><div class="result"><span class="st st-fail"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8"/></svg>Failed</span></div></article><article class="entry"><time data-kind=" · Plan">10:00</time><div class="body"><p class="kind">Plan</p><h3><a href="#">Autonomous landing in SITL</a></h3><p class="text">Waiting for the final airframe mass to tune TECS.</p><p class="meta"><a class="who sub-software" href="#"><i class="dot"></i>Elif Demir</a><span class="el"><b class="ly ly-oa" title="OA layer">OA</b>Land in the competition area</span></p></div><div class="result"><span class="st st-todo"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"/></svg>Not started</span></div></article></div></section><p class="fab"><a class="btn" href="#"><svg class="i" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v10M3 8h10"/></svg>New entry</a></p></main></body></html>
