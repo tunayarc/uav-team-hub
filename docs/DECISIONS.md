@@ -116,7 +116,7 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 ## D24. Department and subteam (2026-12-05, PO decision)
 
-- **Decision:** `department` (required at sign-up, both ways) and `subteam` (optional, set only by admins on the Team page, audited as `user.subteam_change`, no reason needed). Both lists live in settings (`TEAM_DEPARTMENTS`, `TEAM_SUBTEAMS`) as (code, English label). The model reads them through a function, so extending a list needs no migration; the database only refuses an empty department. Department codes are the short names (`EEE`); people are credited as "Name · EEE · Subteam label" (`User.credit`).
+- **Decision:** `department` (required at sign-up, both ways) and `subteam` (optional, set only by admins on the Team page, audited as `user.subteam_change`, no reason needed). Both lists live in settings (`TEAM_DEPARTMENTS`, `TEAM_SUBTEAMS`) as (code, English label). The model reads them through a function, so extending a list needs no migration; the database only refuses an empty department. Department codes are the short names (`EEE`); people are credited as "Name · EEE · Avionics" (`User.credit`): department code and short subteam name from `TEAM_SUBTEAM_SHORT_NAMES` (PO decision, 2026-12-05), falling back to the label; the full subteam label appears on the person page and Team cards. `promote_admin` stays @metu.edu.tr only (PO confirmed).
 - **Rejected:** a fixed list in a database CHECK (each new department would need a migration).
 
 ## D25. What the audit trail records for accounts (2026-12-05, Milestone 2)

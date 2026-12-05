@@ -128,12 +128,20 @@ class User(AbstractBaseUser, PermissionsMixin):
         return f"{self.first_name} {self.last_name}".strip()
 
     @property
+    def subteam_short_name(self) -> str:
+        if not self.subteam:
+            return ""
+        short_names = getattr(settings, "TEAM_SUBTEAM_SHORT_NAMES", {})
+        return short_names.get(self.subteam) or self.get_subteam_display()
+
+    @property
     def credit(self) -> str:
         """How a person is credited everywhere: "Name · Department · Subteam".
 
-        The department appears as its short code (EEE), the subteam by its label.
+        The department appears as its short code (EEE), the subteam by its short
+        name (settings.TEAM_SUBTEAM_SHORT_NAMES, falling back to its label).
         """
-        parts = [self.full_name, self.department, self.get_subteam_display()]
+        parts = [self.full_name, self.department, self.subteam_short_name]
         return " · ".join(p for p in parts if p)
 
     def get_full_name(self) -> str:

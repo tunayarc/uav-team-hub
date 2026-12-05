@@ -270,3 +270,11 @@ def test_signup_errors_appear_under_their_field(client):
     email_input = html.index('name="email"')
     error = html.index("ending in @metu.edu.tr")
     assert error > email_input
+
+
+def test_password_placeholders_are_sentence_case(member_client):
+    html = member_client.get(reverse("account_change_password")).content.decode()
+
+    assert 'placeholder="Current password"' in html
+    assert 'placeholder="New password (again)"' in html
+    assert "Current Password" not in html

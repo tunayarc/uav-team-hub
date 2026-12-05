@@ -142,6 +142,15 @@ TEAM_SUBTEAMS = [
     ("aerodynamics", "Aerodynamics"),
     ("management", "Management"),
 ]
+# Short subteam names for credits ("Tunay Arıcı · EEE · Avionics"); the full label
+# is shown on the person page and Team cards. A code missing here uses its label.
+TEAM_SUBTEAM_SHORT_NAMES = {
+    "avionics": "Avionics",
+    "software": "Software",
+    "structures": "Structures",
+    "aerodynamics": "Aero",
+    "management": "Management",
+}
 
 # One backend: allauth's email login plus the approval check. Django re-checks
 # it on every request, so a deactivated user's open sessions stop working.

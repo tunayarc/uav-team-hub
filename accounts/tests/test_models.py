@@ -82,13 +82,23 @@ def test_has_role_follows_rank_and_state(make_user):
     assert not member.has_role(Role.VIEWER)
 
 
-def test_credit_uses_department_code_and_subteam_label():
+def test_credit_uses_department_code_and_short_subteam_name():
     user = _create(first_name="Tunay", last_name="Arıcı", department="EEE")
 
     assert user.credit == "Tunay Arıcı · EEE"
     user.subteam = "avionics"
-    assert user.credit == "Tunay Arıcı · EEE · Avionics and electrical"
+    assert user.credit == "Tunay Arıcı · EEE · Avionics"
+    user.subteam = "aerodynamics"
+    assert user.credit == "Tunay Arıcı · EEE · Aero"
+    assert user.get_subteam_display() == "Aerodynamics"  # full name elsewhere
     assert str(user) == user.credit
+
+
+@override_settings(TEAM_SUBTEAMS=[("payload", "Payload and camera")], TEAM_SUBTEAM_SHORT_NAMES={})
+def test_credit_falls_back_to_subteam_label_without_short_name():
+    user = _create(first_name="Tunay", last_name="Arıcı", department="EEE", subteam="payload")
+
+    assert user.credit == "Tunay Arıcı · EEE · Payload and camera"
 
 
 @override_settings(TEAM_DEPARTMENTS=[("EEE", "Electrical"), ("PHYS", "Physics")])

@@ -54,7 +54,7 @@ def test_events_newest_first_with_credit_and_reason(viewer_client, admin_user, m
     html = response.content.decode()
     rows = [row["event"].action for row in response.context["rows"]]
     assert rows == ["user.role_change", "user.approve"]
-    assert f"{admin_user.full_name} · EEE · Software and autonomy" in html
+    assert f"{admin_user.full_name} · EEE · Software" in html
     assert "Leads avionics now" in html
     assert "Role:</span> Member → Admin" in html
     assert "12:00" in html  # 09:00 UTC shown as Istanbul time (UTC+3)
