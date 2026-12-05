@@ -3,7 +3,7 @@ the per-event address. Tests never assume an empty audit trail: the calendar see
 writes events, and the trail is append-only in tests too (D36)."""
 
 import re
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 
 from django.db import transaction
 from django.db.models import QuerySet
@@ -13,6 +13,7 @@ from audit.actions import Action
 from audit.models import AuditEvent
 from audit.services import record
 from audit.views import PAGE_SIZE
+from core.dates import day_label
 
 URL = reverse("activity")
 
@@ -287,3 +288,20 @@ def test_a_change_to_yourself_reads_without_repeating_the_name(viewer_client, ad
     html = viewer_client.get(reverse("activity-event", args=[event.pk])).content.decode()
 
     assert f"{admin_user.full_name}</span> moved to Avionics</span>" in html
+
+
+def test_day_header_has_full_date_and_dimension_line_with_count(viewer_client, admin_user, member):
+    at = datetime(2026, 11, 26, 9, 0, tzinfo=UTC)  # a day no other test event falls on
+    _event(admin_user, member, Action.USER_APPROVE, at=at)
+    _event(admin_user, member, Action.USER_SUBTEAM_CHANGE, at=at + timedelta(seconds=30))
+    _event(member, member, Action.USER_SIGNUP, at=at - timedelta(hours=1))
+
+    response = viewer_client.get(URL, {"date_from": "2026-11-26", "date_to": "2026-11-26"})
+
+    [day] = response.context["days"]
+    assert len(day.items) == 2 and day.count_text == "3 events"  # merged records still count
+    html = response.content.decode()
+    assert '<p class="dim"><span>3 events</span></p>' in html
+    label, sub = day_label(date(2026, 11, 26))  # depends on today's date
+    assert f">{label} <small>{sub}</small></h2>" in html
+    assert sub.startswith("Thursday 26 November")

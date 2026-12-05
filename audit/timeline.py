@@ -121,6 +121,17 @@ class Day:
     label: str
     sub: str
     items: list[Item] = field(default_factory=list)
+    noun: tuple[str, str] = ("event", "events")  # the Project log will say "entry", "entries"
+
+    @property
+    def count(self) -> int:
+        """Records on this day: a merged item counts each of its events."""
+        return sum(len(item.records) for item in self.items)
+
+    @property
+    def count_text(self) -> str:
+        """'1 event', '13 events': the label on the day's dimension line."""
+        return f"{self.count} {self.noun[0] if self.count == 1 else self.noun[1]}"
 
 
 def _related(item: Item, event) -> bool:

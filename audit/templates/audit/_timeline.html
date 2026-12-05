@@ -8,6 +8,7 @@ Expects `days`, `page`, `can_see_ip` and `pager_base`.
 {% for day in days %}
 <section class="tl-day" aria-labelledby="day-{{ day.date|date:'Ymd' }}">
   <h2 class="tl-h" id="day-{{ day.date|date:'Ymd' }}">{{ day.label }} <small>{{ day.sub }}</small></h2>
+  <p class="dim"><span>{{ day.count_text }}</span></p>
   <ol class="tl-list">
   {% for item in day.items %}
     <li class="tl-i" id="event-{{ item.pk }}">

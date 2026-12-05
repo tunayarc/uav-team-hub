@@ -173,6 +173,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Empty state | `.empty` | A raised card; says what is missing and what to do next. |
 | Menu / sheet | `[popover].menu`, `.sheet` | Native popover: Escape and outside click close it. |
 | Timeline | `audit/_timeline.html` (`.tl`), built by `audit/timeline.py` | See below. Used by Activity and person pages; the Project log will use it. |
+| Dimension line | `p.dim` | A hairline with end ticks and a muted label in the middle, like a dimension on a drawing. Under each timeline day header, for its count. |
 | Changes | `audit/_changes.html` (`dl.chg`) | Field label, then before (muted) → after, human values. A created record shows only the values. |
 | Filters | `form.filters[data-auto]` | One compact row of round controls that applies itself on change (`site.js` swaps the parts named in `data-swap`). Without script an Apply button shows. On a phone: a "Filters" button with the count of active filters. |
 | Tooltip | `.tip` inside a phase dot | Inverted (ink background), `--radius`, opens on hover, focus or tap, and towards the page when the dot is near an edge (`data-edge`). |
@@ -187,15 +188,20 @@ The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#dat
 The way the hub shows history (D37): Activity, the person page, and later the Project log.
 
 ```
-Today                ○  • Tunay Arıcı approved Can Yıldız as Member · Software   (Approval)  20:33  ⌄
-Saturday 5 December  │
-                     ○  • Tunay Arıcı made Emre Aydın Admin                      (Role)      20:31  ⌄
-                     │    Leads avionics from January                              ← reason, muted italic
-Yesterday            ○  System added Competition week on 8–13 Sep 2027          (Calendar)  09:00  ⌄
-Friday 4 December    │
+Today  Saturday 5 December
+|─────────────────────────────── 4 events ───────────────────────────────|
+○  • Tunay Arıcı approved Can Yıldız as Member · Software          (Approval)  20:33  ⌄
+│
+○  • Tunay Arıcı made Emre Aydın Admin                             (Role)      20:31  ⌄
+│    Leads avionics from January                                     ← reason, muted italic
+
+Yesterday  Friday 4 December
+|─────────────────────────────── 9 events ───────────────────────────────|
+○  System added Competition week on 8–13 Sep 2027                  (Calendar)  09:00  ⌄
 ```
 
-- **Days:** large heading in Archivo ("Today", "Yesterday", the weekday within a week, then the date), the full date under it, local time (Cyprus). On a phone the heading sits above its events.
+- **Day header:** a full-width row above that day's events, on desktop and phone (from the Drawing set). The heading is large, in Archivo ("Today", "Yesterday", the weekday within a week, then "26 Nov"), with the full date muted on the same line ("Saturday 5 December"; the year only when it is not this year). Under it a **dimension line** (`p.dim`): a hairline with end ticks and the day's count in the middle ("4 events"; the Project log will say "entries"). The count is of records, so a merged item counts each of its events. Days are local days (Cyprus).
+- **Events** use the full width under the header: the vertical line with a ring per item, the summary, the tag and the time column.
 - **Summary, one line:** the actor once, as a subteam dot and name; the verb, the target in semibold and the rest of the sentence; a neutral tag; the time ("20:33"); the reason as one muted italic line. Human values only: "5 Dec, 20:33", labels instead of codes, no ISO strings, no monospace, no empty columns.
 - **Merged events:** the same person on the same target within 2 minutes read as one sentence ("approved … as Member · Software"). "Approved by" is left out when it is the actor.
 - **Open in place:** click, tap, Enter or Space opens the item (native `<details>`); again closes it. Open shows every field change (before → after), the reason, actor and target linked, the full date and time with its UTC offset, the IP for admins, a link to the event, and for merged items each record with its own time and changes.

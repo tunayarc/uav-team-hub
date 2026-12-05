@@ -57,7 +57,8 @@ def day_label(day: date, today: date | None = None) -> tuple[str, str]:
     """A heading for a day of events, and a smaller line under it.
 
     ('Today', 'Saturday 5 December'), ('Yesterday', 'Friday 4 December'),
-    ('Tuesday', '1 December') within the last week, else ('26 Nov', 'Thursday 2026').
+    ('Tuesday', '1 December') within the last week, else ('26 Nov', 'Thursday 26 November'),
+    with the year on both when it is not this year.
     """
     today = today or timezone.localdate()
     weekday = WEEKDAYS[day.weekday()]
@@ -69,4 +70,5 @@ def day_label(day: date, today: date | None = None) -> tuple[str, str]:
         return "Yesterday", f"{weekday} {long}"
     if 1 < age < 7:
         return weekday, long
-    return short_date(day, today), f"{weekday} {day.year}"
+    year = "" if day.year == today.year else f" {day.year}"
+    return short_date(day, today), f"{weekday} {long}{year}"

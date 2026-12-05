@@ -215,7 +215,7 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 ## D37. Activity as a day-grouped timeline (2026-12-05, PO decision)
 
 - **Decision:**
-  - The timeline component (`audit/timeline.py`, `audit/_timeline.html`) groups events by local day ("Today", "Yesterday", weekday, then date). Each item is one sentence: the actor's subteam dot and name, what they did and to whom ("Tunay Arıcı approved Can Yıldız as Member · Software"), a neutral tag, the time, and the reason as a muted line.
+  - The timeline component (`audit/timeline.py`, `audit/_timeline.html`) groups events by local day ("Today", "Yesterday", weekday, then date). Each day has a full-width header (heading, full date muted on the same line, and a dimension line with the day's count, as in the Drawing set), and the events use the full width under it. Each item is one sentence: the actor's subteam dot and name, what they did and to whom ("Tunay Arıcı approved Can Yıldız as Member · Software"), a neutral tag, the time, and the reason as a muted line.
   - Consecutive events by the same person on the same target within 2 minutes are merged into one item. The item keeps every record, and the open view lists them one by one, so nothing in the trail is hidden.
   - Each app registers a phrase describer next to its target and change describers (`audit.targets.register_phrases`).
   - Items open in place with native `<details>` (mouse, Enter or Space; no script). `/activity/<id>/` renders the page that holds the event with it open and focused.

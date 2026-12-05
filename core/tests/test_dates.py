@@ -26,5 +26,5 @@ def test_day_labels():
     assert day_label(TODAY, TODAY) == ("Today", "Saturday 5 December")
     assert day_label(date(2026, 12, 4), TODAY) == ("Yesterday", "Friday 4 December")
     assert day_label(date(2026, 12, 1), TODAY) == ("Tuesday", "1 December")
-    assert day_label(date(2026, 11, 26), TODAY) == ("26 Nov", "Thursday 2026")
-    assert day_label(date(2025, 11, 26), TODAY) == ("26 Nov 2025", "Wednesday 2025")
+    assert day_label(date(2026, 11, 26), TODAY) == ("26 Nov", "Thursday 26 November")
+    assert day_label(date(2025, 11, 26), TODAY) == ("26 Nov 2025", "Wednesday 26 November 2025")
