@@ -1,0 +1,18 @@
+{% comment %}Add or edit one calendar date. Expects `form` and `action`.{% endcomment %}
+<form method="post" action="{{ action }}" class="lf" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  <label>Name{{ form.name }}</label>{% for e in form.name.errors %}<p class="ferr">{{ e }}</p>{% endfor %}
+  <div class="row">
+    <label>{{ form.start_date.label }}{{ form.start_date }}</label>
+    <label>{{ form.end_date.label }}{{ form.end_date }}</label>
+  </div>
+  {% for e in form.start_date.errors %}<p class="ferr">{{ e }}</p>{% endfor %}{% for e in form.end_date.errors %}<p class="ferr">{{ e }}</p>{% endfor %}
+  <p class="hint">{{ form.end_date.help_text }}</p>
+  <div class="row">
+    <label>Kind{{ form.kind }}</label>
+    <label>{{ form.status.label }}{{ form.status }}</label>
+    <label>{{ form.order.label }}{{ form.order }}</label>
+  </div>
+  <label>Note{{ form.note }}</label>
+  <div class="acts"><button class="btn pri" type="submit">{{ submit }}</button></div>
+</form>

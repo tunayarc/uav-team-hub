@@ -67,5 +67,11 @@ def activity(request):
     return render(
         request,
         "audit/activity.html",
-        {"page_title": "Activity", "form": form, "page": page, "rows": rows},
+        {
+            "page_title": "Activity",
+            "form": form,
+            "page": page,
+            "rows": rows,
+            "sheet_counts": [("Events", page.paginator.count)],
+        },
     )

@@ -1,19 +1,18 @@
 {% extends "base.html" %}
+{% block lead %}<p class="lead">Who did what, when and why. Every change, newest first, in Istanbul time.</p>{% endblock %}
 {% block content %}
-<section class="anb">
-  <h2>Activity</h2>
-  <p class="lead">Who did what, when and why: every change, newest first. Times are Istanbul time.</p>
-  <form method="get" class="lfil filt" aria-label="Filter activity">
-    <label>Person {{ form.person }}</label>
-    <label>Action {{ form.action }}</label>
-    <label>From {{ form.date_from }}</label>
-    <label>To {{ form.date_to }}</label>
-    <button class="btn pri" type="submit">Filter</button>
-    <a class="btn" href="{% url 'activity' %}">Clear</a>
-  </form>
-  {% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error">{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error">{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
-  {% if rows %}{% include "audit/_events.html" %}{% else %}
-  <p class="note">No activity{% if request.GET %} matches these filters{% endif %}.</p>
-  {% endif %}
-</section>
+<form method="get" class="filters" aria-label="Filter activity">
+  <label>Person {{ form.person }}</label>
+  <label>Action {{ form.action }}</label>
+  <label>From {{ form.date_from }}</label>
+  <label>To {{ form.date_to }}</label>
+  <button class="btn pri" type="submit">Filter</button>
+  {% if request.GET %}<a class="btn" href="{% url 'activity' %}">Clear filters</a>{% endif %}
+</form>
+{% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+{% if rows %}{% include "audit/_events.html" %}{% elif request.GET %}
+<div class="empty"><h2>No changes match these filters</h2><p>Widen the dates or pick another person or action.</p><a class="btn sm" href="{% url 'activity' %}">Clear filters</a></div>
+{% else %}
+<div class="empty"><h2>Nothing has happened yet</h2><p>Changes show up here as soon as someone approves an account, edits the calendar or ticks an item.</p></div>
+{% endif %}
 {% endblock %}

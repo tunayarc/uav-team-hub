@@ -1,23 +1,19 @@
 {% extends "base.html" %}
+{% block lead %}<p class="lead">{% if can_manage %}Approve new accounts, set subteams, change roles. Role changes and deactivation need a reason, and every change shows on Activity.{% else %}Who is on the team, and which subteam they work in. Open a name for their history.{% endif %}</p>{% endblock %}
 {% block content %}
-<section class="anb">
-  <h2>Team</h2>
-  <p class="lead">Approve new accounts, set subteams, change roles, deactivate and reactivate. Every change appears on the Activity page; role changes, deactivation and reactivation need a reason.</p>
-  {% for key, title, members in groups %}
-  <h3 class="grp">{{ title }} <span class="hint">{{ members|length }}</span></h3>
-  {% if members %}
-  <div class="pcards">
+{% for key, title, members in groups %}
+{% if members or key == "active" %}
+<h2 class="sect">{{ title }} <span class="n">{{ members|length }}</span></h2>
+{% if members %}
+<div class="people">
   {% for member in members %}
-  <article class="ic pcard" id="user-{{ member.pk }}">
-    <header>
-      <h3><a href="{% url 'person' member.pk %}">{{ member.full_name }}</a>{% if member == user %} <span class="hint">(you)</span>{% endif %}</h3>
-      <div class="badges">{% include "accounts/_badges.html" %}</div>
-    </header>
-    <p class="k">{{ member.email }}</p>
-    <p class="k">{{ member.department }} · {{ member.get_subteam_display|default:"No subteam" }}</p>
-    <p class="k">{% if key == "pending" %}Signed up {{ member.date_joined|date:"Y-m-d H:i" }}{% elif member.approved_at %}Approved {{ member.approved_at|date:"Y-m-d H:i" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
+  <article class="person-row{% if key == 'pending' %} pending-row{% endif %}" id="user-{{ member.pk }}">
+    {% include "accounts/_person_row.html" %}
+    {% if can_manage %}
     <details class="manage"{% if key == "pending" %} open{% endif %}>
-      <summary>{% if key == "pending" %}Approve or decline{% else %}Manage{% endif %}</summary>
+      <summary>{% if key == "pending" %}Approve{% else %}Manage{% endif %}</summary>
+      <div class="forms">
+      <p class="hint">{{ member.email }} · {% if key == "pending" %}signed up {{ member.date_joined|date:"j M Y, H:i" }}{% elif member.approved_at %}approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
       {% if key == "pending" %}
       <form method="post" action="{% url 'team-approve' member.pk %}" class="lf">{% csrf_token %}
         <label>Role<select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
@@ -51,14 +47,16 @@
         <div class="acts"><button class="btn sm" type="submit">Reactivate</button></div>
       </form>
       {% endif %}
-      {% if member == user %}<p class="hint">You cannot change your own role or deactivate yourself.</p>{% endif %}
+      {% if member == user %}<p class="hint">You cannot change your own role or deactivate yourself. Ask another admin.</p>{% endif %}
+      </div>
     </details>
+    {% endif %}
   </article>
   {% endfor %}
-  </div>
-  {% else %}
-  <p class="note">Nobody here.</p>
-  {% endif %}
-  {% endfor %}
-</section>
+</div>
+{% else %}
+<div class="empty"><h2>Nobody here yet</h2><p>People appear here once an admin approves their account.</p></div>
+{% endif %}
+{% endif %}
+{% endfor %}
 {% endblock %}

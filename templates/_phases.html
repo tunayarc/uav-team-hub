@@ -1,0 +1,20 @@
+{% comment %}The phase bar (DESIGN.md): competition stages and team milestones from the
+Calendar, done / current / upcoming by today's date. Hover, focus or tap a stage to
+read its dates in the readout line.{% endcomment %}
+{% if timeline.stages %}
+<nav class="phases" aria-label="Competition calendar">
+  <ol>
+    {% for s in timeline.stages %}
+    <li class="ph {{ s.state }}{% if s.is_team %} team{% endif %}{% if s.is_estimated %} estimated{% endif %}">
+      <button type="button" data-readout="{{ s.readout }}"{% if s.state == "current" %} aria-current="step"{% endif %}>
+        <i class="mk" aria-hidden="true"></i>
+        <span class="ph-d">{{ s.short_dates }}{% if s.is_estimated %} <abbr title="Estimated">est.</abbr>{% endif %}</span>
+        <span class="ph-n">{{ s.name }}</span>
+        <span class="sr">, {{ s.when }}{% if s.is_estimated %}, estimated{% endif %}</span>
+      </button>
+    </li>
+    {% endfor %}
+  </ol>
+  {% with s=timeline.next %}<p class="readout" id="phase-readout" aria-live="polite" data-default="{% if s %}{{ s.readout }}{% else %}Everything on the calendar is done.{% endif %}">{% if s %}{{ s.readout }}{% else %}Everything on the calendar is done.{% endif %}</p>{% endwith %}
+</nav>
+{% endif %}

@@ -25,7 +25,9 @@ def test_section_page_renders_with_english_nav(viewer_client, name):
     assert response.status_code == 200
     html = response.content.decode()
     for item in NAV_ITEMS:
-        assert f">{item.label}</a>" in html
+        assert f"<span>{item.label}</span></a>" in html  # desktop rail
+        if item.tab:
+            assert f"<span>{item.short}</span></a>" in html  # phone tab bar
 
 
 @pytest.mark.parametrize("name", SECTIONS)
@@ -37,11 +39,11 @@ def test_current_section_is_marked_active(viewer_client, name):
     assert 'aria-current="page"' in response.content.decode()
 
 
-def test_pages_load_prototype_stylesheet(viewer_client):
+def test_pages_load_tokens_then_site_stylesheet(viewer_client):
     html = viewer_client.get(reverse("architecture")).content.decode()
 
-    assert "css/hub.css" in html
-    assert "css/site.css" in html
+    assert html.index("css/tokens.css") < html.index("css/site.css")
+    assert "hub.css" not in html
 
 
 def test_sign_in_page_has_no_main_navigation(client, db):
@@ -57,10 +59,48 @@ def test_header_shows_name_role_and_sign_out(viewer_client, viewer):
     assert viewer.full_name in html
     assert "Viewer" in html
     assert reverse("account_logout") in html
-    assert reverse("team") not in html  # Team link is for admins only
+    assert reverse("team") in html  # the roster is for everyone (D34)
 
 
-def test_admin_sees_team_link(admin_client_app):
-    html = admin_client_app.get(reverse("architecture")).content.decode()
+@pytest.mark.parametrize(("role", "shown"), [("viewer", False), ("member", True), ("admin", True)])
+def test_new_entry_button_is_for_members_and_admins(client, make_user, role, shown):
+    client.force_login(make_user(role))
 
-    assert reverse("team") in html
+    html = client.get(reverse("log")).content.decode()
+
+    assert (reverse("log-new") in html) is shown
+
+
+@pytest.mark.parametrize(("role", "status"), [("viewer", 403), ("member", 200), ("admin", 200)])
+def test_new_entry_page_needs_member_role(client, make_user, role, status):
+    client.force_login(make_user(role))
+
+    assert client.get(reverse("log-new")).status_code == status
+
+
+def test_every_main_page_has_a_title_block(viewer_client):
+    for item in NAV_ITEMS:
+        html = viewer_client.get(reverse(item.name)).content.decode()
+        assert 'class="tblock"' in html, item.name
+        assert "Fixed-wing UAV, TEKNOFEST 2027" in html
+
+
+def test_header_shows_countdowns_and_phase_bar(viewer_client):
+    html = viewer_client.get(reverse("architecture")).content.decode()
+
+    assert "Next deadline" in html
+    assert "Competition" in html and "T−" in html
+    assert 'class="phases"' in html
+    assert "Project Presentation Report (PSR) submission" in html  # seeded (D32)
+    assert "Estimated" in html
+
+
+def test_page_follows_device_theme_until_one_is_chosen(viewer_client, viewer):
+    assert "data-theme" not in viewer_client.get(reverse("log")).content.decode()[:200]
+
+    viewer.theme = "dark"
+    viewer.save(update_fields=["theme"])
+
+    assert (
+        '<html lang="en" data-theme="dark">' in viewer_client.get(reverse("log")).content.decode()
+    )

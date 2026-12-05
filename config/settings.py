@@ -45,6 +45,7 @@ INSTALLED_APPS = [
     "core",
     "accounts",
     "audit",
+    "deadlines",
 ]
 
 MIDDLEWARE = [
@@ -74,6 +75,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.navigation",
+                "deadlines.context_processors.timeline",
             ],
         },
     },
@@ -151,6 +153,8 @@ TEAM_SUBTEAM_SHORT_NAMES = {
     "aerodynamics": "Aero",
     "management": "Management",
 }
+# Shown in every page's title block (DESIGN.md).
+TEAM_PROJECT_NAME = "Fixed-wing UAV, TEKNOFEST 2027"
 
 # One backend: allauth's email login plus the approval check. Django re-checks
 # it on every request, so a deactivated user's open sessions stop working.

@@ -258,7 +258,7 @@ def test_google_signup_ignores_a_typed_email():
 def test_sign_in_page_uses_plain_labels_and_sentence_case(client):
     html = client.get(LOGIN).content.decode()
 
-    assert "<h2>Sign in</h2>" in html
+    assert "<h1>Sign in</h1>" in html
     assert "Keep me signed in" in html
     assert "Email:" not in html
     assert 'class="lf"' in html

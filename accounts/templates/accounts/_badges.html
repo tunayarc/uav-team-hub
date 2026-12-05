@@ -1,4 +1,4 @@
-{% comment %}Role and state badges for one person (`member`).{% endcomment %}
-{% if member.is_approved %}<span class="sb">{{ member.get_role_display }}</span>{% endif %}
-{% if not member.is_active %}<span class="sb off">Deactivated</span>{% elif member.is_pending %}<span class="sb pending">Pending approval</span>{% endif %}
-{% if member.is_superuser %}<span class="sb su">Superuser</span>{% endif %}
+{% comment %}Role and state badges for one person (`member`). Neutral: colour is kept for meaning.{% endcomment %}
+{% if member.is_approved %}<span class="badge">{{ member.get_role_display }}</span>{% endif %}
+{% if not member.is_active %}<span class="badge off">Deactivated</span>{% elif member.is_pending %}<span class="badge pending"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Pending approval</span>{% endif %}
+{% if member.is_superuser %}<span class="badge">Superuser</span>{% endif %}

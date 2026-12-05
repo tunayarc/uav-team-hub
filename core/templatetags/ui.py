@@ -15,3 +15,11 @@ def sentence_case_placeholder(field):
     if not placeholder:
         return field
     return field.as_widget(attrs={"placeholder": capfirst(placeholder.lower())})
+
+
+@register.filter
+def initials(person) -> str:
+    """Two-letter monogram for a person: first letters of first and last name."""
+    first = (getattr(person, "first_name", "") or "")[:1]
+    last = (getattr(person, "last_name", "") or "")[:1]
+    return (first + last).upper() or "?"

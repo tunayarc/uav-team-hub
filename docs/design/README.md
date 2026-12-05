@@ -1,4 +1,6 @@
-# Design directions: pick one
+# Design directions
+
+**Decided (D30):** a combination of all three, written up in [`docs/DESIGN.md`](../DESIGN.md); screenshots of the result are in `hub/`. The three proposals below are kept for reference.
 
 Three directions for the team hub's own look, each shown on the same two pages (Team and a
 sample Project log) at desktop width and at 390 px, in dark and light mode, plus its palette.

@@ -6,6 +6,7 @@ from . import views
 account_urlpatterns = [
     path("awaiting-approval/", views.awaiting_approval, name="awaiting-approval"),
     path("email/", views.email_management_disabled),
+    path("theme/", views.set_theme, name="set-theme"),
 ]
 
 # Mounted at people/.

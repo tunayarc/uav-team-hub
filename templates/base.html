@@ -1,51 +1,50 @@
-{% load static %}<!DOCTYPE html>
-<html lang="en">
+{% load static ui %}<!DOCTYPE html>
+<html lang="en"{% if user.is_authenticated and user.theme != "system" %} data-theme="{{ user.theme }}"{% endif %}>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
 <title>{% block title %}{{ page_title|default:"UAV Team Hub" }}{% endblock %} · UAV Team Hub</title>
-<link rel="preload" href="{% static 'fonts/inter-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="{% static 'fonts/inter-tight-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{% static 'css/hub.css' %}">
+<script>try{if(localStorage.getItem("rail")==="collapsed")document.documentElement.dataset.rail="collapsed"}catch(e){}</script>
+<link rel="preload" href="{% static 'fonts/archivo-latin-standard.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="{% static 'fonts/atkinson-next-latin-wght.woff2' %}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
 <link rel="stylesheet" href="{% static 'css/site.css' %}">
 <script src="{% static 'js/site.js' %}" defer></script>
 {% block head %}{% endblock %}
 </head>
-<body>
+<body class="{% if nav_items %}app{% else %}bare{% endif %}">
+{% include "_icons.html" %}
 <a class="skip" href="#content">Skip to content</a>
-<header class="top">
-  <div>
-    <h1><a class="brand" href="{% url 'architecture' %}">UAV Team Hub</a></h1>
-    <p>Fixed-wing UAV for the TEKNOFEST International UAV Competition, built by the METU NCC IEEE student branch team.</p>
-    {% if user.is_authenticated %}
-    <div class="who">
-      <a class="me" href="{% url 'person' user.pk %}">{{ user.credit }}</a>
-      <span class="sb">{{ user.get_role_display }}</span>
-      {% if user.is_app_admin %}<a href="{% url 'team' %}">Team</a>{% endif %}
-      <a href="{% url 'account_change_password' %}">Password</a>
-      <form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="btn sm" type="submit">Sign out</button></form>
-    </div>
-    {% endif %}
-  </div>
-  {% comment %}`progress` ({percent, done, total}) comes with the progress rail in Milestone 3; hidden until then.{% endcomment %}
-  {% if progress %}
-  <div class="prog"><b>{{ progress.percent }}%</b><div class="bar"><i style="width:{{ progress.percent }}%"></i></div><span>{{ progress.done }} / {{ progress.total }} steps done</span></div>
-  {% endif %}
-</header>
 {% if nav_items %}
-<nav class="views" aria-label="Main">
-  {% for item in nav_items %}<a class="vt" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{{ item.label }}</a>{% endfor %}
-</nav>
+{% include "_topbar.html" %}
+{% include "_phases.html" %}
+<div class="frame">
+{% include "_rail.html" %}
+{% else %}
+<header class="topbar bare-top"><a class="logo" href="{% url 'architecture' %}"><svg class="i mark" aria-hidden="true"><use href="#i-mark"/></svg><span>UAV Team Hub</span></a></header>
 {% endif %}
 <main id="content"{% block main_attrs %}{% endblock %}>
 {% if messages %}
 <ul class="msgs" role="status">
-  {% for message in messages %}<li class="msg {{ message.tags }}">{{ message }}</li>{% endfor %}
+  {% for message in messages %}<li class="msg {{ message.tags }}"><svg class="i" aria-hidden="true"><use href="#i-{% if message.level_tag == 'error' %}fail{% else %}pass{% endif %}"/></svg>{{ message }}</li>{% endfor %}
 </ul>
 {% endif %}
+{% block page_header %}{% if page_title and nav_items %}
+<header class="pagehead">
+  <div>
+    <h1>{% block heading %}{{ page_title }}{% endblock %}</h1>
+    {% block lead %}{% if lead %}<p class="lead">{{ lead }}</p>{% endif %}{% endblock %}
+  </div>
+  {% include "_titleblock.html" %}
+</header>
+{% endif %}{% endblock %}
 {% block before_content %}{% endblock %}{% block content %}{% endblock %}{% block after_content %}{% endblock %}
 </main>
-<p class="foot">UAV Team Hub · private to the team · times shown in Istanbul time (TRT)</p>
+{% if nav_items %}
+</div>
+{% include "_tabbar.html" %}
+{% endif %}
 {% block body_end %}{% endblock %}
 </body>
 </html>

@@ -1,0 +1,102 @@
+from django.contrib import messages
+from django.core.exceptions import ValidationError
+from django.shortcuts import redirect, render
+from django.urls import reverse
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from accounts.models import Role
+from accounts.permissions import role_required
+
+from . import services
+from .forms import DeadlineForm, DeleteForm
+from .models import Deadline
+from .timeline import build
+
+
+def _page(request, *, add_form=None, edit_pk=None, edit_form=None, status=200):
+    deadlines = list(Deadline.objects.live())
+    timeline = build(deadlines, timezone.localdate())
+    can_edit = request.user.is_app_admin
+    rows = [
+        {
+            "stage": stage,
+            "form": edit_form
+            if stage.deadline.pk == edit_pk
+            else DeadlineForm(instance=stage.deadline),
+            "open": stage.deadline.pk == edit_pk,
+        }
+        for stage in timeline.stages
+    ]
+    estimated = sum(1 for d in deadlines if d.is_estimated)
+    return render(
+        request,
+        "deadlines/calendar.html",
+        {
+            "page_title": "Calendar",
+            "rows": rows,
+            "can_edit": can_edit,
+            "add_form": add_form or DeadlineForm(),
+            "add_open": add_form is not None,
+            "sheet_counts": [("Dates", len(deadlines)), ("Estimated", estimated)],
+        },
+        status=status,
+    )
+
+
+@role_required(Role.VIEWER)
+def calendar(request):
+    return _page(request)
+
+
+def _back(pk=None):
+    url = reverse("calendar")
+    return redirect(f"{url}#date-{pk}" if pk else url)
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def add(request):
+    form = DeadlineForm(request.POST)
+    if not form.is_valid():
+        return _page(request, add_form=form, status=400)
+    try:
+        deadline = services.create_deadline(request.user, form.cleaned_data, request=request)
+    except ValidationError as exc:
+        form.add_error(None, exc)
+        return _page(request, add_form=form, status=400)
+    messages.success(request, f"Added {deadline.name}.")
+    return _back(deadline.pk)
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def edit(request, pk):
+    form = DeadlineForm(request.POST)
+    if not form.is_valid():
+        return _page(request, edit_pk=pk, edit_form=form, status=400)
+    try:
+        deadline = services.update_deadline(request.user, pk, form.cleaned_data, request=request)
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return _back()
+    messages.success(request, f"Saved {deadline.name}.")
+    return _back(deadline.pk)
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def delete(request, pk):
+    form = DeleteForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, "Say why this date is being deleted.")
+        return _back(pk)
+    try:
+        deadline = services.delete_deadline(
+            request.user, pk, form.cleaned_data["reason"], request=request
+        )
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+        return _back()
+    messages.success(request, f"Deleted {deadline.name}. It stays in the Activity history.")
+    return _back()

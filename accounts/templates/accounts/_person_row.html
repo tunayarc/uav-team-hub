@@ -1,0 +1,8 @@
+{% load ui %}{% comment %}One person in a list: monogram in the subteam colour, name, subteam, role. Expects `member`.{% endcomment %}
+<span class="mono sub-{{ member.subteam|default:'none' }}" aria-hidden="true">{{ member|initials }}</span>
+<h3><a href="{% url 'person' member.pk %}">{{ member.full_name }}</a>{% if member == user %} <span class="hint">(you)</span>{% endif %}</h3>
+<div class="meta">
+  {% if member.subteam %}<span class="subt sub-{{ member.subteam }}">{{ member.get_subteam_display }}</span>{% else %}<span>No subteam yet</span>{% endif %}
+  <span title="{{ member.get_department_display }}">{{ member.department }}</span>
+  {% include "accounts/_badges.html" %}
+</div>

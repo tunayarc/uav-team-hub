@@ -18,3 +18,4 @@ select = ["E", "W", "F", "I", "B", "UP", "DJ", "SIM"]
 DJANGO_SETTINGS_MODULE = "config.test_settings"
 python_files = ["test_*.py", "tests.py"]
 addopts = "--strict-markers"
+markers = ["keep_seed_audit: keep the audit events the calendar seed migration wrote"]

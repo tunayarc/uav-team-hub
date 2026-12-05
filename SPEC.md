@@ -13,7 +13,7 @@ One private site the whole UAV team uses instead of Capella, spreadsheets and ch
 - keep an inventory of every part with photos, specs, datasheet and mass, feeding the mass budget;
 - know who did what, when and why (audit).
 
-The prototype `docs/prototype/index.html` shows all of this working in one page. The web app must keep its behaviour and look, and add real users, a database, audit, images on disk and export.
+The prototype `docs/prototype/index.html` shows all of this working in one page. The web app must keep its behaviour, and add real users, a database, audit, images on disk and export. Its look follows `docs/DESIGN.md` (D30).
 
 ## 2. Users and roles
 
@@ -49,7 +49,7 @@ The model contains: 4 layers (`oa, sa, la, pa`) with nodes (id, label, x, y, w, 
 
 - **M** Management command `import_model data/model.json`: idempotent (re-running updates, never duplicates; ids are the natural keys).
 - **M** Architecture page identical in behaviour to the prototype: V-model figure, layer tabs, SVG diagram drawn client-side from JSON served by the page, click to select, highlighted flows, details card, traceability chips across layers, allocation check (orphan functions, purposeless components, components without physical node, hardware without logical component), per-layer extras (MOE + ConOps on OA, requirements + TPM on SA, accuracy budget on LA, ICD on PA).
-  - Reuse the prototype's drawing JavaScript and CSS; move them into static files.
+  - Reuse the prototype's drawing JavaScript; move it into static files. Its CSS is redone on the tokens of `docs/DESIGN.md` (layer colours from the Arcadia family).
 - **M** Each PA node shows how many inventory part types are linked to it, and lists them in its details card.
 - **S** The TPM "Current" column is computed: loaded mass from installed inventory units; payload fraction when payload mass is known.
 - **C** Admin can edit nodes, edges and requirements through Django admin; every edit audited. A model "version" number increments on each change.
@@ -117,10 +117,18 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 - **C** Scheduled export (cron on the server).
 - **W** Two-way sync.
 
+## 10a. Calendar, countdowns and search (added 2026-12-05, PO decision)
+
+- **M** Model `Deadline`: name, kind (`official` competition stage | `team` milestone), start date, end date (optional, for ranges), status (`estimated` | `official`), note, order; soft delete with reason. Admins add, edit and delete on the Calendar page, every change audited; everyone signed in reads it.
+- **M** Seeded with the competition's 2026 calendar shifted to 2027 and marked Estimated (D32).
+- **M** Every signed-in page shows the two countdowns (next deadline, competition T−N) and the phase bar, advancing with today's date (DESIGN.md §6).
+- **M** One global search (people now; requirements and model elements in M3, log entries in M4, parts in M5), Turkish-folded (rule 6).
+- **M** Light and dark follow the device until the user picks one; the choice is stored on the account (D31).
+
 ## 11. Non-functional
 
 - **M** Runs locally with the commands in `CLAUDE.md` on Windows, macOS and Linux.
-- **M** Works on a phone (the prototype's responsive layout), light and dark mode.
+- **M** Works on a phone (DESIGN.md: tab bar, compact top bar and phase strip, one-tap New entry), light and dark mode.
 - **M** Basic accessibility: keyboard reachable controls, labels on inputs, visible focus, sufficient contrast.
 - **M** Tests: permission checks for every write view, audit written for every change, Turkish fold function, import idempotency, mass budget arithmetic, test-analysis statistics.
 - **M** `python manage.py check --deploy` clean when `DEBUG=False` settings are used (secure cookies, HSTS configurable, allowed hosts from env).

@@ -1,0 +1,41 @@
+{% load ui %}
+<header class="topbar">
+  <a class="logo" href="{% url 'architecture' %}"><svg class="i mark" aria-hidden="true"><use href="#i-mark"/></svg><span>UAV Team Hub</span></a>
+  <form class="search" role="search" action="{% url 'search' %}" method="get">
+    <svg class="i" aria-hidden="true"><use href="#i-search"/></svg>
+    <label class="sr" for="q">Search</label>
+    <input id="q" name="q" type="search" value="{{ query|default:'' }}" placeholder="Search people, parts, log, requirements" autocomplete="off" enterkeyhint="search">
+    <kbd aria-hidden="true">/</kbd>
+  </form>
+  <a class="searchbtn" href="{% url 'search' %}" aria-label="Search"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg></a>
+  <div class="countdowns">
+    {% with s=timeline.next %}
+    {% if s %}
+    <a class="cd" href="{% url 'calendar' %}#date-{{ s.deadline.pk }}" title="{{ s.readout }}">
+      <span class="cd-l">Next deadline</span>
+      <span class="cd-n"><b>{{ s.count }}</b> {{ s.unit }}</span>
+      <span class="cd-d">{{ s.name }}{% if s.is_estimated %} <em class="est">Estimated</em>{% endif %}</span>
+    </a>
+    {% else %}
+    <a class="cd" href="{% url 'calendar' %}"><span class="cd-l">Next deadline</span><span class="cd-n"><b>–</b></span><span class="cd-d">Nothing on the calendar</span></a>
+    {% endif %}
+    {% endwith %}
+    {% with c=timeline.competition %}
+    {% if c %}
+    <a class="cd comp" href="{% url 'calendar' %}#date-{{ c.stage.deadline.pk }}" title="{{ c.stage.readout }}">
+      <span class="cd-l">Competition</span>
+      {% if c.underway %}<span class="cd-n"><b>Now</b></span>{% else %}<span class="cd-n"><b>T−{{ c.days }}</b> {% if c.days == 1 %}day{% else %}days{% endif %}</span>{% endif %}
+      <span class="cd-d">{{ c.stage.dates }}{% if c.stage.is_estimated %} <em class="est">Estimated</em>{% endif %}</span>
+    </a>
+    {% endif %}
+    {% endwith %}
+  </div>
+  {% if can_add_entry %}<a class="btn pri newentry" href="{% url 'log-new' %}" data-key="n"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New entry<kbd aria-hidden="true">N</kbd></a>{% endif %}
+  <button class="me" type="button" popovertarget="usermenu" aria-label="Account menu for {{ user.full_name }}">
+    <span class="mono sub-{{ user.subteam|default:'none' }}" aria-hidden="true">{{ user|initials }}</span>
+    <span class="me-t"><b>{{ user.full_name }}</b><small>{{ user.get_role_display }}</small></span>
+  </button>
+  <div id="usermenu" class="menu" popover>
+    {% include "_account_menu.html" %}
+  </div>
+</header>

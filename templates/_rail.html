@@ -1,0 +1,8 @@
+<nav class="rail" aria-label="Main">
+  <ul>
+    {% for item in nav_items %}
+    <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} title="{{ item.label }}"><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg><span>{{ item.label }}</span></a></li>
+    {% endfor %}
+  </ul>
+  <button class="railtoggle" type="button" aria-expanded="true" aria-label="Collapse the menu" title="Collapse or expand the menu ([)"><svg class="i" aria-hidden="true"><use href="#i-rail"/></svg><span>Collapse</span></button>
+</nav>

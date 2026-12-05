@@ -16,21 +16,43 @@ def _url(name, takes_id, user_id):
     return reverse(name, args=[user_id]) if takes_id else reverse(name)
 
 
-@pytest.mark.parametrize("name, takes_id", EVERY_TEAM_URL)
+@pytest.mark.parametrize("name", ACTION_URLS)
 @pytest.mark.parametrize("role", [Role.VIEWER, Role.MEMBER])
 @pytest.mark.parametrize("method", ["get", "post"])
-def test_non_admins_get_403_on_every_team_url(
-    client, make_user, pending, name, takes_id, role, method
-):
+def test_non_admins_get_403_on_every_team_action(client, make_user, pending, name, role, method):
     client.force_login(make_user(role))
 
     for user_id in (pending.pk, 999999):  # existing or not: same answer
-        response = getattr(client, method)(_url(name, takes_id, user_id), {"reason": "x"})
+        response = getattr(client, method)(reverse(name, args=[user_id]), {"reason": "x"})
         assert response.status_code == 403
 
     pending.refresh_from_db()
     assert pending.is_pending
     assert not AuditEvent.objects.exists()
+
+
+@pytest.mark.parametrize("role", [Role.VIEWER, Role.MEMBER])
+def test_non_admins_see_the_roster_read_only(client, make_user, pending, role):
+    me = make_user(role, subteam="avionics")
+    client.force_login(me)
+    gone = make_user(active=False)
+
+    response = client.get(reverse("team"))
+
+    assert response.status_code == 200
+    html = response.content.decode()
+    assert me.full_name in html
+    assert reverse("person", args=[me.pk]) in html
+    assert pending.full_name not in html  # pending and deactivated: admins only
+    assert gone.full_name not in html
+    assert "<form" not in html.split('id="content"')[1].split("</main>")[0]
+
+
+def test_admins_see_pending_and_manage_controls(admin_client_app, pending):
+    html = admin_client_app.get(reverse("team")).content.decode()
+
+    assert pending.full_name in html
+    assert reverse("team-approve", args=[pending.pk]) in html
 
 
 @pytest.mark.parametrize("name, takes_id", EVERY_TEAM_URL)
@@ -78,7 +100,7 @@ def _messages(response):
 def test_approve_from_team_page(admin_client_app, pending):
     response = admin_client_app.post(reverse("team-approve", args=[pending.pk]), {"role": "member"})
 
-    assert response["Location"] == reverse("team")
+    assert response["Location"] == f"{reverse('team')}#user-{pending.pk}"  # lands on the card
     pending.refresh_from_db()
     assert pending.role == Role.MEMBER and pending.is_approved
     assert AuditEvent.objects.get().action == "user.approve"

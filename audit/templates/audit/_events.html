@@ -1,11 +1,10 @@
 {% comment %}Event table shared by the Activity page and the person page. Expects `rows` and `page`.{% endcomment %}
-<div class="card tbl">
-<table class="stack events">
+<table class="events">
   <thead><tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">Target</th><th scope="col">Change</th><th scope="col">Reason</th></tr></thead>
   <tbody>
   {% for row in rows %}{% with e=row.event %}
   <tr>
-    <td data-label="When"><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"Y-m-d H:i" }}</time></td>
+    <td data-label="When"><time datetime="{{ e.at|date:'c' }}">{{ e.at|date:"j M Y, H:i" }}</time></td>
     <td data-label="Who">{% if e.actor %}<a href="{% url 'person' e.actor_id %}">{{ e.actor.credit }}</a>{% else %}<span class="s0">System</span>{% endif %}</td>
     <td data-label="Action"><span class="ty">{{ e.get_action_display }}</span></td>
     <td data-label="Target">{% if row.target.url %}<a href="{{ row.target.url }}">{{ row.target.label }}</a>{% else %}{{ row.target.label }}{% endif %}</td>
@@ -15,11 +14,10 @@
   {% endwith %}{% endfor %}
   </tbody>
 </table>
-</div>
-{% if page.paginator.num_pages > 1 or page.paginator.count %}
+{% if page.paginator.num_pages > 1 %}
 <nav class="pager" aria-label="Pages">
   {% if page.has_previous %}<a class="btn sm" href="{% querystring page=page.previous_page_number %}">Newer</a>{% endif %}
-  <span class="hint">Page {{ page.number }} of {{ page.paginator.num_pages }}, {{ page.paginator.count }} event{{ page.paginator.count|pluralize }}</span>
+  <span class="hint">Page {{ page.number }} of {{ page.paginator.num_pages }}, {{ page.paginator.count }} events</span>
   {% if page.has_next %}<a class="btn sm" href="{% querystring page=page.next_page_number %}">Older</a>{% endif %}
 </nav>
 {% endif %}

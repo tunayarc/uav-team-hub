@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block lead %}<p class="lead">Competition stages and team milestones. They drive the countdowns and the phase bar at the top of every page.{% if can_edit %} Mark a date Official once the organisers confirm it.{% endif %}</p>{% endblock %}
+{% block content %}
+{% if can_edit %}
+<details class="adder"{% if add_open %} open{% endif %}>
+  <summary class="btn pri"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>Add a date</summary>
+  <div class="panel">{% url 'calendar-add' as add_url %}{% include "deadlines/_form.html" with form=add_form action=add_url submit="Add date" %}</div>
+</details>
+{% endif %}
+{% if rows %}
+<ol class="dates">
+  {% for row in rows %}{% with s=row.stage d=row.stage.deadline %}
+  <li class="date-row {{ s.state }}" id="date-{{ d.pk }}">
+    <div class="when">{% if not d.is_range %}{{ d.start_date|date:"j M" }}{% elif d.end_date.month == d.start_date.month %}{{ d.start_date|date:"j" }}–{{ d.end_date|date:"j M" }}{% else %}{{ d.start_date|date:"j M" }} –<br>{{ d.end_date|date:"j M" }}{% endif %}<small>{{ d.last_date|date:"Y" }}</small></div>
+    <div>
+      <h2>{{ d.name }}</h2>
+      <div class="meta">
+        <span class="kind{% if s.is_team %} team{% endif %}">{{ d.get_kind_display }}</span>
+        {% if s.is_estimated %}<em class="est">Estimated</em>{% else %}<span class="badge">Official</span>{% endif %}
+        <span{% if s.state == "current" %} class="now"{% endif %}>{% if s.state == "current" %}Next: {% endif %}{{ s.when }}</span>
+      </div>
+      {% if d.note %}<p class="note">{{ d.note }}</p>{% endif %}
+    </div>
+    {% if can_edit %}
+    <details class="manage"{% if row.open %} open{% endif %}>
+      <summary>Edit</summary>
+      <div class="forms">
+        {% url 'calendar-edit' d.pk as edit_url %}{% include "deadlines/_form.html" with form=row.form action=edit_url submit="Save" %}
+        <form method="post" action="{% url 'calendar-delete' d.pk %}" class="lf">{% csrf_token %}
+          <label>Reason for deleting<input name="reason" required maxlength="500" placeholder="e.g. Organisers merged it into PSR submission"></label>
+          <div class="acts"><button class="btn sm arm" type="submit">Delete date</button></div>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </li>
+  {% endwith %}{% endfor %}
+</ol>
+{% else %}
+<div class="empty">
+  <h2>The calendar is empty</h2>
+  <p>{% if can_edit %}Add the competition stages and team milestones with "Add a date" above. The countdowns start as soon as there is one.{% else %}An admin adds the competition stages here. The countdowns start as soon as there is one.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

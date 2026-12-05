@@ -6,6 +6,8 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent
@@ -45,24 +47,38 @@ def person(request, user_id):
             "member": member,
             "page": page,
             "rows": event_rows(page.object_list, request.user),
+            "sheet": "Person",
+            "sheet_counts": [("Events", page.paginator.count)],
         },
     )
 
 
-@role_required(Role.ADMIN)
+@role_required(Role.VIEWER)
 def team(request):
+    """The roster for everyone; admins also see pending and deactivated accounts and
+    the controls to manage them (D34). The write views below stay admin-only."""
     users = list(get_user_model().objects.select_related("approved_by"))
-    groups = [
-        ("pending", "Awaiting approval", [u for u in users if u.is_pending]),
-        ("active", "Active", [u for u in users if u.is_active and u.is_approved]),
-        ("deactivated", "Deactivated", [u for u in users if not u.is_active]),
-    ]
+    active = [u for u in users if u.is_active and u.is_approved]
+    groups = [("active", "Active", active)]
+    if request.user.is_app_admin:
+        groups = [
+            ("pending", "Awaiting approval", [u for u in users if u.is_pending]),
+            *groups,
+            ("deactivated", "Deactivated", [u for u in users if not u.is_active]),
+        ]
+    pending_count = sum(1 for u in users if u.is_pending)
     return render(
         request,
         "accounts/team.html",
         {
             "page_title": "Team",
             "groups": groups,
+            "can_manage": request.user.is_app_admin,
+            "sheet_counts": [
+                ("People", len(active)),
+                *([("Pending", pending_count)] if request.user.is_app_admin else []),
+                ("Subteams", len({u.subteam for u in active if u.subteam})),
+            ],
             "approve_form": ApproveForm(),
             "role_form": RoleChangeForm(),
             "reason_form": ReasonForm(),
@@ -85,6 +101,7 @@ def _run(request, form, action, success: str):
             messages.error(request, error)
     else:
         messages.success(request, success.format(user=target))
+        return redirect(f"{reverse('team')}#user-{target.pk}")
     return redirect("team")
 
 
@@ -147,3 +164,19 @@ def reactivate(request, user_id):
         ),
         "Reactivated {user}.",
     )
+
+
+@role_required(Role.VIEWER)
+@require_POST
+def set_theme(request):
+    """Save the light/dark choice on the account, then go back to the page it came from."""
+    try:
+        services.set_theme(request.user, request.POST.get("theme", ""))
+    except ValidationError as exc:
+        messages.error(request, " ".join(exc.messages))
+    target = request.POST.get("next", "")
+    if not url_has_allowed_host_and_scheme(
+        target, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+    ):
+        target = "architecture"
+    return redirect(target)

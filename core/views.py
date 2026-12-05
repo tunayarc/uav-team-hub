@@ -1,7 +1,13 @@
 """Section landing pages. Until a section is built it shows a placeholder that
 says which milestone delivers it."""
 
+from django.shortcuts import render
 from django.views.generic import TemplateView
+
+from accounts.models import Role
+from accounts.permissions import role_required
+
+from . import search as search_service
 
 
 class PlaceholderView(TemplateView):
@@ -43,4 +49,30 @@ glossary = placeholder(
     "Systems-engineering terms used in the model.",
     3,
     "glossary imported from the architecture model.",
+)
+
+
+@role_required(Role.VIEWER)
+def search(request):
+    query = request.GET.get("q", "").strip()[:200]
+    groups = search_service.search(query)
+    return render(
+        request,
+        "core/search.html",
+        {
+            "page_title": "Search",
+            "query": query,
+            "groups": groups,
+            "total": sum(len(g.results) for g in groups),
+        },
+    )
+
+
+new_log_entry = role_required(Role.MEMBER)(
+    placeholder(
+        "New log entry",
+        "Date, type, what happened, and the result. Built to take under 30 seconds on a phone.",
+        4,
+        "the entry form with type, capability results and photos.",
+    )
 )

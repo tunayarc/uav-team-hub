@@ -313,3 +313,19 @@ def promote_to_superuser(email, *, reason, actor=None):
         reason=reason,
     )
     return target
+
+
+def set_theme(user, theme: str) -> None:
+    """Save the user's light/dark preference.
+
+    A personal display setting that changes nothing anyone else sees, so it writes
+    no audit event: the one exception to CLAUDE.md rule 3 (D31).
+    """
+    from .models import Theme
+
+    if theme not in Theme.values:
+        raise ValidationError("Choose Device, Light or Dark.")
+    if not (user is not None and user.is_authenticated):
+        raise PermissionDenied("Sign in to save a display preference.")
+    get_user_model().objects.filter(pk=user.pk).update(theme=theme)
+    user.theme = theme

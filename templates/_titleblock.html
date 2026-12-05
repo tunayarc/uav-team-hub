@@ -1,0 +1,8 @@
+{% comment %}The title block (DESIGN.md): project, sheet, the page's key counts, date.
+Pages pass `sheet_counts` as [(label, value), ...].{% endcomment %}
+<dl class="tblock" aria-label="Title block">
+  <div class="wide"><dt>Project</dt><dd>{{ project_name }}</dd></div>
+  <div><dt>Sheet</dt><dd>{{ sheet|default:page_title }}</dd></div>
+  {% for label, value in sheet_counts %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  <div><dt>Date</dt><dd><time datetime="{{ today|date:'Y-m-d' }}">{{ today|date:"j M Y" }}</time></dd></div>
+</dl>

@@ -16,6 +16,9 @@ class Action(models.TextChoices):
     USER_REACTIVATE = "user.reactivate", "Reactivated account"
     USER_SUBTEAM_CHANGE = "user.subteam_change", "Changed subteam"
     USER_PROMOTE_SUPERUSER = "user.promote_superuser", "Made superuser admin"
+    DEADLINE_CREATE = "deadline.create", "Added calendar date"
+    DEADLINE_UPDATE = "deadline.update", "Edited calendar date"
+    DEADLINE_DELETE = "deadline.delete", "Deleted calendar date"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them
@@ -26,5 +29,6 @@ REASON_REQUIRED = frozenset(
         Action.USER_DEACTIVATE,
         Action.USER_REACTIVATE,
         Action.USER_PROMOTE_SUPERUSER,
+        Action.DEADLINE_DELETE,
     }
 )

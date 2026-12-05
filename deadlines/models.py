@@ -1,0 +1,91 @@
+"""Competition stages and team milestones: the data behind the countdowns and the
+phase bar (DESIGN.md). Admins keep them current on the Calendar page; nothing
+about the calendar is hard-coded."""
+
+from django.conf import settings
+from django.db import models
+from django.db.models import F, Q
+from django.db.models.functions import Length, Trim
+from django.db.models.lookups import GreaterThan
+
+
+class Kind(models.TextChoices):
+    OFFICIAL = "official", "Competition stage"
+    TEAM = "team", "Team milestone"
+
+
+class DateStatus(models.TextChoices):
+    ESTIMATED = "estimated", "Estimated"
+    OFFICIAL = "official", "Official"
+
+
+class DeadlineQuerySet(models.QuerySet):
+    def live(self):
+        return self.filter(deleted_at__isnull=True)
+
+
+class Deadline(models.Model):
+    name = models.CharField(max_length=120)
+    kind = models.CharField(max_length=16, choices=Kind.choices, default=Kind.OFFICIAL)
+    start_date = models.DateField(help_text="The date, or the first day of a range.")
+    end_date = models.DateField(
+        null=True, blank=True, help_text="Last day of a range; empty for a single date."
+    )
+    status = models.CharField(
+        max_length=16, choices=DateStatus.choices, default=DateStatus.ESTIMATED
+    )
+    note = models.TextField(blank=True)
+    order = models.PositiveSmallIntegerField(
+        default=0, help_text="Breaks ties between dates on the same day; lower comes first."
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name="+",
+    )
+    delete_reason = models.TextField(blank=True)
+
+    objects = DeadlineQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["start_date", "order", "pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(end_date__isnull=True) | Q(end_date__gte=F("start_date")),
+                name="deadline_end_not_before_start",
+                violation_error_message="The last day cannot be before the first day.",
+            ),
+            models.CheckConstraint(
+                condition=GreaterThan(Length(Trim("name")), 0),
+                name="deadline_name_not_blank",
+                violation_error_message="Give the date a name.",
+            ),
+            models.CheckConstraint(condition=Q(kind__in=Kind.values), name="deadline_kind_valid"),
+            models.CheckConstraint(
+                condition=Q(status__in=DateStatus.values), name="deadline_status_valid"
+            ),
+            models.CheckConstraint(
+                condition=Q(deleted_at__isnull=True) | ~Q(delete_reason=""),
+                name="deadline_delete_has_reason",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+    @property
+    def last_date(self):
+        return self.end_date or self.start_date
+
+    @property
+    def is_range(self) -> bool:
+        return self.end_date is not None and self.end_date != self.start_date
+
+    @property
+    def is_estimated(self) -> bool:
+        return self.status == DateStatus.ESTIMATED

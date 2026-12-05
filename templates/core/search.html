@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block page_header %}<header class="pagehead"><div><h1>Search</h1></div></header>{% endblock %}
+{% block content %}
+<form class="bigsearch" role="search" action="{% url 'search' %}" method="get">
+  <label class="sr" for="bigq">Search</label>
+  <input id="bigq" name="q" type="search" value="{{ query }}" placeholder="A name, a part, a log entry…" {% if not query %}autofocus{% endif %} enterkeyhint="search">
+  <button class="btn pri" type="submit">Search</button>
+</form>
+<p class="covers">Finds people now; requirements and model elements arrive in Milestone 3, log entries in 4, parts in 5. Turkish letters are optional: “arici” finds “Arıcı”.</p>
+{% if query %}
+  {% for group in groups %}
+  <h2 class="sect">{{ group.label }} <span class="n">{{ group.results|length }}</span></h2>
+  <div class="people">
+    {% for r in group.results %}
+    <article class="person-row">
+      <span class="mono sub-{{ r.subteam|default:'none' }}" aria-hidden="true">{{ r.title|slice:":1" }}{{ r.title.split|last|slice:":1" }}</span>
+      <h3><a href="{{ r.url }}">{{ r.title }}</a></h3>
+      <div class="meta">{{ r.detail }}</div>
+    </article>
+    {% endfor %}
+  </div>
+  {% empty %}
+  <div class="empty"><h2>Nothing matches “{{ query }}”</h2><p>Try fewer words, or part of a name: “ayse” or “yilmaz” both find Ayşe Yılmaz.</p></div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

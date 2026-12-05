@@ -15,6 +15,8 @@ from django.db.models.functions import Length, Lower, Trim
 from django.db.models.lookups import GreaterThan
 from django.utils import timezone
 
+from core.text import fold
+
 from .validation import normalize_email_address
 
 
@@ -25,6 +27,35 @@ class Role(models.TextChoices):
 
 
 ROLE_RANK = {Role.VIEWER: 0, Role.MEMBER: 1, Role.ADMIN: 2}
+
+
+class Theme(models.TextChoices):
+    """Light or dark display. A personal preference, not audited (D31)."""
+
+    SYSTEM = "system", "Device"
+    LIGHT = "light", "Light"
+    DARK = "dark", "Dark"
+
+
+# The fields `search_text` is made from; saving any of them refreshes it.
+SEARCH_SOURCE_FIELDS = frozenset({"first_name", "last_name", "email", "department", "subteam"})
+
+
+def person_search_text(first_name, last_name, email, department, subteam) -> str:
+    """Folded text people are found by: name, email, department and subteam (code and name)."""
+    departments = dict(settings.TEAM_DEPARTMENTS)
+    subteams = dict(settings.TEAM_SUBTEAMS)
+    short_names = getattr(settings, "TEAM_SUBTEAM_SHORT_NAMES", {})
+    parts = [
+        first_name,
+        last_name,
+        email,
+        department,
+        departments.get(department, ""),
+        subteams.get(subteam, ""),
+        short_names.get(subteam, ""),
+    ]
+    return fold(" ".join(p for p in parts if p))
 
 
 def department_choices():
@@ -78,6 +109,16 @@ class User(AbstractBaseUser, PermissionsMixin):
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
 
+    theme = models.CharField(
+        max_length=8,
+        choices=Theme.choices,
+        default=Theme.SYSTEM,
+        help_text="Light or dark display; Device follows the phone or computer setting.",
+    )
+    search_text = models.TextField(
+        blank=True, editable=False, help_text="Folded name, email, department, subteam."
+    )
+
     objects = UserManager()
 
     USERNAME_FIELD = "email"
@@ -121,6 +162,12 @@ class User(AbstractBaseUser, PermissionsMixin):
 
     def save(self, *args, **kwargs):
         self.email = normalize_email_address(self.email)
+        self.search_text = person_search_text(
+            self.first_name, self.last_name, self.email, self.department, self.subteam
+        )
+        update_fields = kwargs.get("update_fields")
+        if update_fields is not None and SEARCH_SOURCE_FIELDS & set(update_fields):
+            kwargs["update_fields"] = {*update_fields, "search_text"}
         super().save(*args, **kwargs)
 
     @property

@@ -1,0 +1,104 @@
+"""Calendar changes: admin only, each audited in the same transaction (CLAUDE.md 3, 5, 10)."""
+
+from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import transaction
+from django.utils import timezone
+
+from audit.actions import Action
+from audit.services import record
+
+from .models import Deadline
+
+FIELDS = ("name", "kind", "start_date", "end_date", "status", "note", "order")
+
+
+def snapshot(deadline: Deadline) -> dict:
+    return {
+        field: (value.isoformat() if hasattr(value, "isoformat") else value)
+        for field in FIELDS
+        for value in [getattr(deadline, field)]
+    }
+
+
+def _require_admin(actor) -> None:
+    if not (actor is not None and actor.is_authenticated and actor.is_app_admin):
+        raise PermissionDenied("Only admins can change the calendar.")
+
+
+def _locked(pk) -> Deadline:
+    try:
+        return Deadline.objects.live().select_for_update().get(pk=pk)
+    except Deadline.DoesNotExist:
+        raise ValidationError("That date no longer exists. Reload the calendar.") from None
+
+
+def _apply(deadline: Deadline, data: dict) -> None:
+    for field in FIELDS:
+        if field in data:
+            setattr(deadline, field, data[field])
+    deadline.name = (deadline.name or "").strip()
+    if deadline.end_date == deadline.start_date:
+        deadline.end_date = None
+    deadline.full_clean(exclude=["deleted_by"])
+
+
+def create_deadline(actor, data: dict, *, request=None) -> Deadline:
+    _require_admin(actor)
+    deadline = Deadline()
+    _apply(deadline, data)
+    with transaction.atomic():
+        deadline.save()
+        record(
+            actor=actor,
+            action=Action.DEADLINE_CREATE,
+            target=deadline,
+            after=snapshot(deadline),
+            request=request,
+        )
+    return deadline
+
+
+def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
+    _require_admin(actor)
+    with transaction.atomic():
+        deadline = _locked(pk)
+        before = snapshot(deadline)
+        _apply(deadline, data)
+        after = snapshot(deadline)
+        if after == before:
+            return deadline
+        deadline.save()
+        changed = [k for k in FIELDS if before[k] != after[k]]
+        record(
+            actor=actor,
+            action=Action.DEADLINE_UPDATE,
+            target=deadline,
+            before={k: before[k] for k in changed},
+            after={k: after[k] for k in changed},
+            request=request,
+        )
+    return deadline
+
+
+def delete_deadline(actor, pk, reason: str, *, request=None) -> Deadline:
+    """Soft delete: the row stays, hidden from the calendar (CLAUDE.md rule 4)."""
+    _require_admin(actor)
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError("Say why this date is being deleted.")
+    with transaction.atomic():
+        deadline = _locked(pk)
+        deadline.deleted_at = timezone.now()
+        deadline.deleted_by = actor
+        deadline.delete_reason = reason
+        deadline.save(update_fields=["deleted_at", "deleted_by", "delete_reason", "updated_at"])
+        record(
+            actor=actor,
+            action=Action.DEADLINE_DELETE,
+            target=deadline,
+            before=snapshot(deadline),
+            after=None,
+            reason=reason,
+            request=request,
+        )
+    return deadline

@@ -1,0 +1,14 @@
+{% comment %}Account links and the light/dark switch: the user menu on a desktop, the More sheet on a phone.{% endcomment %}
+<p class="menu-who"><b>{{ user.full_name }}</b><span>{{ user.credit }}</span></p>
+<a class="menu-i" href="{% url 'person' user.pk %}"><svg class="i" aria-hidden="true"><use href="#i-person"/></svg>Your page</a>
+<a class="menu-i" href="{% url 'account_change_password' %}"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Change password</a>
+<form class="themes" method="post" action="{% url 'set-theme' %}">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <span class="themes-l" id="theme-l-{{ menu_id|default:'m' }}">Display</span>
+  <div class="seg" role="group" aria-labelledby="theme-l-{{ menu_id|default:'m' }}">
+    <button name="theme" value="system" aria-pressed="{% if user.theme == 'system' %}true{% else %}false{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-device"/></svg>Device</button>
+    <button name="theme" value="light" aria-pressed="{% if user.theme == 'light' %}true{% else %}false{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-sun"/></svg>Light</button>
+    <button name="theme" value="dark" aria-pressed="{% if user.theme == 'dark' %}true{% else %}false{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-moon"/></svg>Dark</button>
+  </div>
+</form>
+<form method="post" action="{% url 'account_logout' %}">{% csrf_token %}<button class="menu-i" type="submit"><svg class="i" aria-hidden="true"><use href="#i-out"/></svg>Sign out</button></form>

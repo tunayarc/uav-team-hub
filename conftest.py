@@ -12,6 +12,26 @@ PASSWORD = "correct-horse-battery-9"
 _numbers = itertools.count(1)
 
 
+@pytest.fixture(autouse=True)
+def _empty_audit_trail(request):
+    """Start each database test with no audit events.
+
+    The calendar seed migration (D32) writes eight system events; most tests
+    assert on exactly the events they cause. Raw SQL inside the test's own
+    transaction, rolled back afterwards: the app itself has no delete path.
+    Mark a test `keep_seed_audit` to see the seeded events.
+    """
+    if "keep_seed_audit" in request.keywords or not (
+        "db" in request.fixturenames or request.node.get_closest_marker("django_db")
+    ):
+        return
+    request.getfixturevalue("db")
+    from django.db import connection
+
+    with connection.cursor() as cursor:
+        cursor.execute("DELETE FROM audit_auditevent")
+
+
 @pytest.fixture
 def make_user(db):
     """Create a user; approved and active with a verified email unless told otherwise."""
