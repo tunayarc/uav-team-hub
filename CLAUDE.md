@@ -18,7 +18,7 @@ It runs **locally first** (one developer laptop). Later it moves to an IEEE bran
 
 ## The person you work with
 
-Tunay (EEE student) is the product owner. He gives ideas and decisions; you write all the code. He reads Turkish and English; explain decisions to him briefly in Turkish, keep code, comments, commits and UI in English.
+Tunay (EEE student) is the product owner. He gives ideas and decisions; you write all the code. He reads Turkish and English; talk to him in English, keep code, comments, commits and UI in English.
 
 - Ask before: adding a dependency, changing the data model in a way that needs a data migration on existing data, deleting data, or anything that touches GitHub remotes.
 - Do not ask about things the spec or this file already decides.
@@ -52,12 +52,18 @@ Tunay (EEE student) is the product owner. He gives ideas and decisions; you writ
 - Commit after each completed step with a clear message (imperative mood, what and why). Do not push unless Tunay asks.
 - Update `README.md` (how to run) and `docs/DECISIONS.md` (short ADR-style entries: decision, why, alternatives rejected) when you make a non-obvious choice.
 - If the spec is ambiguous or contradicts itself, stop and ask with a concrete proposal, rather than guessing silently.
+- Whenever you are stuck, unsure, or about to make a choice the spec does not settle, stop and ask Tunay with a concrete proposal (use multiple-choice questions when possible). Do not guess silently.
 
 ## Commands (keep this section current)
 
+Python: the venv is built with Python 3.14. On Windows create it with `py -3.14 -m venv .venv` (the plain `python` on the PATH may be another interpreter, e.g. MSYS2's, which cannot install Pillow wheels). Set `PYTHONUTF8=1` in the environment for every script and command you run, so Python reads and writes UTF-8 (Turkish text) regardless of the Windows code page.
+
 ```bash
-python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\activate
+py -3.14 -m venv .venv                       # macOS/Linux: python3.14 -m venv .venv
+source .venv/bin/activate                    # Windows PowerShell: .venv\Scripts\Activate.ps1 ; Git Bash: source .venv/Scripts/activate
+export PYTHONUTF8=1                          # PowerShell: $env:PYTHONUTF8 = "1"
 pip install -r requirements.txt
+cp .env.example .env                         # then edit .env
 python manage.py migrate
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json

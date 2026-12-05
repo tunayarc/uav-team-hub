@@ -25,10 +25,14 @@ About 8 team members, plus possibly an academic advisor.
 | `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images |
 | `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, run imports/exports |
 
-- **M** Registration form: **first name, last name, email, password** (all required). New accounts are inactive until an admin approves them. Names are shown everywhere a person is credited ("Tunay Arıcı"), so names must support Turkish characters.
-- **M** Login/logout/password change with Django's built-in auth. Password reset by email: **S** (console email backend locally).
+- **M** Authentication with **django-allauth**. Two ways to sign in:
+  - **Google** ("Sign in with Google"), any Google account. Credentials (client id/secret) come from environment variables; the site works without them and hides the Google button until they are configured.
+  - **Email + password**, restricted to **@metu.edu.tr** addresses, with **mandatory email verification**: the account cannot be used until the link in the verification email is clicked.
+- **M** Both ways require **first name and last name** (Google sign-up pre-fills them; the user confirms). Names are shown everywhere a person is credited ("Tunay Arıcı"), so names must support Turkish characters. The email is the login identifier; there is no username.
+- **M** **Every new account, either way, is inactive until an admin approves it**; the admin chooses the role on approval.
+- **M** Logout and password change via allauth. Password reset by email: **S**. Locally the console email backend prints every email (and its links) in the terminal.
 - **M** An admin can deactivate a user; their history stays.
-- **W** Google/SSO login.
+- **W** Other SSO providers.
 
 ## 3. Audit (who did what, when, why)
 
