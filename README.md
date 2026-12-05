@@ -60,6 +60,7 @@ python -c "from django.core.management.utils import get_random_secret_key as k; 
 - **New accounts wait for approval.** An admin opens **Team** (top right), picks the role and clicks **Approve**. Role changes, deactivation and reactivation need a reason; every change appears on the **Activity** page.
 - **Roles:** `viewer` reads everything; `member` also edits (from Milestone 3 on); `admin` also manages accounts.
 - **Department and subteam lists** are `TEAM_DEPARTMENTS` and `TEAM_SUBTEAMS` in `config/settings.py`. Add entries there; no migration is needed. Never change or remove a code that is in use.
+- **Promote an existing account** to superuser admin (approved, role admin, email verified; audited): `python manage.py promote_admin <email> --reason "..."`.
 - **Django admin** (`/admin/`, or `ADMIN_URL`) is for superusers only and is read-only for users and audit events.
 
 `PYTHONUTF8=1` makes Python read and write UTF-8 (Turkish text) whatever the Windows code page is. Set it in every terminal you use for this project.

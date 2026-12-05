@@ -262,3 +262,54 @@ def create_superuser(
         after=snapshot(user),
     )
     return user
+
+
+@transaction.atomic
+def promote_to_superuser(email, *, reason, actor=None):
+    """Make an existing account a superuser admin, from the command line (promote_admin).
+
+    Approves the account if it is pending, sets role admin, Django admin
+    access and superuser, and marks its email verified. One audit event,
+    with the system as actor unless an existing superuser is named.
+    Like createsuperuser, only @metu.edu.tr accounts (D23).
+    """
+    from allauth.account.models import EmailAddress
+
+    User = get_user_model()
+    reason = _require_reason(reason)
+    if actor is not None and not (actor.is_superuser and actor.has_role(Role.ADMIN)):
+        raise PermissionDenied("Only an active superuser can be named as the actor.")
+    email = validate_team_email(email)
+    try:
+        target = User.objects.select_for_update().get(email=email)
+    except User.DoesNotExist:
+        raise ValidationError(f"No account with the email {email}.") from None
+    if not target.is_active:
+        raise ValidationError("This account is deactivated. Reactivate it first.")
+    address = EmailAddress.objects.filter(user=target, email=target.email).first()
+    already_verified = bool(address and address.verified)
+    if target.is_superuser and target.is_approved and target.is_staff and already_verified:
+        raise ValidationError("This account is already a superuser admin.")
+
+    before = {**snapshot(target), "email_verified": already_verified}
+    if target.approved_at is None:
+        target.approved_at = timezone.now()
+        target.approved_by = actor
+    target.role = Role.ADMIN
+    target.is_staff = True
+    target.is_superuser = True
+    target.save(update_fields=["approved_at", "approved_by", "role", "is_staff", "is_superuser"])
+    if address is None:
+        EmailAddress.objects.create(user=target, email=target.email, verified=True, primary=True)
+    elif not address.verified:
+        address.verified = True
+        address.save(update_fields=["verified"])
+    record(
+        actor=actor,
+        action=Action.USER_PROMOTE_SUPERUSER,
+        target=target,
+        before=before,
+        after={**snapshot(target), "email_verified": True},
+        reason=reason,
+    )
+    return target
