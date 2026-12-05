@@ -127,3 +127,8 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 ## D26. Activity page (2026-12-05, Milestone 2)
 
 - **Decision:** every approved role can read it (D12); filters by person, action and an Istanbul-time date range (converted to UTC bounds); 50 per page. IP addresses are shown only in the read-only Django admin. Links to a user target go to the Team page and are shown to admins only (others would get 403).
+
+## D27. promote_admin command (2026-12-05, PO request)
+
+- **Decision:** `python manage.py promote_admin <email> [--reason ...] [--actor <superuser email>]` makes an existing, active account a superuser admin: approves it if pending, sets role `admin`, staff and superuser, marks its email verified. It goes through `accounts.services.promote_to_superuser` and writes one audit event (`user.promote_superuser`, reason required; a default reason names the command), with the system as actor unless `--actor` names an active superuser (D7). Only @metu.edu.tr accounts, like `createsuperuser` (D23); the PO may relax this.
+- **Why:** the first admin signed up through the web form; the server will need the same path.
