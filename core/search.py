@@ -3,7 +3,7 @@
 Each kind of content contributes one group of results. Matching is on folded
 text (core.text.fold): every word of the query must appear in the item's stored
 `search_text`. Milestones add their own groups here (model elements and the
-glossary in 3, log entries in 4, parts in 5).
+requirements in 3, log entries in 4, parts in 5).
 """
 
 from dataclasses import dataclass, field
@@ -22,6 +22,7 @@ class Result:
     url: str
     detail: str = ""
     subteam: str = ""
+    layer: str = ""  # a model result shows its layer tag instead of a monogram
 
 
 @dataclass
@@ -48,9 +49,50 @@ def _people(words: list[str]) -> Group:
     return Group("People", results)
 
 
+def _matching(queryset, words):
+    for word in words:
+        queryset = queryset.filter(search_text__contains=word)
+    return queryset
+
+
+def _model_elements(words: list[str]) -> Group:
+    from arch.audit_display import node_url
+    from arch.models import Node
+
+    nodes = _matching(Node.objects.live().select_related("layer"), words)
+    results = [
+        Result(
+            title=node.label,
+            url=node_url(node),
+            detail=f"{node.get_kind_display()} · {node.layer.name}",
+            layer=node.layer.key,
+        )
+        for node in nodes[:LIMIT]
+    ]
+    return Group("Model elements", results)
+
+
+def _requirements(words: list[str]) -> Group:
+    from arch.models import Requirement
+
+    reqs = _matching(Requirement.objects.live(), words)
+    url = reverse("architecture")
+    results = [
+        Result(
+            title=f"{req.key} {req.text}",
+            url=f"{url}?layer=sa#req-{req.key}",
+            detail=f"Requirement · {req.get_method_display()}",
+            layer="sa",
+        )
+        for req in reqs[:LIMIT]
+    ]
+    return Group("Requirements", results)
+
+
 def search(query: str) -> list[Group]:
     """Groups with at least one result, for a query; empty for a blank query."""
     words = fold(query).split()
     if not words:
         return []
-    return [group for group in (_people(words),) if group.results]
+    groups = (_people(words), _model_elements(words), _requirements(words))
+    return [group for group in groups if group.results]

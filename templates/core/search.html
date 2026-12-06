@@ -7,14 +7,14 @@
   <input id="bigq" name="q" type="search" value="{{ query }}" placeholder="A name, a part, a log entry…" {% if not query %}autofocus{% endif %} enterkeyhint="search">
   <button class="btn pri" type="submit">Search</button>
 </form>
-<p class="covers">Finds people now; requirements and model elements arrive in Milestone 3, log entries in 4, parts in 5. Turkish letters are optional: “arici” finds “Arıcı”.</p>
+<p class="covers">Finds people, model elements and requirements; log entries arrive in Milestone 4, parts in 5. Turkish letters are optional: “arici” finds “Arıcı”.</p>
 {% if query %}
   {% for group in groups %}
   <h2 class="sect">{{ group.label }} <span class="n">{{ group.results|length }}</span></h2>
   <div class="people">
     {% for r in group.results %}
     <article class="person-row">
-      <span class="mono sub-{{ r.subteam|default:'none' }}" aria-hidden="true">{{ r.title|slice:":1" }}{{ r.title.split|last|slice:":1" }}</span>
+      {% if r.layer %}<span class="ly ly-{{ r.layer }}" aria-hidden="true">{{ r.layer|upper }}</span>{% else %}<span class="mono sub-{{ r.subteam|default:'none' }}" aria-hidden="true">{{ r.title|slice:":1" }}{{ r.title.split|last|slice:":1" }}</span>{% endif %}
       <h3><a href="{{ r.url }}">{{ r.title }}</a></h3>
       <div class="meta">{{ r.detail }}</div>
     </article>

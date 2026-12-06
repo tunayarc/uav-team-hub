@@ -5,3 +5,8 @@ class ProgressConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "progress"
     verbose_name = "Progress rail"
+
+    def ready(self):
+        from .audit_display import register
+
+        register()
