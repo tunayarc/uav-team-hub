@@ -230,3 +230,6 @@ visual/snapshot_failures/
 
 # Duplicate install folder of the skills CLI; the skills live in .claude/skills
 .agents/
+
+# Personal Claude Code settings (permissions on this machine); never shared
+.claude/settings.local.json
