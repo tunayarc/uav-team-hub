@@ -58,7 +58,8 @@ Why these typefaces:
 | `--raised` | #ffffff | #161a21 | top bar, phase bar, panels, menus, the current item |
 | `--ink` | #10141a | #e6ebf1 | text |
 | `--muted` | #525c68 | #97a2b0 | secondary text (≥ 4.5:1) |
-| `--line` | #dde1e7 | #262d37 | hairlines, input borders |
+| `--line` | #dde1e7 | #262d37 | hairlines, dividers |
+| `--edge` | #838b94 | #646d7a | form field boundaries: every input, select and textarea (≥ 3:1 on `--bg` and `--raised`, WCAG 1.4.11; `tokens.py` refuses less) |
 | `--brand` | #b82390 | #ff6bcf | the one primary action and active states only |
 | `--on-brand` | #ffffff | #0e1116 | text on a brand button |
 

@@ -27,6 +27,7 @@ color-scheme:light dark;
 --ink:light-dark(#10141a,#e6ebf1);
 --muted:light-dark(#525c68,#97a2b0);
 --line:light-dark(#dde1e7,#262d37);
+--edge:light-dark(#838b94,#646d7a);
 --on-brand:light-dark(#ffffff,#0e1116);
 --oa:light-dark(#ac5300,#ef7b20);--oa-fill:#ff9044;
 --sa:light-dark(#007e1f,#42af4d);--sa-fill:#61cc69;

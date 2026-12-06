@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 
 from palette import INK_ON_FILL, TEXT_MIN, Direction, Mode, Swatch, contrast, report, solve  # noqa: E402
 
+EDGE_MIN = 3.0  # WCAG 1.4.11: boundaries of controls against what is around them
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "static" / "css" / "tokens.css"
 
@@ -57,8 +58,14 @@ THEMES = {
         direction=Direction(
             key="hub",
             brand=Swatch("brand", "Brand · flight-director magenta", "brand", 342, 0.21, 0.74),
-            light=Mode(bg="#f4f5f7", raised="#ffffff", ink="#10141a", muted="#525c68", line="#dde1e7"),
-            dark=Mode(bg="#0e1116", raised="#161a21", ink="#e6ebf1", muted="#97a2b0", line="#262d37"),
+            light=Mode(
+                bg="#f4f5f7", raised="#ffffff", ink="#10141a", muted="#525c68", line="#dde1e7",
+                edge="#838b94",
+            ),
+            dark=Mode(
+                bg="#0e1116", raised="#161a21", ink="#e6ebf1", muted="#97a2b0", line="#262d37",
+                edge="#646d7a",
+            ),
         ),
         font_display='"Archivo", system-ui, sans-serif',
         font_text='"Atkinson Hyperlegible Next", system-ui, sans-serif',
@@ -123,6 +130,14 @@ def build(name: str) -> str:
         ratio = contrast(d.solved["brand"][mode], on_brand[mode])
         if ratio < TEXT_MIN:
             result["failures"].append(f"{mode} button text on brand {ratio:.2f}")
+    edge = {}
+    for mode in ("light", "dark"):
+        m = getattr(d, mode)
+        edge[mode] = m.edge or m.muted  # a theme without its own edge uses muted
+        for surface in ("bg", "raised"):
+            ratio = contrast(edge[mode], getattr(m, surface))
+            if ratio < EDGE_MIN:
+                result["failures"].append(f"{mode} field edge on {surface} {ratio:.2f}")
     if result["failures"]:
         raise SystemExit("Contrast failures:\n" + "\n".join(result["failures"]))
 
@@ -153,6 +168,7 @@ def build(name: str) -> str:
     ]
     for token in ("bg", "raised", "ink", "muted", "line"):
         lines.append(f"--{token}:{ld(getattr(d.light, token), getattr(d.dark, token))};")
+    lines.append(f"--edge:{ld(edge['light'], edge['dark'])};")
     lines.append(f"--on-brand:{ld(on_brand['light'], on_brand['dark'])};")
     for sw in d.swatches:
         s = d.solved[sw.key]

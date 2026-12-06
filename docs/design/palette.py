@@ -138,6 +138,7 @@ class Mode:
     ink: str
     muted: str
     line: str
+    edge: str = ""  # form field boundaries: at least 3:1 on bg and raised (WCAG 1.4.11)
 
 
 @dataclass
