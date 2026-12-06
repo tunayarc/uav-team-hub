@@ -54,5 +54,5 @@ No critical or major issue is open. Every control has a name, the filter and for
 
 ## Left open, and why
 
-- **Error messages far from their form** (finding 1). The fields are `required` and the people are a closed list, so the browser stops nearly every bad submit before it reaches the server. Moving the message next to the form needs the page to carry form errors through the redirect. Proposed for the Milestone 7 hardening pass.
-- **The layout change** (critique P1). On desktop the rail no longer runs beside the diagram from the top. Tunay may prefer the prototype's arrangement; the fix for the 9 px labels would then be a wider diagram column instead.
+- **Error messages far from their form** (finding 1). The fields are `required` and the people are a closed list, so the browser stops nearly every bad submit before it reaches the server. Moving the message next to the form needs the page to carry form errors through the redirect. Decided: the first item of Milestone 4, before the log forms (SPEC §12).
+- **The layout change** (critique P1). Decided: both. From 1800 px the rail is a full-height column beside everything; between 1181 and 1799 px the diagram spans the page and the rail sits beside the content (commit 9e82f10, snapshot at 1920 px). The V-model arrows no longer cross the PA and component-verification boxes.
