@@ -189,8 +189,16 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot):
         page.route("http://testserver/**", _serve(response.content))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.fonts.ready")
+        # A screen as tall as the page: fixed and sticky parts (top bar, tab bar,
+        # New entry button) then sit where they belong instead of mid-image.
+        for _ in range(3):
+            tall = page.evaluate("document.documentElement.scrollHeight")
+            if tall <= page.viewport_size["height"]:
+                break
+            page.set_viewport_size({"width": width, "height": tall})
+        page.evaluate("window.scrollTo(0, 0)")
         assert_snapshot(
-            page.screenshot(full_page=True, animations="disabled", caret="hide"),
+            page.screenshot(animations="disabled", caret="hide"),
             name=f"{name}-{viewport}-{theme}-{sys.platform}.png",
         )
     finally:
