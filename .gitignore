@@ -224,3 +224,9 @@ __marimo__/
 
 # UAV Team Hub: local runtime data (database, media, collected static)
 /var/
+
+# Playwright snapshot test failures (actual/expected/diff images)
+visual/snapshot_failures/
+
+# Duplicate install folder of the skills CLI; the skills live in .claude/skills
+.agents/

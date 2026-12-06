@@ -8,7 +8,8 @@ requires-python = ">=3.12"
 line-length = 100
 target-version = "py312"
 # docs/design: throwaway mockup generators (long CSS/HTML string lines), not app code.
-extend-exclude = ["*/migrations/*", "docs/design"]
+# .claude: vendored third-party skills (kept byte-identical to their source).
+extend-exclude = ["*/migrations/*", "docs/design", ".claude"]
 
 [tool.ruff.lint]
 # pycodestyle, pyflakes, isort, bugbear, pyupgrade, django, simplify
@@ -18,3 +19,8 @@ select = ["E", "W", "F", "I", "B", "UP", "DJ", "SIM"]
 DJANGO_SETTINGS_MODULE = "config.test_settings"
 python_files = ["test_*.py", "tests.py"]
 addopts = "--strict-markers"
+# visual/ holds the Playwright snapshot tests: they run on their own with
+# `pytest visual` (their clock is frozen for the whole session).
+norecursedirs = [".*", "*.egg", "build", "dist", "node_modules", "venv", "visual"]
+playwright_visual_snapshots_path = "visual/__snapshots__"
+playwright_visual_snapshot_failures_path = "visual/snapshot_failures"
