@@ -19,6 +19,29 @@
     });
   });
   document.addEventListener("click", () => hideTips(null));
+
+  // One tab stop for all the dots (roving tabindex): the dot for "now" (the
+  // current date, else the next one) takes the stop; arrow keys, Home and End
+  // move along the line. On a phone the phase-line button covers the dots and
+  // opens the same dates as a list, so the dots leave the tab order there.
+  const dotButtons = [...dots].map((d) => d.querySelector("button"));
+  const phone = window.matchMedia("(max-width:760px)");
+  let stop = Math.max(0, [...dots].findIndex((d) => !d.classList.contains("done")));
+  const rove = () => dotButtons.forEach((b, i) => {
+    b.tabIndex = !phone.matches && i === stop ? 0 : -1;
+  });
+  dotButtons.forEach((button, i) => {
+    button.addEventListener("focus", () => { stop = i; rove(); });
+    button.addEventListener("keydown", (event) => {
+      const last = dotButtons.length - 1;
+      const to = { ArrowRight: i + 1, ArrowDown: i + 1, ArrowLeft: i - 1, ArrowUp: i - 1, Home: 0, End: last }[event.key];
+      if (to === undefined) return;
+      event.preventDefault();
+      dotButtons[Math.min(last, Math.max(0, to))].focus();
+    });
+  });
+  phone.addEventListener("change", rove);
+  rove();
   const phToggle = document.querySelector(".ph-toggle");
   const syncPhases = () => {
     const open = root.dataset.phases === "open";

@@ -264,3 +264,38 @@ def test_phone_rules(name, width, scene, browser):
         assert page.evaluate(SMALL_TARGETS) == []
     finally:
         context.close()
+
+
+PHASE_STOPS = "[...document.querySelectorAll('.dot button')].filter(b => b.tabIndex === 0).length"
+FOCUSED = "document.activeElement.closest('.dot')?.querySelector('.tip b')?.textContent ?? ''"
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_phase_dots_are_one_tab_stop(viewport, scene, browser):
+    """DESIGN.md §6: Tab reaches the dots once; the arrow keys move along them."""
+    response = _client("admin", scene).get("/calendar/")
+    width, height = VIEWPORTS[viewport]
+    context = browser.new_context(viewport={"width": width, "height": height})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto("http://testserver/calendar/")
+        if viewport == "phone":
+            assert page.evaluate(PHASE_STOPS) == 0  # the phase-line button is the stop
+            return
+        assert page.evaluate(PHASE_STOPS) == 1
+        page.focus(".dot button[tabindex='0']")
+        first = page.evaluate(FOCUSED)
+        nxt = page.evaluate("document.querySelector('.ph-next b').textContent")
+        assert first.endswith(nxt)  # the next date takes the stop (none is current)
+        page.keyboard.press("ArrowRight")
+        second = page.evaluate(FOCUSED)
+        assert second not in ("", first)
+        assert page.evaluate(PHASE_STOPS) == 1  # the stop moved with the focus
+        page.keyboard.press("Home")
+        page.keyboard.press("ArrowLeft")  # stays on the first dot
+        assert page.evaluate("document.activeElement === document.querySelector('.dot button')")
+        page.keyboard.press("Tab")  # leaves the line in one step
+        assert page.evaluate("!document.activeElement.closest('.track')")
+    finally:
+        context.close()
