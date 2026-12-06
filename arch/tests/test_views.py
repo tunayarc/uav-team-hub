@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from accounts.models import Role
 from arch.models import Edge, Node
+from arch.page import VM_ARROWS, vm_rects, vmodel
 from audit.actions import Action
 
 PAGE = reverse("architecture")
@@ -240,3 +241,21 @@ def test_a_script_request_gets_the_page_not_a_redirect(member_client, imported):
 def test_only_the_architecture_page_loads_its_script(viewer_client, imported):
     assert "js/arch.js" in viewer_client.get(PAGE).content.decode()
     assert "js/arch.js" not in viewer_client.get(reverse("glossary")).content.decode()
+
+
+def test_vmodel_arrows_cross_no_box():
+    """The design and verification arrows run around the boxes, never through a box or its text."""
+
+    class NoRail:
+        def phase(self, key):
+            return None
+
+    rects = vm_rects(vmodel(NoRail()))
+    for arrow in VM_ARROWS:
+        for (x1, y1), (x2, y2) in zip(arrow, arrow[1:], strict=False):
+            steps = max(abs(x2 - x1), abs(y2 - y1))
+            for i in range(steps + 1):
+                px = x1 + (x2 - x1) * i / steps
+                py = y1 + (y2 - y1) * i / steps
+                for x, y, w, h in rects:
+                    assert not (x < px < x + w and y < py < y + h), (arrow, (px, py), (x, y))

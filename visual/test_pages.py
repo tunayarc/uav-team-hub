@@ -1,4 +1,5 @@
-"""Every page at 390 and 1440 px, in light and dark, against committed baselines.
+"""Every page at 390 and 1440 px, in light and dark, against committed baselines;
+the Architecture page also at 1920 px, where the rail becomes a column.
 
 Run: `pytest visual` (after `playwright install chromium`). A changed page
 fails with the actual, expected and diff images in visual/snapshot_failures/.
@@ -30,6 +31,8 @@ from deadlines.models import Deadline, Kind  # noqa: E402
 from .conftest import NOW  # noqa: E402
 
 VIEWPORTS = {"phone": (390, 844), "desktop": (1440, 900)}
+WIDE = (1920, 1080)  # DESIGN.md §4: from 1800 px the Architecture rail is a column
+WIDE_PAGES = ("architecture",)
 THEMES = ("light", "dark")
 
 
@@ -225,6 +228,16 @@ def _serve(html: bytes):
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 @pytest.mark.parametrize("name", PAGES)
 def test_page(name, viewport, theme, scene, browser, assert_snapshot, request):
+    _snapshot(name, viewport, VIEWPORTS[viewport], theme, scene, browser, assert_snapshot, request)
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("name", WIDE_PAGES)
+def test_wide_page(name, theme, scene, browser, assert_snapshot, request):
+    _snapshot(name, "wide", WIDE, theme, scene, browser, assert_snapshot, request)
+
+
+def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, request):
     who, path = PAGES[name]
     if name in MODEL_PAGES:
         request.getfixturevalue("model")
@@ -233,7 +246,7 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot, request):
     response = _client(who, scene).get(path)
     assert response.status_code == 200, f"{path} answered {response.status_code}"
 
-    width, height = VIEWPORTS[viewport]
+    width, height = size
     context = browser.new_context(
         viewport={"width": width, "height": height},
         color_scheme=theme,

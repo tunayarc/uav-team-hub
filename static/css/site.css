@@ -377,6 +377,12 @@ main.auth{padding-top:40px}
 .arch-head{grid-area:head;min-width:0}
 .arch-main{grid-area:main;min-width:0}
 .arch>.prail{grid-area:rail}
+/* From 1800 px the page takes the whole width and the rail becomes a column beside the head and
+   the content; the 1fr row takes the rail's extra height, so no gap opens under the head. */
+@media (min-width:1800px){
+  main.wide{max-width:none}
+  .arch{grid-template-columns:minmax(0,1fr) 24rem;grid-template-rows:auto 1fr;grid-template-areas:"head rail" "main rail"}
+}
 .lg-sa,.dia-sa,.vm-sa{--L:var(--sa);--L-fill:var(--sa-fill)}
 .lg-oa,.dia-oa,.vm-oa{--L:var(--oa);--L-fill:var(--oa-fill)}
 .lg-la,.dia-la,.vm-la{--L:var(--la);--L-fill:var(--la-fill)}
@@ -423,7 +429,7 @@ main.auth{padding-top:40px}
 html:not(.js) .dia{display:none}
 .dia-tools{display:flex;gap:8px;margin-bottom:8px}
 .dia-canvas{background:var(--raised);border-radius:var(--radius-lg);padding:8px}
-.dia-canvas svg{display:block;width:100%;height:auto;font-family:var(--font-text)}
+.dia-canvas svg{display:block;width:100%;max-width:80rem;margin-inline:auto;height:auto;font-family:var(--font-text)}
 .dia .n rect.box{fill:color-mix(in oklab,var(--L-fill) 26%,var(--raised));stroke:var(--L);stroke-width:1.3}
 .dia .n.c rect.box{fill:color-mix(in oklab,var(--L-fill) 7%,var(--raised))}
 .dia .n.custom rect.box{stroke:var(--ink);stroke-width:2.2}

@@ -21,9 +21,9 @@ and links to it. Rendered by the server: no script needed.{% endcomment %}
       <rect class="vm-bar" x="{{ c.rtx }}" y="{{ c.bar_y }}" width="{{ b.bar }}" height="3" rx="1.5"/>
     </a>
     {% endwith %}{% endfor %}
-    <rect class="vm-build" x="335" y="284" width="330" height="40" rx="9"/>
+    {% with x=vm_build.0 y=vm_build.1 w=vm_build.2 h=vm_build.3 %}<rect class="vm-build" x="{{ x }}" y="{{ y }}" width="{{ w }}" height="{{ h }}" rx="9"/>{% endwith %}
     <text class="vm-t" x="500" y="309" text-anchor="middle">Build and code (implementation)</text>
-    <path class="vm-flow" d="M180 214 L330 300" marker-end="url(#va)"/><path class="vm-flow" d="M670 300 L820 214" marker-end="url(#va)"/>
+    {% for d in vm_paths %}<path class="vm-flow" d="{{ d }}" marker-end="url(#va)"/>{% endfor %}
     <text class="vm-note" x="20" y="320">Design: top down</text><text class="vm-note" x="980" y="320" text-anchor="end">Verification: bottom up</text>
   </svg>
   <figcaption id="vm-cap">V-model: design goes down the left, from what is needed to which hardware; verification comes back up the right, each phase checked against the layer opposite it.</figcaption>

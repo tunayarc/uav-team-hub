@@ -131,6 +131,28 @@ def vmodel(the_rail) -> list[VBox]:
     return boxes
 
 
+# The build box at the foot of the V, and the two arrows that join it to the PA box (down the
+# design side) and to the component-verification box (up the verification side). The arrows are
+# elbows under the boxes, so they never cross a box or its text (test_vmodel_arrows_cross_no_box).
+VM_BOX = (230, 50)  # width, height of every layer and phase box
+VM_BUILD = (335, 284, 330, 40)  # x, y, width, height
+VM_ARROWS = (
+    ((290, 262), (290, 304), (333, 304)),
+    ((667, 304), (710, 304), (710, 264)),
+)
+
+
+def vm_rects(boxes: list[VBox]) -> list[tuple[int, int, int, int]]:
+    """Every box of the figure as (x, y, width, height)."""
+    w, h = VM_BOX
+    rects = [(b.x, b.y, w, h) for b in boxes] + [(b.rx, b.y, w, h) for b in boxes]
+    return rects + [VM_BUILD]
+
+
+def vm_paths() -> list[str]:
+    return ["M" + " L".join(f"{x} {y}" for x, y in arrow) for arrow in VM_ARROWS]
+
+
 def node_json(node, progress, match, owner_names) -> dict:
     p = progress.get(node.pk)
     return {
@@ -225,6 +247,8 @@ def build(viewer, layer_key: str, node_key: str, owner: str) -> dict:
         "tbd_count": sum(1 for n in nodes if n.state == "tbd"),
         "rail": the_rail,
         "vmodel": vmodel(the_rail),
+        "vm_build": VM_BUILD,
+        "vm_paths": vm_paths(),
         "can_edit": can_edit,
         "page_title": "Architecture",
         "sheet": layer.code,
