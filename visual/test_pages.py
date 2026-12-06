@@ -143,6 +143,15 @@ PAGES = {
 }
 
 
+def _client(who: str | None, scene: Scene) -> Client:
+    """A test client signed in as the page's viewer (None: signed out)."""
+    client = Client()
+    if who:
+        viewers = {"admin": scene.admin, "member": scene.deniz, "pending": scene.pending}
+        client.force_login(viewers[who])
+    return client
+
+
 def _serve(html: bytes):
     """Answer the browser: the page Django rendered, and static files from disk.
 
@@ -168,14 +177,7 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot):
     who, path = PAGES[name]
     if callable(path):
         path = path(scene)
-    client = Client()
-    if who == "admin":
-        client.force_login(scene.admin)
-    elif who == "member":
-        client.force_login(scene.deniz)
-    elif who == "pending":
-        client.force_login(scene.pending)
-    response = client.get(path)
+    response = _client(who, scene).get(path)
     assert response.status_code == 200, f"{path} answered {response.status_code}"
 
     width, height = VIEWPORTS[viewport]
@@ -201,5 +203,52 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot):
             page.screenshot(animations="disabled", caret="hide"),
             name=f"{name}-{viewport}-{theme}-{sys.platform}.png",
         )
+    finally:
+        context.close()
+
+
+# DESIGN.md §7: on a phone nothing scrolls sideways and every tap target is at
+# least 44 × 44 px. Exceptions: links inside a sentence (WCAG 2.5.8), a
+# checkbox whose label row is the target, a card whose name link covers the
+# card, and the phase dots, which the phase-line button covers on phones.
+SMALL_TARGETS = r"""() => {
+  const out = [];
+  for (const el of document.querySelectorAll(
+      'a[href],button,input:not([type=hidden]),select,textarea,summary,label.chk')) {
+    const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+    if (!r.width || !r.height || s.visibility === 'hidden') continue;
+    if (el.tagName === 'A' && s.display === 'inline'
+        && el.parentElement.textContent.trim() !== el.textContent.trim()) continue;
+    if (el.matches('label.chk input')) continue;
+    if (el.closest('.track')) continue;
+    const box = el.matches('.person-row h3 a')
+      ? el.closest('.person-row').getBoundingClientRect() : r;
+    if (box.width < 44 || box.height < 44) {
+      const name = (el.getAttribute('aria-label') || el.textContent || '').trim();
+      out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${name.slice(0, 30)}"`
+        + ` ${Math.round(box.width)}x${Math.round(box.height)}`);
+    }
+  }
+  return out;
+}"""
+
+
+@pytest.mark.parametrize("width", [320, 390])
+@pytest.mark.parametrize("name", PAGES)
+def test_phone_rules(name, width, scene, browser):
+    who, path = PAGES[name]
+    if callable(path):
+        path = path(scene)
+    response = _client(who, scene).get(path)
+    context = browser.new_context(
+        viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True
+    )
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
+        assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+        assert page.evaluate(SMALL_TARGETS) == []
     finally:
         context.close()

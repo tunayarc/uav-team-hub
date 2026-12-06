@@ -132,7 +132,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 ┌──────────────────────────────────────┐
 │ ✈ (🔍) Next deadline  Competition     │  ← sticky top bar
 │        41 days to go  T−277 days est. │
-│ |◆─◇─◇─○─○─○─○─○─○─○─○            ⌄  │  ← phase line (tap a dot for its tooltip)
+│ |◆─◇─◇─○─○─○─○─○─○─○─○            ⌄  │  ← phase line: one button, opens the list
 │ Next: İHA/SİHA decision · 41 days     │
 ├──────────────────────────────────────┤
 │ Page title                            │
@@ -145,8 +145,8 @@ The rail is always collapsed to icons, and the account button shows only the mon
 └──────────────────────────────────────┘
 ```
 
-- **Top bar:** shrinks to logo, the two countdowns and a search button that opens the Search page.
-- **Phase line:** the line and the chevron, with the "Next" label under them. Tapping a dot shows its tooltip; the chevron opens the full list as a vertical list.
+- **Top bar:** shrinks to logo, search button (opens the Search page) and the two countdowns, each 44 px tall. Below 360 px the logo gives way (the Architecture tab is the same link), so the countdowns never collide or clip down to 320 px.
+- **Phase line:** the line and the chevron, with the "Next" label under them. The dots are too close for 44 px targets, so the whole line is one 44 px button (the chevron's) that opens the full list of dates as a vertical list; the dots only show where the team stands, and the tooltips are desktop-only.
 - **Tab bar:** Architecture, Log, Tests, Inventory, and More. More opens a sheet with Glossary, Calendar, Team and Activity, then the account items and the Display switch. When a More page is open, More is highlighted.
 - **New entry:** a floating raised button (magenta plus, ink word) above the tab bar on every page, for members and admins. It is the fastest route to a log entry (§7).
 - Content is a single column. The timeline puts the day heading above its events; filters fold behind a "Filters" button. Nothing scrolls sideways.
@@ -242,7 +242,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
    - New frequent actions get a key, shown as `<kbd>` on the button and listed here.
 5. **Focus is always visible:** a 2 px brand outline (`:focus-visible`). Never remove it.
 6. **Nothing scrolls sideways** at any width from 320 px up. Tables become labelled blocks on a phone, and long words wrap (`overflow-wrap: anywhere` for emails and ids). The only exception is a tab strip inside a page, which may scroll with a fade at its edge.
-7. **Touch targets** are at least 44 px tall on a phone.
+7. **Touch targets** are at least 44 × 44 px on a phone: a rule, checked for every page at 320 and 390 px. Buttons, disclosures (`summary`), filter fields and checkbox rows grow to 44 px; a link that stands alone (not inside a sentence) gets a 44 px row (`.go`, and the links of an open timeline event); a card whose name is a link is the link's target as a whole (`.person-row`). Links inside a sentence are the only exception (WCAG 2.5.8).
 8. **Server truth:** hiding a button is never the permission check (CLAUDE.md rule 5).
 
 ## 8. Character, copy and motion

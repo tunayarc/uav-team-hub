@@ -5,5 +5,5 @@
 <div><span class="badge off">Deactivated</span></div>
 {% element h1 %}Account deactivated{% endelement %}
 <p>An admin has deactivated this account, so it cannot sign in. If you think this is a mistake, ask a team admin to reactivate it.</p>
-<p><a href="{% url 'account_login' %}">Back to sign in</a></p>
+<p><a class="go" href="{% url 'account_login' %}">Back to sign in</a></p>
 {% endblock content %}

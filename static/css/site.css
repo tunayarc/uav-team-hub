@@ -304,6 +304,10 @@ main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
 .person-row .mono{width:46px;height:46px;font-size:15px;grid-row:span 2}
 .person-row h3{font:600 var(--step-2)/1.2 var(--font-text);font-stretch:100%}
 .person-row h3 a{text-decoration:none}
+/* The whole card is the link's target (44 px rule on phones); Manage sits above it. */
+.person-row{position:relative}
+.person-row h3 a::before{content:"";position:absolute;inset:0;border-radius:var(--radius-lg)}
+.person-row .manage{position:relative;z-index:1}
 .person-row h3 a:hover{text-decoration:underline}
 .person-row .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:var(--step--1);color:var(--muted)}
 .person-row .meta .subt{color:var(--ink)}
@@ -385,20 +389,28 @@ main.auth{padding-top:40px}
 
 /* ---- phone (390 px class): tab bar, compact top bar and phase strip ----------- */
 @media (max-width:760px){
-  .topbar{gap:12px;padding:8px 14px 2px;position:sticky;top:0;z-index:20;padding-top:max(8px,env(safe-area-inset-top))}
+  /* Phone: every tap target is at least 44 px (DESIGN.md §7). */
+  .topbar{gap:6px;padding:4px 10px 0;position:sticky;top:0;z-index:20;padding-top:max(4px,env(safe-area-inset-top))}
+  .logo{flex:0 0 44px;height:44px;justify-content:center}
   .logo span{display:none}
   .logo .mark{width:26px;height:26px}
-  .countdowns{flex:1;gap:18px}
+  .countdowns{flex:1;gap:14px;justify-content:space-between;min-width:0}
+  .cd{min-height:44px}
+  .est{padding:1px 5px;margin-left:2px}
   .cd{max-width:none}
   .cd-l{font-size:11.5px}
   .cd-n b{font-size:19px}
   .cd-n{font-size:11.5px}
-  .searchbtn{margin-left:0;width:38px;height:38px;background:var(--bg)}
+  .searchbtn{margin-left:0;width:44px;height:44px;flex:0 0 44px;background:var(--bg)}
   .newentry,.me{display:none}
-  .phases{padding:0 14px 8px}
-  .ph-bar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"track toggle" "next next";gap:0 8px}
-  .track{grid-area:track}
-  .ph-toggle{grid-area:toggle;width:28px;height:28px}
+  .phases{padding:0 14px 6px}
+  /* The dots are too close for 44 px targets: the whole line is one button
+     that opens the full list of dates; the dots only show where we are. */
+  .ph-bar{grid-template-columns:minmax(0,1fr) 28px;grid-template-areas:"track toggle" "next next";gap:0 8px}
+  .track{grid-area:track;margin-block:10px}
+  .tip{display:none}
+  .ph-toggle{grid-column:1/-1;grid-row:1;z-index:3;width:100%;height:44px;justify-items:end;border-radius:var(--radius)}
+  .ph-toggle:hover{background:transparent}
   .ph-next{grid-area:next;max-width:none;font-size:12.5px}
   .ph-full ol{grid-auto-flow:row;gap:12px}
   .ph{grid-template-columns:7.5rem minmax(0,1fr);padding:0 0 0 22px;gap:2px 12px}
@@ -445,6 +457,12 @@ main.auth{padding-top:40px}
   .chg{grid-template-columns:1fr;gap:0}
   .chg dd{margin-bottom:8px}
   .filtbtn{display:inline-flex;justify-self:start}
+  .btn,.btn.sm{min-height:44px}
+  .manage summary{min-height:44px;min-width:44px}
+  /* Links that stand alone (not inside a sentence) get a 44 px row. */
+  .go,.tl-meta dd a,.tl-recs a,.lf .hint>a[href*="password/reset"]{display:inline-flex;align-items:center;min-height:44px}
+  .lf .chk{min-height:44px}
+  .ff select,.ff input{min-height:44px}
   .filters{display:grid;gap:12px;margin-bottom:28px}
   .ff{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   .ff label{display:grid;gap:4px}
@@ -458,6 +476,12 @@ main.auth{padding-top:40px}
   .bigsearch{flex-direction:column}
   .bare .topbar,.bare main{padding-inline:18px}
   .bare .logo span{display:inline}
+}
+
+/* Very small phones (320–359 px): the logo gives way to the countdowns; the
+   Architecture tab in the tab bar is the same link. */
+@media (max-width:359px){
+  .app .topbar .logo{display:none}
 }
 
 /* ---- motion: transform and opacity only, under 200 ms, none when reduced -------- */
