@@ -19,6 +19,13 @@ class Action(models.TextChoices):
     DEADLINE_CREATE = "deadline.create", "Added calendar date"
     DEADLINE_UPDATE = "deadline.update", "Edited calendar date"
     DEADLINE_DELETE = "deadline.delete", "Deleted calendar date"
+    MODEL_IMPORT = "model.import", "Imported the model"
+    NODE_OWNER_CHANGE = "node.owner_change", "Changed element owner"
+    EDGE_OWNER_CHANGE = "edge.owner_change", "Changed interface owner"
+    PROGRESS_TICK = "progress.tick", "Ticked a step"
+    PROGRESS_UNTICK = "progress.untick", "Unticked a step"
+    PROGRESS_ITEM_ADD = "progress.item_add", "Added a step"
+    PROGRESS_ITEM_DELETE = "progress.item_delete", "Deleted a step"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them
@@ -30,5 +37,7 @@ REASON_REQUIRED = frozenset(
         Action.USER_REACTIVATE,
         Action.USER_PROMOTE_SUPERUSER,
         Action.DEADLINE_DELETE,
+        Action.PROGRESS_UNTICK,
+        Action.PROGRESS_ITEM_DELETE,
     }
 )
