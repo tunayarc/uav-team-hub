@@ -37,7 +37,7 @@ kbd{font:600 12px/1 var(--font-text);color:var(--muted);border-radius:var(--radi
 .search{position:relative;flex:1 1 280px;max-width:420px;display:flex;align-items:center}
 .search .i{position:absolute;left:14px;color:var(--muted);width:18px;height:18px;pointer-events:none}
 .search input{width:100%;min-height:40px;padding:0 44px 0 42px;border:1px solid var(--edge);border-radius:var(--radius-pill);background:var(--bg);font-size:var(--step-0)}
-.search input::placeholder{color:var(--muted)}
+::placeholder{color:var(--muted);opacity:1}  /* the UA grey falls under 4.5:1 in dark */
 .search input:focus{outline:2px solid var(--brand);outline-offset:0}
 .search kbd{position:absolute;right:12px}
 .search input::-webkit-search-cancel-button{display:none}
