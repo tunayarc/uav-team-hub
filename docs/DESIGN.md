@@ -183,7 +183,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Filters | `form.filters[data-auto]` | One compact row of round controls that applies itself on change (`site.js` swaps the parts named in `data-swap`). Without script an Apply button shows. On a phone: a "Filters" button with the count of active filters. |
 | Tooltip | `.tip` inside a phase dot | Inverted (ink background), `--radius`, opens on hover, focus or tap, and towards the page when the dot is near an edge (`data-edge`). |
 | "This week" cards | `.week` | Tests this week, passed, partial, failed, open decisions. On the log page and the overview from Milestone 4, built from real log data; hidden until the log exists. A card lights (`.lit`, top rule in its status colour) only when its number needs attention. |
-| Tick | `.tick` | A step on the progress rail: one tap ticks it, with no confirmation (§7); the check draws itself in 180 ms (`.just`). A ticked step shows its date and person ("imported" for the prototype's ticks); unticking asks why. 26 px, 44 px on a phone. |
+| Tick | `.tick` | A step on the progress rail: one tap ticks it, with no confirmation (§7); the check draws itself in 180 ms (`.just`); while the tap is being saved the check shows faintly (the hover look) and the cursor says progress. A ticked step shows its date and person ("imported" for the prototype's ticks); unticking asks why. 26 px, 44 px on a phone. |
 | V-model | `arch/_vmodel.html` (`.vmodel`) | Server-rendered SVG: the four design layers down the left in their layer colours (each links to its diagram, the current one with a heavy edge), the four verification phases up the right with `done/total` and a teal bar (each links to its phase on the rail). Desktop and tablet only. |
 | Layer tabs | `nav.ltabs` | Links with the layer tag and the first word of its name ("Operational"; the full name for screen readers); the current one has the brand underline and `aria-current`. Below 1181 px a "Progress N %" link jumps to the rail. |
 | Diagram | `#dia` (`static/js/arch.js` from `#dia-data`) | Every box in its layer colour (a `color-mix` of the layer fill and `--raised`), container frames lighter. Own work: a heavier ink edge. To be chosen and optional: dashed. A **progress tag** on the top edge (○ / ◐ / ✓ plus `done/total`, in the status colours). An **owner dot** (subteam colour) top right. The owner filter fades what does not match to 65 % (`.faded`; never `.dim`, which is the dimension line), so labels keep 4.5:1; the selected box has a brand outline, its flows turn ink with their labels, and the other boxes fade the same way while the other flows step back to 25 %. Boxes are links: Tab and Enter select, and the address follows. Without script the figure is hidden and the element list does its job. |
@@ -314,8 +314,8 @@ Checked on every test run by `core/tests/test_budget.py` (D39). A change that br
 
 | Rule | Limit | Now |
 |---|---|---|
-| JavaScript | No framework, no build step: `static/js/site.js` only | 1 file |
-| CSS + JS, gzipped | under 100 KB | about 11 KB |
+| JavaScript | No framework, no build step: `static/js/site.js` on every page, `static/js/arch.js` on the Architecture page only | 2 files |
+| CSS + JS, gzipped | under 100 KB | about 20 KB on the Architecture page, 15 KB elsewhere |
 | Fonts | at most 2 families; latin and latin-ext subsets; only the weights and widths used; under 160 KB for all files | 2 families, 4 files, 147 KB (the latin-ext files load only when the page has such letters) |
 | Font loading | the latin files and Atkinson's latin-ext file (Turkish letters in body text) preloaded in `base.html`; `font-display: swap`; a metric-matched Arial fallback per family | yes |
 | Layout shift on load | none: no box may size itself to text that changes when the fonts arrive (fixed widths for the logo, countdowns, "Next" label, title block) | CLS 0 in most cold loads, at most 0.003 |

@@ -432,6 +432,7 @@ html:not(.js) .dia{display:none}
 .dia .n.c text{font-weight:700;font-size:14px}
 .dia .n:not(.c){cursor:pointer}
 .dia .n:focus-visible{outline:none}
+.dia a.n:not(.sel):hover rect.box{stroke-width:2.6}
 .dia .n:focus-visible rect.box,.dia .n.sel rect.box{stroke:var(--brand);stroke-width:3}
 /* dimmed boxes keep their label at 4.5:1 or more (ink at 65 %); flows step back further */
 .dia .n.faded,.dia .n.out{opacity:.65}
@@ -538,7 +539,8 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;font:700
 .tk{margin:0}
 .tick{display:inline-grid;place-items:center;width:26px;height:26px;margin-top:1px;padding:0;border:1.5px solid var(--edge);border-radius:var(--radius-sm);background:var(--bg);color:var(--ink)}
 .tick .i{width:18px;height:18px;opacity:0;transform:scale(.6);transition:transform var(--base) var(--ease),opacity var(--base) var(--ease)}
-button.tick:hover .i{opacity:.35;transform:none}
+button.tick:hover .i,button.tick:disabled .i{opacity:.35;transform:none}
+button.tick:disabled{cursor:progress}
 .tick.on{border-color:transparent;background:var(--pass-fill);color:var(--on-fill)}
 .tick.on .i{opacity:1;transform:none}
 .tick.on.just .i{animation:tickin var(--base) var(--ease)}
