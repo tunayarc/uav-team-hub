@@ -1,5 +1,6 @@
 """The Calendar page and its changes: admins only, audited, soft delete with a reason."""
 
+import re
 from datetime import date, time
 
 import pytest
@@ -169,3 +170,9 @@ def test_add_and_edit_forms_carry_the_time_of_day(admin_client_app, admin_user):
 
     assert html.count('name="time"') == Deadline.objects.live().count() + 1  # each edit + add
     assert 'name="time" value="23:59"' in html
+
+
+def test_calendar_forms_have_unique_ids(admin_client_app):
+    html = admin_client_app.get(reverse("calendar")).content.decode()
+    ids = re.findall(r'\sid="([^"]+)"', html)
+    assert ids and len(ids) == len(set(ids)), sorted(i for i in ids if ids.count(i) > 1)

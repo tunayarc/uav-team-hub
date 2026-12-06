@@ -13,6 +13,12 @@ from .forms import DeadlineForm, DeleteForm
 from .models import Deadline
 from .timeline import build
 
+ADD_IDS = "add_%s"  # the add form and each edit form share a page: one set of ids each
+
+
+def _edit_ids(pk: int) -> str:
+    return f"date{pk}_%s"
+
 
 def _page(request, *, add_form=None, edit_pk=None, edit_form=None, status=200):
     deadlines = list(Deadline.objects.live())
@@ -23,7 +29,7 @@ def _page(request, *, add_form=None, edit_pk=None, edit_form=None, status=200):
             "stage": stage,
             "form": edit_form
             if stage.deadline.pk == edit_pk
-            else DeadlineForm(instance=stage.deadline),
+            else DeadlineForm(instance=stage.deadline, auto_id=_edit_ids(stage.deadline.pk)),
             "open": stage.deadline.pk == edit_pk,
         }
         for stage in timeline.stages
@@ -36,7 +42,7 @@ def _page(request, *, add_form=None, edit_pk=None, edit_form=None, status=200):
             "page_title": "Calendar",
             "rows": rows,
             "can_edit": can_edit,
-            "add_form": add_form or DeadlineForm(),
+            "add_form": add_form or DeadlineForm(auto_id=ADD_IDS),
             "add_open": add_form is not None,
             "sheet_counts": [("Dates", len(deadlines)), ("Estimated", estimated)],
         },
@@ -57,7 +63,7 @@ def _back(pk=None):
 @role_required(Role.ADMIN)
 @require_POST
 def add(request):
-    form = DeadlineForm(request.POST)
+    form = DeadlineForm(request.POST, auto_id=ADD_IDS)
     if not form.is_valid():
         return _page(request, add_form=form, status=400)
     try:
@@ -72,7 +78,7 @@ def add(request):
 @role_required(Role.ADMIN)
 @require_POST
 def edit(request, pk):
-    form = DeadlineForm(request.POST)
+    form = DeadlineForm(request.POST, auto_id=_edit_ids(pk))
     if not form.is_valid():
         return _page(request, edit_pk=pk, edit_form=form, status=400)
     try:
