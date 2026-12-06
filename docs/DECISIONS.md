@@ -329,3 +329,38 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** the product owner wants it as an option beside our own dark theme. Generating it from the same script keeps every page on tokens and keeps the contrast checks.
 - **Rejected:** a hand-written override stylesheet. It would bypass the token checks and drift from the meaning families.
 
+## D47. Rule checks and the score read only typed measurements (2026-12-06, PO decision; adds to SPEC §6)
+
+- **Decision:**
+  - A registry of measurement types (code, English label, unit), admin-edited and audited. The first set: `setup_time` s, `failsafe_reaction` s, `lap_time` s, `drop_error_2x2` m, `drop_error_4x4` m, `takeoff_mass` g.
+  - Test and flight log entries pick a type from the list and give a value; the unit comes from the type.
+  - Rule checks and the score compute only with these.
+  - Free key/value/unit rows may be added for information; nothing reads them.
+- **Why:** a check that parses free text ("setup ~7,5 dk") would silently miss or misread values, so a violation alert could stay silent. Fixed codes and units make every check exact.
+- **Rejected:**
+  - Free key/value rows for everything: misspelt keys and mixed units.
+  - One fixed column per measurement on the log entry: every new measurement type would need a migration.
+
+## D48. The technical-inspection date is a team calendar date (2026-12-06, PO decision; adds to SPEC §10a)
+
+- **Decision:**
+  - The check "motor, ESC or propeller changed after technical inspection" compares against a team calendar date marked "technical inspection", entered by an admin. At most one live date carries the mark.
+  - Part changes come from the inventory's audit trail.
+  - Without a date, the check shows "not checked".
+- **Why:** each team is inspected on its own day; the official calendar only gives the inspection period.
+- **Rejected:** an official calendar date, which is the period and not our day.
+
+## D49. Score presets start as assumptions (2026-12-06, PO decision)
+
+- **Decision:** every score preset and generator bound starts with status `assumption`, with its visible badge. No calibrated past results are known; finding published results is part of Milestone 3c.
+- **Why:** an estimate must not look like data.
+
+## D50. The official rulebook PDFs are in the repository (2026-12-06, PO decision)
+
+- **Decision:** `docs/rules/2026/` holds the two official PDFs (about 19 MB), committed.
+- **Why:**
+  - They are public documents.
+  - The repository is private.
+  - The spec and the rules data cite their pages, so the source must travel with the code.
+- **Rejected:** keeping them local only, which leaves citations nobody else can check.
+

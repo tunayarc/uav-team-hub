@@ -78,7 +78,7 @@ The model contains: 4 layers (`oa, sa, la, pa`) with nodes (id, label, x, y, w, 
 
 ## 6. Project log
 
-Entry fields: date (of the event, editable), type (`test`, `decision`, `issue`, `change`, `analysis`), title, text (free, Turkish or English), configuration (free text, e.g. "airframe Rev B, param set 3"), linked model element (optional), capability results (0..n of capability → `success|partial|failed`), images (0..n), language tag (`tr|en`), author (= creator), created/updated timestamps.
+Entry fields: date (of the event, editable), type (`test`, `decision`, `issue`, `change`, `analysis`), title, text (free, Turkish or English), configuration (free text, e.g. "airframe Rev B, param set 3"), linked model element (optional), capability results (0..n of capability → `success|partial|failed`), measurements (0..n of measurement type → value, from the registry in §10e; plus free key/value/unit rows for information only), images (0..n), language tag (`tr|en`), author (= creator), created/updated timestamps.
 
 - **M** Create, edit (own entries; admins any, with reason), soft delete with reason.
 - **M** Language tag auto-detected on save (Turkish characters or common Turkish words → `tr`), user can override. Filter "Needs translation" = `lang = tr`.
@@ -136,7 +136,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 
 ## 10a. Calendar, countdowns and search (added 2026-12-05, PO decision)
 
-- **M** Model `Deadline`: name, kind (`official` competition stage | `team` milestone), start date, end date (optional, for ranges), optional time of day, status (`estimated` | `official`), note, order; soft delete with reason. A competition stage's time is Turkish time (Europe/Istanbul, as TEKNOFEST publishes it); a team milestone's is local time. When the two clocks differ, both are shown (D35). Admins add, edit and delete on the Calendar page, every change audited; everyone signed in reads it.
+- **M** Model `Deadline`: name, kind (`official` competition stage | `team` milestone), a "technical inspection" mark for our team's inspection day (team dates only, at most one live; §10e), start date, end date (optional, for ranges), optional time of day, status (`estimated` | `official`), note, order; soft delete with reason. A competition stage's time is Turkish time (Europe/Istanbul, as TEKNOFEST publishes it); a team milestone's is local time. When the two clocks differ, both are shown (D35). Admins add, edit and delete on the Calendar page, every change audited; everyone signed in reads it.
 - **M** Seeded with the competition's 2026 calendar shifted to 2027 and marked Estimated (D32).
 - **M** Every signed-in page shows the two countdowns (next deadline, competition T−N) and the phase bar, advancing with today's date (DESIGN.md §6). The phase bar is one thin line with a "Next" label; a chevron opens the full list (D36).
 - **M** One global search (people now; requirements and model elements in M3, log entries in M4, parts in M5), Turkish-folded (rule 6).
@@ -145,7 +145,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 
 ## 10b. Rules and violation alerts (added 2026-12-06, PO decision; Milestone 3b; D42, D43)
 
-Source: the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` and the official PDFs in `docs/rules/2026/`.
+Source: the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` and the official PDFs in `docs/rules/2026/` (committed: public documents the spec cites; D50).
 
 - **M** **Rules are data, not code.** Each rule: id, rulebook page, English summary, original Turkish text, outcome category, linked requirements and tests.
   - Outcome categories are language-neutral codes; the UI shows the Turkish term next to the English label, because the team and the rulebook use the Turkish words (D42): `eliminated` (ELEME), `cannot_fly` (UÇAMAZ), `loses_attempt` (UÇUŞ HAKKI KAYBI), `flight_failed` (UÇUŞ BAŞARISIZ), `mandatory` (ŞART), `task_chain` (GÖREV ZİNCİRİ), `score_loss` (PUAN KAYBI), `penalty` (CEZA).
@@ -162,7 +162,7 @@ Source: the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` and the o
   - Alerts cannot be dismissed: they clear only when the data no longer violates the rule. Raising and clearing are audited. Sorted by severity (eliminated and cannot fly first). The top bar shows them as status lights.
   - Banners and status lights are in-app only: no email or push (§13).
 - **M** **Rulebook versions** (2026, later 2027): rules, checks and score formula coefficients belong to a version. Admins import or edit a new version; old versions stay readable, with a diff of what changed.
-- A check needs its data to exist. Checks over inventory (mass, cameras, part changes) work once Milestone 5 has run; checks over log entries (setup time, failsafe test) once Milestone 4 has. Until then the rule shows "not checked". See §10e for the data these checks still need.
+- A check needs its data to exist. Checks over inventory (mass, cameras, part changes) work once Milestone 5 has run; checks over log measurements (setup time, failsafe reaction) once Milestone 4 has. Until then the rule shows "not checked". §10e defines the data the checks read.
 
 ## 10c. Score (added 2026-12-06, PO decision; Milestone 3c)
 
@@ -192,13 +192,19 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 - **S** Polar CSV files (alpha, CL, CD, CM) are plotted as CL–CD and CL–alpha, and several analyses can be overlaid for comparison.
 - **S** Export (§10): only text, CSV and small images go to the GitHub mirror; large files are listed by name, size and sha256.
 
-## 10e. Open points for 10b–10c (to settle before Milestone 3b)
+## 10e. Data for the rule checks and the score (settled 2026-12-06, PO decision; D47–D49)
 
-- The automatic checks need data the spec does not record yet. Each of these is a proposal to confirm:
-  - **Measured values on log entries**: e.g. setup time, failsafe reaction time, lap times, drop error. These would be key/value/unit rows on a test or flight entry.
-  - **A technical-inspection date**: e.g. a calendar date of kind `official`, against which part changes are compared.
-  - **Unit change history**: when a motor, ESC or propeller unit came on or off the aircraft, taken from the audit trail.
-- Score formulas: their structure is code per rulebook version, their coefficients are data (§10b). Which past results are published, and how far back, decides whether any preset can start as `calibrated`.
+- **M** **Measurement types** are a registry (data, admin-edited, audited): code, English label, unit. The first set:
+  - `setup_time` (s);
+  - `failsafe_reaction` (s);
+  - `lap_time` (s);
+  - `drop_error_2x2` (m);
+  - `drop_error_4x4` (m);
+  - `takeoff_mass` (g).
+- **M** A test or flight log entry carries measurements: a type chosen from the registry, a value, and the unit given by the type (§6). Rule checks (§10b) and the score (§10c) read **only** these typed measurements. Free extra key/value/unit rows are allowed for information; nothing computes with them. (D47)
+- **M** **Technical-inspection date:** each team is inspected on its own day, so it is a **team** calendar date marked "technical inspection", entered by an admin; at most one live date carries the mark. Part changes (a motor, ESC or propeller unit coming on or off the aircraft) come from the inventory's audit trail. With no date set, the check shows "not checked". (D48)
+- **M** Score presets and generator bounds all start as `assumption`: no calibrated past results are known. Finding published results is part of Milestone 3c. (D49)
+- Score formulas: their structure is code per rulebook version, their coefficients are data (§10b).
 
 ## 11. Non-functional
 
