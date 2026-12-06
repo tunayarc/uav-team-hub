@@ -1,0 +1,197 @@
+"""Every page at 390 and 1440 px, in light and dark, against committed baselines.
+
+Run: `pytest visual` (after `playwright install chromium`). A changed page
+fails with the actual, expected and diff images in visual/snapshot_failures/.
+When the change is intended, update the baselines with
+`pytest visual --update-snapshots`, look at every updated image, and commit them.
+"""
+
+import sys
+from dataclasses import dataclass
+from datetime import UTC, date, datetime, time
+from urllib.parse import urlsplit
+
+import pytest
+
+pytest.importorskip("pytest_playwright_visual_snapshot")
+
+from allauth.account.models import EmailAddress  # noqa: E402
+from django.conf import settings  # noqa: E402
+from django.contrib.staticfiles import finders  # noqa: E402
+from django.test import Client  # noqa: E402
+
+from accounts import services as people  # noqa: E402
+from accounts.models import Role, User  # noqa: E402
+from audit.models import AuditEvent  # noqa: E402
+from deadlines import services as calendar  # noqa: E402
+from deadlines.models import Deadline, Kind  # noqa: E402
+
+from .conftest import NOW  # noqa: E402
+
+VIEWPORTS = {"phone": (390, 844), "desktop": (1440, 900)}
+THEMES = ("light", "dark")
+
+
+def _at(day: int, hour: int, minute: int) -> datetime:
+    return datetime(2026, 12, day, hour, minute, tzinfo=UTC)
+
+
+@dataclass
+class Scene:
+    admin: User
+    pending: User
+    deniz: User
+    merged_event: AuditEvent
+
+
+def _person(first, last, *, role=Role.MEMBER, approved=True, subteam="", dept="EEE"):
+    email = f"{first}.{last}@metu.edu.tr".lower().translate(str.maketrans("ıöüşçğ", "iouscg"))
+    user = User.objects.create_user(
+        email,
+        "correct-horse-battery-9",
+        first_name=first,
+        last_name=last,
+        department=dept,
+        subteam=subteam,
+        role=role,
+        date_joined=datetime(2026, 11, 28, 9, 15, tzinfo=UTC),
+        approved_at=datetime(2026, 11, 28, 10, 0, tzinfo=UTC) if approved else None,
+    )
+    EmailAddress.objects.create(user=user, email=email, verified=True, primary=True)
+    return user
+
+
+@pytest.fixture
+def scene(clock, db) -> Scene:
+    """A small team with a week of history, written through the services."""
+    clock.at = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
+    admin = _person("Tunay", "Arıcı", role=Role.ADMIN, subteam="avionics")
+    emre = _person("Emre", "Aydın", subteam="avionics", dept="CNG")
+    ayse = _person("Ayşe", "Yılmaz", subteam="aerodynamics", dept="ASE")
+    waiting = {
+        name: _person(*name.split(), role=Role.VIEWER, approved=False, dept=dept)
+        for name, dept in [
+            ("Elif Demir", "SNG"),
+            ("Can Yıldız", "CNG"),
+            ("Selin Öztürk", "MECH"),
+            ("Deniz Koç", "EEE"),
+            ("Burak Şahin", "MECH"),
+        ]
+    }
+
+    clock.at = _at(1, 8, 5)
+    for name, subteam in [("Elif Demir", "software"), ("Can Yıldız", "software")]:
+        people.approve_user(admin, waiting[name].pk, Role.MEMBER)
+        people.set_subteam(admin, waiting[name].pk, subteam)
+    clock.at = _at(1, 8, 9)
+    people.approve_user(admin, waiting["Selin Öztürk"].pk, Role.MEMBER)
+    people.set_subteam(admin, waiting["Selin Öztürk"].pk, "structures")
+
+    clock.at = _at(4, 14, 30)
+    deniz = waiting["Deniz Koç"]
+    people.approve_user(admin, deniz.pk, Role.MEMBER)
+    clock.at = _at(4, 14, 31)
+    people.set_subteam(admin, deniz.pk, "software")
+    merged_event = AuditEvent.objects.latest("pk")
+    clock.at = _at(4, 14, 40)
+    people.change_role(
+        admin, emre.pk, Role.ADMIN, "Leads avionics from January; needs to edit the calendar"
+    )
+
+    clock.at = _at(5, 9, 12)
+    people.deactivate_user(admin, ayse.pk, "Left the team for an exchange semester")
+    clock.at = _at(5, 16, 2)
+    calendar.create_deadline(
+        admin,
+        {
+            "name": "Wing spar load test",
+            "kind": Kind.TEAM,
+            "start_date": date(2027, 1, 9),
+            "time": time(10, 0),
+            "note": "Static test to 3 g in the workshop.",
+        },
+    )
+    clock.at = _at(5, 16, 20)
+    first_official = Deadline.objects.live().filter(kind=Kind.OFFICIAL).order_by("start_date")[0]
+    calendar.update_deadline(admin, first_official.pk, {"time": time(23, 59)})
+
+    clock.at = NOW
+    return Scene(admin, waiting["Burak Şahin"], deniz, merged_event)
+
+
+# Page name -> (who is signed in, address). Every GET page of the app.
+PAGES = {
+    "architecture": ("admin", "/"),
+    "log": ("admin", "/log/"),
+    "log-new": ("admin", "/log/new/"),
+    "analysis": ("admin", "/analysis/"),
+    "inventory": ("admin", "/inventory/"),
+    "glossary": ("admin", "/glossary/"),
+    "search": ("admin", "/search/?q=deniz"),
+    "calendar": ("admin", "/calendar/"),
+    "team": ("admin", "/team/"),
+    "person": ("admin", lambda s: f"/people/{s.deniz.pk}/"),
+    "activity": ("admin", "/activity/"),
+    "activity-event": ("admin", lambda s: f"/activity/{s.merged_event.pk}/"),
+    "team-member-view": ("member", "/team/"),
+    "awaiting-approval": ("pending", "/accounts/awaiting-approval/"),
+    "password-change": ("admin", "/accounts/password/change/"),
+    "login": (None, "/accounts/login/"),
+    "signup": (None, "/accounts/signup/"),
+    "verification-sent": (None, "/accounts/confirm-email/"),
+    "account-inactive": (None, "/accounts/inactive/"),
+}
+
+
+def _serve(html: bytes):
+    """Answer the browser: the page Django rendered, and static files from disk.
+
+    The page is rendered before the browser opens: Playwright calls this handler
+    in another greenlet, which would get its own database connection and not see
+    the test's data."""
+
+    def handle(route):
+        path = urlsplit(route.request.url).path
+        if not path.startswith(settings.STATIC_URL):
+            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+            return
+        found = finders.find(path.removeprefix(settings.STATIC_URL))
+        route.fulfill(path=found) if found else route.fulfill(status=404, body="")
+
+    return handle
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+@pytest.mark.parametrize("name", PAGES)
+def test_page(name, viewport, theme, scene, browser, assert_snapshot):
+    who, path = PAGES[name]
+    if callable(path):
+        path = path(scene)
+    client = Client()
+    if who == "admin":
+        client.force_login(scene.admin)
+    elif who == "member":
+        client.force_login(scene.deniz)
+    elif who == "pending":
+        client.force_login(scene.pending)
+    response = client.get(path)
+    assert response.status_code == 200, f"{path} answered {response.status_code}"
+
+    width, height = VIEWPORTS[viewport]
+    context = browser.new_context(
+        viewport={"width": width, "height": height},
+        color_scheme=theme,
+        reduced_motion="reduce",
+    )
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        page.evaluate("document.fonts.ready")
+        assert_snapshot(
+            page.screenshot(full_page=True, animations="disabled", caret="hide"),
+            name=f"{name}-{viewport}-{theme}-{sys.platform}.png",
+        )
+    finally:
+        context.close()
