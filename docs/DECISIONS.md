@@ -364,3 +364,25 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The spec and the rules data cite their pages, so the source must travel with the code.
 - **Rejected:** keeping them local only, which leaves citations nobody else can check.
 
+## D51. The model file is imported by upsert and retire (2026-12-06, Milestone 3)
+
+- **Decision:**
+  - `import_model` matches every row by its key in `data/model.json` and updates it in place. A row that left the file gets `retired_at`; one that comes back is un-retired. Nothing imported is ever deleted, so owners, ticks and audit targets keep pointing at real rows.
+  - The whole file is checked before anything is written (unknown references, allocations that skip a layer, flows across layers, duplicate keys); one transaction, all or nothing.
+  - One audit event per import that changed something (`model.import`), with the counts and changed keys; an unchanged file writes nothing.
+  - Owners are kept, except on an element that is retired or moves to OA or SA, or an interface that is retired or leaves PA: its owner is cleared, and the import lists it.
+  - Join rows (requirement ↔ function, capability ↔ element) are replaced, not retired: they carry no state of their own.
+- **Why:** the file stays the source of the model (SPEC §4), while the team's own data (owners, ticks) lives only in the database and must survive every re-import.
+- **Rejected:** delete and re-create, which breaks every foreign key and the audit trail; editing the model in the admin (SPEC §4 C, still "Could").
+
+## D52. On a phone the diagram is an overview; the element list is the interactive view (2026-12-06, PO decision)
+
+- **Decision:** at 760 px and below the diagram is drawn fit-to-width as a picture, hidden from assistive technology and with no targets. The element list below it, present at every width, selects elements.
+- **Why:** the 1000-unit canvas at 390 px gives boxes of 10 to 15 px, far under the 44 px target rule (DESIGN.md §7), and panning would break the rule against sideways scrolling.
+- **Rejected:** a pannable, zoomable diagram on the phone.
+
+## D53. Seeded ticks have no person (2026-12-06, Milestone 3)
+
+- **Decision:** the 13 ticks from `data/seed_state.json` carry the date the prototype recorded (12:00 local time) and no person. The rail shows them as "imported", and each writes a `progress.tick` event by the system with `source: "seed"`.
+- **Why:** the prototype stored only a date per tick; inventing a person would put a false name into the record the paper is written from.
+- **Rejected:** attributing them to the admin who ran the import; a separate "checked source" column, since a missing person only ever comes from the seed (people are never hard-deleted).
