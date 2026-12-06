@@ -8,6 +8,8 @@
   </div>
   {% for e in form.start_date.errors %}<p class="ferr">{{ e }}</p>{% endfor %}{% for e in form.end_date.errors %}<p class="ferr">{{ e }}</p>{% endfor %}
   <p class="hint">{{ form.end_date.help_text }}</p>
+  <label>{{ form.time.label }}{{ form.time }}</label>{% for e in form.time.errors %}<p class="ferr">{{ e }}</p>{% endfor %}
+  <p class="hint">{{ form.time.help_text }}</p>
   <div class="row">
     <label>Kind{{ form.kind }}</label>
     <label>{{ form.status.label }}{{ form.status }}</label>

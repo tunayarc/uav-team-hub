@@ -1,6 +1,6 @@
 """The Calendar page and its changes: admins only, audited, soft delete with a reason."""
 
-from datetime import date
+from datetime import date, time
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
@@ -158,3 +158,14 @@ def test_deleted_date_cannot_be_edited(admin_user):
 
     with pytest.raises(ValidationError):
         services.update_deadline(admin_user, target.pk, {"name": "Back"})
+
+
+def test_add_and_edit_forms_carry_the_time_of_day(admin_client_app, admin_user):
+    # Without the field in the form, saving an edit would post no time and erase it.
+    target = Deadline.objects.get(name="Application deadline")
+    services.update_deadline(admin_user, target.pk, {"time": time(23, 59)})
+
+    html = admin_client_app.get(reverse("calendar")).content.decode()
+
+    assert html.count('name="time"') == Deadline.objects.live().count() + 1  # each edit + add
+    assert 'name="time" value="23:59"' in html
