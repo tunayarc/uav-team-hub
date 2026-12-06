@@ -2603,43 +2603,116 @@
  "caps": [
   [
    "to",
-   "Autonomous take-off"
+   "Autonomous take-off",
+   [
+    "F3",
+    "F1",
+    "F2",
+    "guid",
+    "tecs",
+    "att",
+    "ekf",
+    "mis"
+   ]
   ],
   [
    "f8",
-   "Autonomous figure-eight"
+   "Autonomous figure-eight",
+   [
+    "F3",
+    "F2",
+    "guid",
+    "tecs",
+    "ekf",
+    "mis"
+   ]
   ],
   [
    "det",
-   "Target detection (squares; hex/tri rejection)"
+   "Target detection (squares; hex/tri rejection)",
+   [
+    "F4",
+    "cam",
+    "det"
+   ]
   ],
   [
    "drop4",
-   "Drop on 4×4 target"
+   "Drop on 4×4 target",
+   [
+    "F5",
+    "F6",
+    "F7",
+    "geo",
+    "carp",
+    "rel"
+   ]
   ],
   [
    "drop2",
-   "Drop on 2×2 target"
+   "Drop on 2×2 target",
+   [
+    "F5",
+    "F6",
+    "F7",
+    "geo",
+    "carp",
+    "rel"
+   ]
   ],
   [
    "land",
-   "Autonomous landing"
+   "Autonomous landing",
+   [
+    "F3",
+    "F2",
+    "guid",
+    "tecs",
+    "att",
+    "ekf"
+   ]
   ],
   [
    "vid",
-   "Live video on GCS"
+   "Live video on GCS",
+   [
+    "F16",
+    "cam",
+    "dl",
+    "disp"
+   ]
   ],
   [
    "fs",
-   "Failsafe (≤ 5 s)"
+   "Failsafe (≤ 5 s)",
+   [
+    "F10",
+    "fs",
+    "rc"
+   ]
   ],
   [
    "setup",
-   "Setup ≤ 8 min"
+   "Setup ≤ 8 min",
+   [
+    "F14",
+    "F11",
+    "wing",
+    "fus",
+    "box",
+    "psw"
+   ]
   ],
   [
    "zero",
-   "Zero-intervention full mission"
+   "Zero-intervention full mission",
+   [
+    "F3",
+    "F4",
+    "F6",
+    "F7",
+    "mis"
+   ]
   ]
  ],
  "gloss": [

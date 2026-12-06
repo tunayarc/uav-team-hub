@@ -91,19 +91,27 @@ def test_unknown_subteam_is_refused(imported, member):
 # --- progress and filter
 
 
-def test_node_progress_counts_live_linked_steps(imported, member):
+def test_node_progress_counts_live_linked_steps_and_capabilities(imported, member, monkeypatch):
     wing = node("wing")
     steps = list(Item.objects.filter(node=wing))
-    progress = services.node_progress([wing, node("geo")])
-    assert progress[wing.pk] == services.Progress(0, len(steps))
+    progress = services.node_progress([wing, node("sens")])
+    # The wing's rail steps plus "setup", its one capability, with no test result yet (D54).
+    assert progress[wing.pk] == services.Progress(0, len(steps) + 1)
     assert progress[wing.pk].status == services.NOT_STARTED
-    assert progress[node("geo").pk].status is None
+    assert progress[node("sens").pk].status is None  # nothing linked
 
     Item.objects.filter(pk=steps[0].pk).update(checked_at="2026-12-01T10:00Z")
     status = services.node_progress([wing])[wing.pk]
-    assert status.status == (services.DONE if len(steps) == 1 else services.IN_PROGRESS)
+    assert status.status == services.IN_PROGRESS
 
+    # Every step ticked is not enough: "setup" has no passing test yet.
     Item.objects.filter(node=wing).update(checked_at="2026-12-01T10:00Z")
+    assert services.node_progress([wing])[wing.pk].status == services.IN_PROGRESS
+
+    monkeypatch.setattr(services, "latest_capability_results", lambda keys: {"setup": "success"})
+    assert services.node_progress([wing])[wing.pk] == services.Progress(
+        len(steps) + 1, len(steps) + 1
+    )
     assert services.node_progress([wing])[wing.pk].status == services.DONE
 
 

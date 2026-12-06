@@ -31,6 +31,20 @@ def test_real_file_imports_every_row(db, new_events):
         "F1"
     ]
     assert Item.objects.get(key="p0e").node.key == "wing"
+    # D54: the approved capability map
+    take_off = Capability.objects.get(key="to")
+    assert set(take_off.nodes.values_list("key", flat=True)) == {
+        "F1",
+        "F2",
+        "F3",
+        "guid",
+        "tecs",
+        "att",
+        "ekf",
+        "mis",
+    }
+    assert set(node("F1").capabilities.values_list("key", flat=True)) == {"to"}
+    assert not Capability.objects.filter(nodes__layer__key__in=["oa", "pa"]).exists()
     [event] = new_events()
     assert event.action == Action.MODEL_IMPORT
     assert event.target_id == str(result.pk)
@@ -74,6 +88,9 @@ def test_removed_node_is_retired_with_its_links_then_restored(imported, model_da
     layers[2]["edges"] = [e for e in layers[2]["edges"] if "geo" not in e[:2]]
     layers[1]["nodes"] = [
         {**n, "to": [t for t in n.get("to", []) if t != "geo"]} for n in layers[1]["nodes"]
+    ]
+    model_data["caps"] = [
+        [k, label, [n for n in ns if n != "geo"]] for k, label, ns in model_data["caps"]
     ]
     Node.objects.filter(key="geo").update(owner_subteam="software")
 
@@ -124,6 +141,8 @@ def test_owner_is_cleared_when_a_node_moves_out_of_la_pa(imported, model_data):
         (lambda d: d["req"].append(list(d["req"][0])), "appears twice"),
         (lambda d: d["phases"][0]["items"].append(["p0x", "Step", "missing"]), "not a node"),
         (lambda d: d["layers"][0]["nodes"][1].__setitem__("l", "x" * 201), "longer than"),
+        (lambda d: d["caps"][0][2].append("p_fc"), "SA and LA elements only"),
+        (lambda d: d["caps"][0][2].append("nope"), "does not exist"),
     ],
 )
 def test_invalid_file_writes_nothing(db, model_data, change, message, new_events):

@@ -386,3 +386,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** the 13 ticks from `data/seed_state.json` carry the date the prototype recorded (12:00 local time) and no person. The rail shows them as "imported", and each writes a `progress.tick` event by the system with `source: "seed"`.
 - **Why:** the prototype stored only a date per tick; inventing a person would put a false name into the record the paper is written from.
 - **Rejected:** attributing them to the admin who ran the import; a separate "checked source" column, since a missing person only ever comes from the seed (people are never hard-deleted).
+
+## D54. Capabilities link to SA functions and LA components (2026-12-06, PO decision)
+
+- **Decision:**
+  - The capability map in `docs/plans/capability-map.md` is in `data/model.json`: each `caps` entry lists the node keys it exercises. The draft was approved with F2 and ekf added to autonomous take-off and landing.
+  - A capability links only SA functions and LA components. `import_model` refuses an OA or PA key.
+  - F1 (lift and thrust) is linked to take-off only.
+  - Each linked capability adds one to an element's progress total, and counts as done when its latest test result is a success (SPEC §4.1). Until test results exist (Milestone 4), a linked element with every step ticked stays "in progress".
+- **Why:** an element is done when its steps are done and the flights that use it have passed. PA hardware is covered by its rail steps and, from Milestone 5, by inventory; counting flight tests toward a part would mark it done for work other parts did.
+- **Rejected:** linking PA parts (e.g. `fs` → flight controller and receiver); linking F1 to every flight capability.

@@ -47,6 +47,7 @@ from .models import (
 )
 
 NEXT_LAYER = {"oa": "sa", "sa": "la", "la": "pa"}
+CAPABILITY_LAYERS = ("sa", "la")  # D54: never OA or PA
 SHORT, MEDIUM, LONG = 120, 300, 4000
 
 
@@ -313,6 +314,13 @@ def _check(data) -> Checker:
                 for n in cap[2]:
                     if n not in nodes:
                         c.fail(f"caps[{i}]", f"node {n!r} does not exist")
+                    elif nodes[n][0] not in CAPABILITY_LAYERS:
+                        # D54: a capability counts toward SA functions and LA components only.
+                        c.fail(
+                            f"caps[{i}]",
+                            f"{n} is in {nodes[n][0].upper()}; capabilities link SA and LA "
+                            "elements only",
+                        )
 
     phase_ids, item_ids = set(), set()
     for i, p in enumerate(c.items(data, "phases")):

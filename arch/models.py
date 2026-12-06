@@ -313,8 +313,8 @@ class BookNote(Imported):
 
 class Capability(Imported):
     """What the aircraft must be able to do; test results per capability arrive with
-    the project log (Milestone 4). `nodes` stays empty until the product owner
-    approves docs/plans/capability-map.md."""
+    the project log (Milestone 4). `nodes` are the SA functions and LA components the
+    capability exercises (D54, docs/plans/capability-map.md); never OA or PA."""
 
     label = models.CharField(max_length=120)
     nodes = models.ManyToManyField(Node, related_name="capabilities", blank=True)
