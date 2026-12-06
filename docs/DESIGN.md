@@ -202,6 +202,7 @@ Yesterday  Friday 4 December
 ```
 
 - **Day header:** a full-width row above that day's events, on desktop and phone (from the Drawing set). The heading is large, in Archivo ("Today", "Yesterday", the weekday within a week, then "26 Nov"), with the full date muted on the same line ("Saturday 5 December"; the year only when it is not this year). Under it a **dimension line** (`p.dim`): a hairline with end ticks and the day's count in the middle ("4 events"; the Project log will say "entries"). The count is of records, so a merged item counts each of its events. Days are local days (Cyprus).
+- **Inside a section** (the person page's History, later the Project log): include the component with `nested=True`. Day headings become `h3` under the section's `h2` and step down to `--step-2`, so a day never outranks the section it belongs to.
 - **Events** use the full width under the header: the vertical line with a ring per item, the summary, the tag and the time column.
 - **Summary, one line:** the actor once, as a subteam dot and name; the verb, the target in semibold and the rest of the sentence; a neutral tag; the time ("20:33"); the reason as one muted italic line. Human values only: "5 Dec, 20:33", labels instead of codes, no ISO strings, no monospace, no empty columns.
 - **Merged events:** the same person on the same target within 2 minutes read as one sentence ("approved … as Member · Software"). "Approved by" is left out when it is the actor.

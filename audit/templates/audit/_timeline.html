@@ -4,10 +4,10 @@ one-line summary that opens in place (native <details>: click, Enter or Space).
 Used by Activity and the person page; the Project log will use it too.
 Expects `days`, `page`, `can_see_ip` and `pager_base`.
 {% endcomment %}
-<div class="tl">
+<div class="tl{% if nested %} tl-nested{% endif %}">
 {% for day in days %}
 <section class="tl-day" aria-labelledby="day-{{ day.date|date:'Ymd' }}">
-  <h2 class="tl-h" id="day-{{ day.date|date:'Ymd' }}">{{ day.label }} <small>{{ day.sub }}</small></h2>
+  <{{ nested|yesno:"h3,h2" }} class="tl-h" id="day-{{ day.date|date:'Ymd' }}">{{ day.label }} <small>{{ day.sub }}</small></{{ nested|yesno:"h3,h2" }}>
   <p class="dim"><span>{{ day.count_text }}</span></p>
   <ol class="tl-list">
   {% for item in day.items %}

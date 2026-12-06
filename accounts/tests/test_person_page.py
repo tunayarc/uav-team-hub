@@ -29,6 +29,9 @@ def test_viewer_sees_person_with_email_and_history(viewer_client, admin_user, me
     items = [item for day in response.context["days"] for item in day.items]
     assert [i.newest.action for i in items] == ["user.signup", "user.approve"]
     assert "10.9.8.7" not in html  # IP stays admin-only
+    # Days sit under the "History" section heading: one level down, not beside it.
+    assert '<h2 class="sect">History' in html
+    assert '<h3 class="tl-h"' in html and '<h2 class="tl-h"' not in html
 
 
 def test_unknown_person_is_404(viewer_client):
