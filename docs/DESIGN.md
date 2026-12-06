@@ -145,7 +145,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 └──────────────────────────────────────┘
 ```
 
-- **Top bar:** shrinks to logo, search button (opens the Search page) and the two countdowns, each 44 px tall. Below 360 px the logo gives way (the Architecture tab is the same link), so the countdowns never collide or clip down to 320 px.
+- **Top bar:** shrinks to logo, search button (opens the Search page) and the two countdowns, each 44 px tall. Below 360 px the logo gives way (the Architecture tab is the same link), so the countdowns never collide or clip down to 320 px. Only this bar is sticky (48 px); an item the page opens on (`#user-…`, `#date-…`, `#event-…`) lands 16 px below it.
 - **Phase line:** the line and the chevron, with the "Next" label under them. The dots are too close for 44 px targets, so the whole line is one 44 px button (the chevron's) that opens the full list of dates as a vertical list; the dots only show where the team stands, and the tooltips are desktop-only.
 - **Tab bar:** Architecture, Log, Tests, Inventory, and More. More opens a sheet with Glossary, Calendar, Team and Activity, then the account items and the Display switch. When a More page is open, More is highlighted.
 - **New entry:** a floating raised button (magenta plus, ink word) above the tab bar on every page, for members and admins. It is the fastest route to a log entry (§7).

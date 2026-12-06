@@ -28,7 +28,7 @@
       <div class="forms">
         {% url 'calendar-edit' d.pk as edit_url %}{% include "deadlines/_form.html" with form=row.form action=edit_url submit="Save" %}
         <form method="post" action="{% url 'calendar-delete' d.pk %}" class="lf">{% csrf_token %}
-          <label>Reason for deleting<input name="reason" required maxlength="500" placeholder="e.g. Organisers merged it into PSR submission"></label>
+          <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Organisers merged it into PSR submission"></label>
           <div class="acts"><button class="btn sm arm" type="submit">Delete date</button></div>
         </form>
       </div>

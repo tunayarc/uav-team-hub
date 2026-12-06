@@ -395,6 +395,7 @@ main.auth{padding-top:40px}
 /* ---- phone (390 px class): tab bar, compact top bar and phase strip ----------- */
 @media (max-width:760px){
   /* Phone: every tap target is at least 44 px (DESIGN.md §7). */
+  :target{scroll-margin-top:calc(64px + env(safe-area-inset-top))}  /* clear the sticky top bar (48 px) */
   .topbar{gap:6px;padding:4px 10px 0;position:sticky;top:0;z-index:20;padding-top:max(4px,env(safe-area-inset-top))}
   .logo{flex:0 0 44px;height:44px;justify-content:center}
   .logo span{display:none}
