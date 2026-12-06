@@ -305,7 +305,7 @@ Checked on every test run by `core/tests/test_budget.py` (D39). A change that br
 | JavaScript | No framework, no build step: `static/js/site.js` only | 1 file |
 | CSS + JS, gzipped | under 100 KB | about 11 KB |
 | Fonts | at most 2 families; latin and latin-ext subsets; only the weights and widths used; under 160 KB for all files | 2 families, 4 files, 147 KB (the latin-ext files load only when the page has such letters) |
-| Font loading | the latin files preloaded in `base.html`; `font-display: swap`; a metric-matched Arial fallback per family | yes |
+| Font loading | the latin files and Atkinson's latin-ext file (Turkish letters in body text) preloaded in `base.html`; `font-display: swap`; a metric-matched Arial fallback per family | yes |
 | Layout shift on load | none: no box may size itself to text that changes when the fonts arrive (fixed widths for the logo, countdowns, "Next" label, title block) | CLS 0 in most cold loads, at most 0.003 |
 | Without JavaScript | every page usable: links, forms, tooltips on hover and focus, `<details>` for opening items, an Apply button for filters | yes |
 | Motion | transform and opacity only, ≤ 200 ms, off with reduced motion | yes |

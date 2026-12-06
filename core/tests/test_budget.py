@@ -46,7 +46,9 @@ def test_at_most_two_font_families_in_two_subsets_with_swap():
 def test_base_preloads_the_latin_fonts(client):
     html = (Path(settings.BASE_DIR) / "templates" / "base.html").read_text(encoding="utf-8")
 
-    assert html.count('rel="preload"') >= 2
+    assert html.count('rel="preload"') >= 3
+    # Turkish letters sit in body text on almost every page: no late swap (CLS 0).
+    assert "fonts/atkinson-next-latin-ext-wght.woff2" in html
     assert 'as="font" type="font/woff2" crossorigin' in html
 
 
