@@ -243,7 +243,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
    - New frequent actions get a key, shown as `<kbd>` on the button and listed here.
 5. **Focus is always visible:** a 2 px brand outline (`:focus-visible`). Never remove it.
 6. **Nothing scrolls sideways** at any width from 320 px up. Tables become labelled blocks on a phone, and long words wrap (`overflow-wrap: anywhere` for emails and ids). The only exception is a tab strip inside a page, which may scroll with a fade at its edge.
-7. **Touch targets** are at least 44 × 44 px on a phone: a rule, checked for every page at 320 and 390 px. Buttons, disclosures (`summary`), filter fields and checkbox rows grow to 44 px, and nothing may sit on top of a control; a link that stands alone (not inside a sentence) gets a 44 px row (`.go`, and the links of an open timeline event); a card whose name is a link is the link's target as a whole (`.person-row`). Links inside a sentence are the only exception (WCAG 2.5.8).
+7. **Touch targets** are at least 44 × 44 px on a phone: a rule, checked for every page at 320 and 390 px. Buttons, disclosures (`summary`), filter fields and checkbox rows grow to 44 px, and nothing may sit on top of a control; a link that stands alone (not inside a sentence) gets a 44 × 44 px box (`.go`, and the links of an open timeline event); a card whose name is a link is the link's target as a whole (`.person-row`). Links inside a sentence are the only exception (WCAG 2.5.8).
 8. **Server truth:** hiding a button is never the permission check (CLAUDE.md rule 5).
 
 ## 8. Character, copy and motion

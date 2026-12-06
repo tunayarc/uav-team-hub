@@ -131,6 +131,11 @@ def test_related_events_merge_into_one_sentence(viewer_client, admin_user, make_
     assert "Approved by" not in html  # the actor already says who
     assert "5 Dec, 20:33" in html  # human values, local time
     assert "2026-12-05" not in re.sub(r"<[^>]+>", "", html)  # no ISO strings in the text
+    # Each record shows its time like the rest of the page: hours and minutes.
+    assert re.findall(r'<p class="tl-rh">[^<]*<a [^>]*><time [^>]*>([^<]*)</time>', html) == [
+        "20:33",
+        "20:33",
+    ]
 
 
 def test_events_further_apart_are_not_merged(viewer_client, admin_user, member):

@@ -23,7 +23,7 @@ Expects `days`, `page`, `can_see_ip` and `pager_base`.
           {% if item.merged %}
           <ol class="tl-recs">
             {% for record in item.records %}
-            <li><p class="tl-rh">{{ record.event.get_action_display }} <a href="{% url 'activity-event' record.event.pk %}"><time datetime="{{ record.event.at|date:'c' }}">{{ record.event.at|time:"H:i:s" }}</time></a></p>{% include "audit/_changes.html" %}</li>
+            <li><p class="tl-rh">{{ record.event.get_action_display }} <a href="{% url 'activity-event' record.event.pk %}"><time datetime="{{ record.event.at|date:'c' }}">{{ record.event.at|time:"H:i" }}</time></a></p>{% include "audit/_changes.html" %}</li>
             {% endfor %}
           </ol>
           {% else %}{% with record=item.records.0 %}{% include "audit/_changes.html" %}{% endwith %}{% endif %}

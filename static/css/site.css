@@ -465,7 +465,7 @@ main.auth{padding-top:40px}
   .btn,.btn.sm{min-height:44px}
   .manage summary{min-height:44px;min-width:44px}
   /* Links that stand alone (not inside a sentence) get a 44 px row. */
-  .go,.tl-meta dd a,.tl-recs a,.lf .hint>a[href*="password/reset"]{display:inline-flex;align-items:center;min-height:44px}
+  .go,.tl-meta dd a,.tl-recs a,.lf .hint>a[href*="password/reset"]{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
   .lf .chk{min-height:44px}
   .ff select,.ff input{min-height:44px}
   .filters{display:grid;gap:12px;margin-bottom:28px}
