@@ -235,3 +235,8 @@ def test_a_script_request_gets_the_page_not_a_redirect(member_client, imported):
     assert "no-store" in response["Cache-Control"]
     assert "X-Requested-With" in response["Vary"]
     assert response.context["selected"].key == n.key
+
+
+def test_only_the_architecture_page_loads_its_script(viewer_client, imported):
+    assert "js/arch.js" in viewer_client.get(PAGE).content.decode()
+    assert "js/arch.js" not in viewer_client.get(reverse("glossary")).content.decode()

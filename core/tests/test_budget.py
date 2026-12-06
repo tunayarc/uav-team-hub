@@ -23,7 +23,8 @@ def test_css_and_js_stay_under_100_kb_gzipped():
 
 
 def test_no_js_framework_or_build_output():
-    assert [path.name for path in JS] == ["site.js"]
+    # site.js on every page, arch.js only on Architecture: both hand-written.
+    assert [path.name for path in JS] == ["arch.js", "site.js"]
     assert not (Path(settings.BASE_DIR) / "node_modules").exists()
 
 
@@ -66,3 +67,12 @@ def test_motion_only_on_transform_and_opacity_and_under_200_ms():
         properties = set(re.findall(r"([\w-]+):", body))
         assert properties <= {"opacity", "transform"}, properties
     assert "prefers-reduced-motion:reduce" in css
+
+
+def test_scripts_never_parse_html_into_the_page():
+    """M3 security review: the diagram is built from elements and textContent, so a
+    label can never become markup."""
+    for path in JS:
+        code = path.read_text(encoding="utf-8")
+        for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
+            assert sink not in code, f"{path.name} uses {sink}"

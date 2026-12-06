@@ -89,6 +89,7 @@
       pending = new AbortController();
       try {
         const response = await fetch(url, { signal: pending.signal, headers: { Accept: "text/html" } });
+        if (!response.ok || response.redirected) { window.location.assign(url); return; }
         const page = new DOMParser().parseFromString(await response.text(), "text/html");
         for (const selector of parts) {
           const fresh = page.querySelector(selector);
@@ -96,6 +97,7 @@
           if (fresh && old) old.replaceWith(fresh);
         }
         history.replaceState(null, "", url);
+        document.dispatchEvent(new CustomEvent("hub:swapped", { detail: { parts } }));
       } catch (error) {
         if (error.name !== "AbortError") window.location.assign(url);
       }
