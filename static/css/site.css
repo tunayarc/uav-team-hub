@@ -398,7 +398,7 @@ main.auth{padding-top:40px}
   :target{scroll-margin-top:calc(64px + env(safe-area-inset-top))}  /* clear the sticky top bar (48 px) */
   .topbar{gap:6px;padding:4px 10px 0;position:sticky;top:0;z-index:20;padding-top:max(4px,env(safe-area-inset-top))}
   .logo{flex:0 0 44px;height:44px;justify-content:center}
-  .logo span{display:none}
+  .app .logo span{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}  /* hidden, but still the link's name */
   .logo .mark{width:26px;height:26px}
   .countdowns{flex:1;gap:14px;justify-content:space-between;min-width:0}
   .cd{min-height:44px}
@@ -414,7 +414,7 @@ main.auth{padding-top:40px}
      that opens the full list of dates; the dots only show where we are. */
   .ph-bar{grid-template-columns:minmax(0,1fr) 28px;grid-template-areas:"track toggle" "next next";gap:0 8px}
   .track{grid-area:track;margin-block:10px}
-  .tip{display:none}
+  .tip{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;opacity:1;transform:none}  /* hidden, but still the dot's name */
   .ph-toggle{grid-column:1/-1;grid-row:1;z-index:3;width:100%;height:44px;justify-items:end;border-radius:var(--radius)}
   .ph-toggle:hover{background:transparent}
   .ph-next{grid-area:next;max-width:none;font-size:12.5px}
@@ -481,7 +481,6 @@ main.auth{padding-top:40px}
   .date-row .manage{grid-column:1}
   .bigsearch{flex-direction:column}
   .bare .topbar,.bare main{padding-inline:18px}
-  .bare .logo span{display:inline}
 }
 
 /* Very small phones (320–359 px): the logo gives way to the countdowns; the

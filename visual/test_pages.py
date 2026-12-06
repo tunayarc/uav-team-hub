@@ -208,16 +208,20 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot):
 
 
 # DESIGN.md §7: on a phone nothing scrolls sideways, every tap target is at
-# least 44 × 44 px, and no control is covered by another element. Exceptions
-# to the size: links inside a sentence (WCAG 2.5.8), a checkbox whose label row
-# is the target, a card whose name link covers the card, and the phase dots,
-# which the phase-line button covers on phones.
+# least 44 × 44 px, no control is covered by another element, and every control
+# has a name. Exceptions to the size: links inside a sentence (WCAG 2.5.8), a
+# checkbox whose label row is the target, a card whose name link covers the
+# card, and the phase dots, which the phase-line button covers on phones.
 SMALL_TARGETS = r"""() => {
   const out = [];
   for (const el of document.querySelectorAll(
       'a[href],button,input:not([type=hidden]),select,textarea,summary,label.chk')) {
     const r = el.getBoundingClientRect(), s = getComputedStyle(el);
     if (!r.width || !r.height || s.visibility === 'hidden') continue;
+    // Every control keeps a name (hidden text must stay in the accessibility tree).
+    const named = el.getAttribute('aria-label') || el.innerText?.trim() || el.title
+      || [...(el.labels || [])].some(l => l.innerText.trim()) || el.querySelector('img[alt]');
+    if (!named) out.push(`no name: ${el.tagName.toLowerCase()}.${[...el.classList].join('.')}`);
     if (el.tagName === 'A' && s.display === 'inline'
         && el.parentElement.textContent.trim() !== el.textContent.trim()) continue;
     if (el.matches('label.chk input')) continue;
