@@ -8,7 +8,7 @@
   {% include "arch/_vmodel.html" %}
 
   <nav class="ltabs" aria-label="Layers">
-    {% for L in layers %}<a href="{% url 'architecture' %}?layer={{ L.key }}{% if owner %}&amp;owner={{ owner }}{% endif %}"{% if L.key == layer.key %} aria-current="page"{% endif %}><span class="ly ly-{{ L.key }}">{{ L.code }}</span>{{ L.name }}</a>{% endfor %}
+    {% for L in layers %}<a href="{% url 'architecture' %}?layer={{ L.key }}{% if owner %}&amp;owner={{ owner }}{% endif %}"{% if L.key == layer.key %} aria-current="page"{% endif %}><span class="ly ly-{{ L.key }}" aria-hidden="true">{{ L.code }}</span>{{ L.short_name }}<span class="sr"> {{ L.name|cut:L.short_name }}</span></a>{% endfor %}
     <a class="jump" href="#progress">Progress <b>{{ rail.percent }} %</b></a>
   </nav>
 
@@ -25,7 +25,7 @@
     </details>
   </section>
 
-  <form method="get" action="{% url 'architecture' %}" class="filters inline" data-auto data-swap="#dia-data,#details,#elements,.ltabs" aria-label="Filter by owner">
+  <form method="get" action="{% url 'architecture' %}" class="filters inline open" data-auto data-swap="#dia-data,#details,#elements,.ltabs" aria-label="Filter by owner">
     <input type="hidden" name="layer" value="{{ layer.key }}">
     <input type="hidden" name="node" value="{{ selected.key|default:'' }}">
     <div class="ff">

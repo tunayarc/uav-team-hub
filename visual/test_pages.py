@@ -9,6 +9,7 @@ When the change is intended, update the baselines with
 import sys
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
+from pathlib import Path
 from urllib.parse import urlsplit
 
 import pytest
@@ -34,6 +35,10 @@ THEMES = ("light", "dark")
 
 def _at(day: int, hour: int, minute: int) -> datetime:
     return datetime(2026, 12, day, hour, minute, tzinfo=UTC)
+
+
+MODEL_FILE = Path(settings.BASE_DIR) / "data" / "model.json"
+SEED_FILE = Path(settings.BASE_DIR) / "data" / "seed_state.json"
 
 
 @dataclass
@@ -119,9 +124,55 @@ def scene(clock, db) -> Scene:
     return Scene(admin, waiting["Burak Şahin"], deniz, merged_event)
 
 
+@pytest.fixture
+def model(scene, clock):
+    """The real model and the prototype's ticks, a few owners, and a tick by a person."""
+    from arch import importer
+    from arch import services as arch
+    from arch.models import Edge, Node
+    from progress import seed
+    from progress import services as rail
+    from progress.models import Item
+
+    clock.at = _at(2, 10, 0)
+    data, sha = importer.load(MODEL_FILE)
+    importer.apply(data, actor=scene.admin, file_sha256=sha)
+    seed.apply(seed.load(SEED_FILE))
+    clock.at = _at(5, 11, 0)
+    emre = User.objects.get(first_name="Emre")
+    deniz = User.objects.get(pk=scene.deniz.pk)  # the scene's copy predates approval
+    owners = [
+        ("det", "software", deniz),
+        ("cam", "software", None),
+        ("p_fc", "avionics", emre),
+    ]
+    for key, subteam, person in owners:
+        arch.set_node_owner(scene.admin, Node.objects.get(key=key), subteam, person)
+    edge = Edge.objects.get(layer__key="pa", source__key="p_cam", target__key="p_jet")
+    arch.set_edge_owner(scene.admin, edge, "software", deniz)
+    clock.at = _at(5, 15, 40)
+    step = Item.objects.live().filter(node__key="det", checked_at__isnull=True).first()
+    rail.tick(deniz, step.pk)
+    clock.at = NOW
+
+
+# Pages that show the system model: their scene imports it.
+MODEL_PAGES = {
+    "architecture",
+    "architecture-sa",
+    "architecture-la-node",
+    "architecture-pa",
+    "architecture-me",
+    "glossary",
+}
+
 # Page name -> (who is signed in, address). Every GET page of the app.
 PAGES = {
     "architecture": ("admin", "/"),
+    "architecture-sa": ("admin", "/?layer=sa"),
+    "architecture-la-node": ("admin", "/?layer=la&node=det"),
+    "architecture-pa": ("admin", "/?layer=pa"),
+    "architecture-me": ("member", "/?layer=la&owner=me"),
     "log": ("admin", "/log/"),
     "log-new": ("admin", "/log/new/"),
     "analysis": ("admin", "/analysis/"),
@@ -173,8 +224,10 @@ def _serve(html: bytes):
 @pytest.mark.parametrize("theme", THEMES)
 @pytest.mark.parametrize("viewport", VIEWPORTS)
 @pytest.mark.parametrize("name", PAGES)
-def test_page(name, viewport, theme, scene, browser, assert_snapshot):
+def test_page(name, viewport, theme, scene, browser, assert_snapshot, request):
     who, path = PAGES[name]
+    if name in MODEL_PAGES:
+        request.getfixturevalue("model")
     if callable(path):
         path = path(scene)
     response = _client(who, scene).get(path)
@@ -230,7 +283,11 @@ SMALL_TARGETS = r"""() => {
       ? el.closest('.person-row').getBoundingClientRect() : r;
     // Nothing may sit on top of a control (a stretched link, a sticky bar).
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    if (y >= 0 && y < innerHeight) {
+    // A tab scrolled out of the layer strip (the one strip allowed to scroll
+    // sideways) is reached by scrolling it, not covered.
+    const strip = el.closest('.ltabs')?.getBoundingClientRect();
+    const inStrip = !strip || (x >= strip.left && x <= strip.right);
+    if (y >= 0 && y < innerHeight && inStrip) {
       const hit = document.elementFromPoint(x, y);
       const own = el.matches('label.chk') ? el : (el.labels?.[0] ?? el);
       if (hit && !el.contains(hit) && !own.contains(hit) && !hit.closest('.tabbar,.fab,.topbar')) {
@@ -251,8 +308,10 @@ SMALL_TARGETS = r"""() => {
 
 @pytest.mark.parametrize("width", [320, 390])
 @pytest.mark.parametrize("name", PAGES)
-def test_phone_rules(name, width, scene, browser):
+def test_phone_rules(name, width, scene, browser, request):
     who, path = PAGES[name]
+    if name in MODEL_PAGES:
+        request.getfixturevalue("model")
     if callable(path):
         path = path(scene)
     response = _client(who, scene).get(path)

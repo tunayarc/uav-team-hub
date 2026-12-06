@@ -74,6 +74,11 @@ class Layer(Imported):
     def __str__(self):
         return self.code
 
+    @property
+    def short_name(self) -> str:
+        """ "Operational" for "Operational Analysis": the tab label; the tag gives the code."""
+        return self.name.split()[0]
+
 
 class Kind(models.TextChoices):
     ENTITY = "ent", "Operational entity"

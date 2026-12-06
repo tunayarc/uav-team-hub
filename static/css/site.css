@@ -409,7 +409,7 @@ main.auth{padding-top:40px}
 .lq{color:var(--muted);max-width:var(--measure)}
 .guide dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:12px 28px;margin:10px 0 0;font-size:var(--step-0)}
 .guide dt{font-weight:600}.guide dd{margin:2px 0 0;color:var(--muted)}
-.guide summary,.books summary{display:inline-flex;align-items:center;min-height:36px;cursor:pointer;font-weight:600;font-size:var(--step--1);list-style:none}
+.guide summary,.books summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:var(--step--1);list-style:none}
 .guide summary::-webkit-details-marker,.books summary::-webkit-details-marker{display:none}
 .filters.inline{margin-bottom:var(--space-4)}
 
@@ -473,8 +473,8 @@ html:not(.js) .dia{display:none}
 /* the element list: every element as a row, the whole row is its link */
 .el-group{font:600 var(--step-0)/1.3 var(--font-text);color:var(--muted);margin:20px 0 8px}
 .els{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:6px}
-.el{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:8px 14px;border-radius:var(--radius);background:var(--raised)}
-.el a{text-decoration:none;font-weight:600;font-size:var(--step-0)}
+.el{position:relative;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-right:14px;border-radius:var(--radius);background:var(--raised)}
+.el a{flex:1;display:flex;align-items:center;min-height:44px;padding:8px 0 8px 14px;text-decoration:none;font-weight:600;font-size:var(--step-0)}
 .el a::before{content:"";position:absolute;inset:0;border-radius:var(--radius)}
 .el a:hover{text-decoration:underline}
 .el-meta{display:flex;align-items:center;gap:10px;font-size:var(--step--1)}
@@ -560,7 +560,6 @@ button.tick:hover .i{opacity:.35;transform:none}
   .vmodel{display:none}
   .ltabs{margin-inline:-18px;padding-inline:18px;mask-image:linear-gradient(90deg,var(--ink) 85%,transparent)}
   .ltabs a{padding:0 10px}
-  .js .filters.inline .ff{display:flex}
   .dia-tools{display:none}
   .dia-canvas svg{pointer-events:none}
   .tbl,.tbl tbody,.tbl tr,.tbl th,.tbl td{display:block}
@@ -572,7 +571,8 @@ button.tick:hover .i{opacity:.35;transform:none}
   .tbl.icd tbody [data-label^=Side]::before{display:none}
   .icd th,.icd td[data-label=Owner]{flex-basis:100%}
   .icd th::before,.icd td[data-label=Owner]::before{display:inline!important;margin-right:8px}
-  .chip{min-height:44px}
+  .chip{min-height:44px;min-width:44px;justify-content:center}
+  .det .facts dd a{display:inline-flex;align-items:center;min-height:44px}
   .tick{width:44px;height:44px;margin:-9px 0 0 -9px}
   .step{grid-template-columns:44px minmax(0,1fr)}
   .prail{padding:20px 16px;margin-inline:-6px}
