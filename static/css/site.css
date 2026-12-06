@@ -311,7 +311,7 @@ main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
 /* The whole card is the link's target (44 px rule on phones); Manage sits above it. */
 .person-row{position:relative}
 .person-row h3 a::before{content:"";position:absolute;inset:0;border-radius:var(--radius-lg)}
-.person-row .manage{position:relative;z-index:1}
+.person-row .manage,.person-row>.forms{position:relative;z-index:1}
 .person-row h3 a:hover{text-decoration:underline}
 .person-row .meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;font-size:var(--step--1);color:var(--muted)}
 .person-row .meta .subt{color:var(--ink)}
@@ -321,8 +321,9 @@ main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
 .manage summary::-webkit-details-marker{display:none}
 .manage summary::after{content:"";width:6px;height:6px;margin-left:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform var(--fast) var(--ease)}
 .manage[open] summary::after{transform:rotate(225deg) translateY(-1px)}
-.manage .forms{display:grid;gap:20px;padding:20px;margin-top:6px;border-radius:var(--radius-lg);background:var(--bg)}
-.manage .lf{gap:12px}
+.manage .forms,.person-row>.forms{display:grid;gap:20px;padding:20px;margin-top:6px;border-radius:var(--radius-lg);background:var(--bg)}
+.person-row>.forms{grid-column:1/-1;margin-top:10px}
+.manage .lf,.person-row>.forms .lf{gap:12px}
 .pending-row{background:var(--raised)}
 
 /* person page */

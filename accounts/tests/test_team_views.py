@@ -107,6 +107,40 @@ def test_approve_from_team_page(admin_client_app, pending, new_events):
     assert [e.action for e in new_events()] == ["user.approve"]
 
 
+def test_approve_with_subteam_from_team_page(admin_client_app, pending, new_events):
+    admin_client_app.post(
+        reverse("team-approve", args=[pending.pk]), {"role": "member", "subteam": "software"}
+    )
+
+    pending.refresh_from_db()
+    assert pending.is_approved and pending.subteam == "software"
+    assert [e.action for e in new_events()] == ["user.approve", "user.subteam_change"]
+
+
+def test_approve_without_the_subteam_field_keeps_the_subteam(
+    admin_client_app, make_user, new_events
+):
+    waiting = make_user(approved=False, subteam="structures")
+
+    admin_client_app.post(reverse("team-approve", args=[waiting.pk]), {"role": "viewer"})
+
+    waiting.refresh_from_db()
+    assert waiting.is_approved and waiting.subteam == "structures"
+    assert [e.action for e in new_events()] == ["user.approve"]
+
+
+def test_pending_card_approves_in_one_form_and_keeps_deactivate_apart(admin_client_app, pending):
+    html = admin_client_app.get(reverse("team")).content.decode()
+    card = html[html.index(f'id="user-{pending.pk}"') :]
+    card = card[: card.index("</article>")]
+    approve = card[card.index(reverse("team-approve", args=[pending.pk])) :]
+    approve = approve[: approve.index("</form>")]
+    assert 'name="role"' in approve and 'name="subteam"' in approve
+    assert "Deactivate" not in approve
+    assert "<summary>Deactivate instead</summary>" in card
+    assert reverse("team-subteam", args=[pending.pk]) not in card  # the approval sets it
+
+
 def test_role_change_without_reason_changes_nothing(admin_client_app, member, new_events):
     response = admin_client_app.post(
         reverse("team-role", args=[member.pk]), {"role": "admin", "reason": ""}

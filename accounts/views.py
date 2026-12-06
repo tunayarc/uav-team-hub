@@ -113,7 +113,14 @@ def approve(request, user_id):
     return _run(
         request,
         ApproveForm(request.POST),
-        lambda data: services.approve_user(request.user, user_id, data["role"], request=request),
+        lambda data: services.approve_user(
+            request.user,
+            user_id,
+            data["role"],
+            # Only a form that shows the subteam may change it.
+            subteam=data["subteam"] if "subteam" in request.POST else None,
+            request=request,
+        ),
         "Approved {user}.",
     )
 

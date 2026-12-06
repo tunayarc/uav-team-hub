@@ -207,10 +207,11 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot):
         context.close()
 
 
-# DESIGN.md §7: on a phone nothing scrolls sideways and every tap target is at
-# least 44 × 44 px. Exceptions: links inside a sentence (WCAG 2.5.8), a
-# checkbox whose label row is the target, a card whose name link covers the
-# card, and the phase dots, which the phase-line button covers on phones.
+# DESIGN.md §7: on a phone nothing scrolls sideways, every tap target is at
+# least 44 × 44 px, and no control is covered by another element. Exceptions
+# to the size: links inside a sentence (WCAG 2.5.8), a checkbox whose label row
+# is the target, a card whose name link covers the card, and the phase dots,
+# which the phase-line button covers on phones.
 SMALL_TARGETS = r"""() => {
   const out = [];
   for (const el of document.querySelectorAll(
@@ -223,6 +224,17 @@ SMALL_TARGETS = r"""() => {
     if (el.closest('.track')) continue;
     const box = el.matches('.person-row h3 a')
       ? el.closest('.person-row').getBoundingClientRect() : r;
+    // Nothing may sit on top of a control (a stretched link, a sticky bar).
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (y >= 0 && y < innerHeight) {
+      const hit = document.elementFromPoint(x, y);
+      const own = el.matches('label.chk') ? el : (el.labels?.[0] ?? el);
+      if (hit && !el.contains(hit) && !own.contains(hit) && !hit.closest('.tabbar,.fab,.topbar')) {
+        const what = (el.textContent || el.name || '').trim().slice(0, 30);
+        out.push(`covered: ${el.tagName.toLowerCase()} "${what}"`
+          + ` by ${hit.tagName.toLowerCase()}.${[...hit.classList].join('.')}`);
+      }
+    }
     if (box.width < 44 || box.height < 44) {
       const name = (el.getAttribute('aria-label') || el.textContent || '').trim();
       out.push(`${el.tagName.toLowerCase()}.${[...el.classList].join('.')} "${name.slice(0, 30)}"`

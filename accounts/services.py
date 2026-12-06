@@ -86,8 +86,12 @@ def _require_reason(reason: str) -> str:
 
 
 @transaction.atomic
-def approve_user(actor, user_id, role, *, request=None):
-    """Approve a pending account and give it its role."""
+def approve_user(actor, user_id, role, *, subteam=None, request=None):
+    """Approve a pending account and give it its role, and optionally its subteam.
+
+    The subteam is set through set_subteam, so it is its own audit event (the
+    timeline shows the two as one approval); None leaves the subteam as it is.
+    """
     _require_admin(actor)
     role = _validate_role(role)
     target = _locked_target(actor, user_id)
@@ -108,6 +112,8 @@ def approve_user(actor, user_id, role, *, request=None):
         after=snapshot(target),
         request=request,
     )
+    if subteam is not None and subteam != target.subteam:
+        target = set_subteam(actor, target.pk, subteam, request=request)
     return target
 
 

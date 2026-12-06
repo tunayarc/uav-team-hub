@@ -38,6 +38,26 @@ def test_admin_approves_pending_user_with_role(admin_user, pending):
     assert event.after["role"] == "member"
 
 
+def test_approval_can_set_the_subteam_as_its_own_event(admin_user, pending):
+    services.approve_user(admin_user, pending.pk, Role.MEMBER, subteam="software")
+
+    pending.refresh_from_db()
+    assert pending.is_approved and pending.subteam == "software"
+    [approve] = _events("user.approve")
+    [subteam] = _events("user.subteam_change")
+    assert subteam.before["subteam"] == "" and subteam.after["subteam"] == "software"
+    assert subteam.pk > approve.pk
+
+
+def test_approval_with_an_unknown_subteam_changes_nothing(admin_user, pending):
+    with pytest.raises(ValidationError):
+        services.approve_user(admin_user, pending.pk, Role.MEMBER, subteam="propulsion-x")
+
+    pending.refresh_from_db()
+    assert not pending.is_approved and pending.subteam == ""
+    assert _events() == []
+
+
 def test_approving_twice_is_refused(admin_user, member):
     with pytest.raises(ValidationError):
         services.approve_user(admin_user, member.pk, Role.ADMIN)

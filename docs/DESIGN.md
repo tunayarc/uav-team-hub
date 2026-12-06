@@ -155,7 +155,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 
 | Component | Class | Notes |
 |---|---|---|
-| Button | `.btn`, `.btn.pri`, `.btn.sm`, `.btn.arm` | 42 px tall (34 px `sm`), `--radius`. Primary = brand fill, **one per view**. A plain `.btn` has a hairline. `arm` = a destructive action in red text. The label says what happens ("Approve", "Add date"). |
+| Button | `.btn`, `.btn.pri`, `.btn.sm`, `.btn.arm` | 42 px tall (34 px `sm`; both 44 px on a phone), `--radius`. Primary = brand fill, **one per view**. A plain `.btn` has a hairline. `arm` = a destructive action in red text. The label says what happens ("Approve", "Add date"). |
 | New entry | `.btn.newentry`, `.fab` | A plain button with a magenta plus and the `N` key; on the phone a raised floating pill. Never brand-filled, because it is on every page and the page's own primary action comes first. |
 | Panel | `.panel` | Raised surface, `--radius-lg`, no border, no shadow. Use it for forms and grouped content, not around every item. |
 | Page header | `.pagehead` in `base.html` | Pages give `page_title`, optional `lead`, optional `sheet` and `sheet_counts`. |
@@ -167,7 +167,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Monogram | `.mono.sub-<code>` | Initials on the subteam fill; outlined when there is no subteam. |
 | Layer tag | `.ly.ly-<layer>` | Square, vivid fill, dark ink, both modes. |
 | Status | `.st.st-<status>` with icon `#i-<status>` | Icon plus word, never colour alone. |
-| Person row | `.person-row` (`accounts/_person_row.html`) | Monogram, linked name, subteam, department, badges. |
+| Person row | `.person-row` (`accounts/_person_row.html`) | Monogram, linked name, subteam, department, badges. The whole card is the name link's target; forms and disclosures on it sit above that link. For admins, an active card has a **Manage** disclosure; a pending card shows its **approval form open** (role and subteam, one Approve button) and keeps **Deactivate instead** apart in its own disclosure. |
 | Date row | `.date-row` | Big date in Archivo, name, kind marker (● stage, ◆ team milestone), Estimated/Official, days. |
 | Form | `.lf` | Label above the field, error below it in red, hint below that. Fields are 44 px tall. One primary button. |
 | Messages | `.msgs .msg`, `.msg.error` | After an action: what happened, in a few words ("Approved Deniz Koç."). |
@@ -243,7 +243,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
    - New frequent actions get a key, shown as `<kbd>` on the button and listed here.
 5. **Focus is always visible:** a 2 px brand outline (`:focus-visible`). Never remove it.
 6. **Nothing scrolls sideways** at any width from 320 px up. Tables become labelled blocks on a phone, and long words wrap (`overflow-wrap: anywhere` for emails and ids). The only exception is a tab strip inside a page, which may scroll with a fade at its edge.
-7. **Touch targets** are at least 44 × 44 px on a phone: a rule, checked for every page at 320 and 390 px. Buttons, disclosures (`summary`), filter fields and checkbox rows grow to 44 px; a link that stands alone (not inside a sentence) gets a 44 px row (`.go`, and the links of an open timeline event); a card whose name is a link is the link's target as a whole (`.person-row`). Links inside a sentence are the only exception (WCAG 2.5.8).
+7. **Touch targets** are at least 44 × 44 px on a phone: a rule, checked for every page at 320 and 390 px. Buttons, disclosures (`summary`), filter fields and checkbox rows grow to 44 px, and nothing may sit on top of a control; a link that stands alone (not inside a sentence) gets a 44 px row (`.go`, and the links of an open timeline event); a card whose name is a link is the link's target as a whole (`.person-row`). Links inside a sentence are the only exception (WCAG 2.5.8).
 8. **Server truth:** hiding a button is never the permission check (CLAUDE.md rule 5).
 
 ## 8. Character, copy and motion

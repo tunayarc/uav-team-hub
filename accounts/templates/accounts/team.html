@@ -10,17 +10,32 @@
   {% for member in members %}
   <article class="person-row{% if key == 'pending' %} pending-row{% endif %}" id="user-{{ member.pk }}">
     {% include "accounts/_person_row.html" %}
-    {% if can_manage %}
-    <details class="manage"{% if key == "pending" %} open{% endif %}>
-      <summary>{% if key == "pending" %}Approve{% else %}Manage{% endif %}</summary>
-      <div class="forms">
-      <p class="hint">{{ member.email }} · {% if key == "pending" %}signed up {{ member.date_joined|human }}{% elif member.approved_at %}approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
-      {% if key == "pending" %}
+    {% if can_manage and key == "pending" %}
+    {# Pending: approving is the task, so its form is open on the card; deactivating is apart. #}
+    <div class="forms approve">
+      <p class="hint">{{ member.email }} · signed up {{ member.date_joined|human }}</p>
       <form method="post" action="{% url 'team-approve' member.pk %}" class="lf">{% csrf_token %}
-        <label>Role<select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        <div class="row">
+          <label>Role<select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+          <label>Subteam<select name="subteam">{% for value, label in approve_form.fields.subteam.choices %}<option value="{{ value }}"{% if value == member.subteam %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        </div>
         <div class="acts"><button class="btn pri" type="submit">Approve</button></div>
       </form>
-      {% endif %}
+    </div>
+    <details class="manage">
+      <summary>Deactivate instead</summary>
+      <div class="forms">
+      <form method="post" action="{% url 'team-deactivate' member.pk %}" class="lf">{% csrf_token %}
+        <label>Reason for deactivating<input name="reason" required maxlength="500" placeholder="e.g. Not on the team"></label>
+        <div class="acts"><button class="btn sm arm" type="submit">Deactivate</button></div>
+      </form>
+      </div>
+    </details>
+    {% elif can_manage %}
+    <details class="manage">
+      <summary>Manage</summary>
+      <div class="forms">
+      <p class="hint">{{ member.email }}{% if member.approved_at %} · approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
       {% if key != "deactivated" %}
       <form method="post" action="{% url 'team-subteam' member.pk %}" class="lf">{% csrf_token %}
         <label>Subteam<select name="subteam">{% for value, label in subteam_form.fields.subteam.choices %}<option value="{{ value }}"{% if value == member.subteam %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>

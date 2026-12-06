@@ -41,6 +41,9 @@ def reason_field():
 
 class ApproveForm(forms.Form):
     role = forms.ChoiceField(label="Role", choices=Role.choices, initial=Role.MEMBER)
+    subteam = forms.ChoiceField(
+        label="Subteam", choices=lambda: [("", "None"), *subteam_choices()], required=False
+    )
 
 
 class RoleChangeForm(forms.Form):
