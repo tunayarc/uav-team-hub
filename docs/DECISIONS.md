@@ -256,3 +256,76 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
 
 Note: a crawler that obeys robots.txt never fetches a page, so it never sees that page's noindex. Both are kept, as asked: robots.txt stops fetching, and the meta tag covers any page reached another way.
 
+## D41. Members set the owners of model nodes and interfaces (2026-12-06, PO decision; changes SPEC §2 and §4)
+
+- **Decision:**
+  - The architecture model stays admin-edited (SPEC §4).
+  - Its ownership fields are the exception: a node's or interface's owner subteam and owner person are set by members and admins, audited.
+  - Node progress is computed from linked rail items and test results, never entered (SPEC §4.1).
+- **Why:**
+  - Owners change as work is handed over, and the people doing the work know first; waiting for an admin would let the diagram go stale.
+  - Ownership changes no engineering content.
+- **Rejected:**
+  - Admin-only ownership: a bottleneck on one person.
+  - Ownership per person only: the team works by subteam, and people inherit their subteam's nodes.
+
+## D42. Rule outcome categories show their Turkish term (2026-12-06, PO decision; an exception to CLAUDE.md rule 1)
+
+- **Decision:**
+  - Outcome categories are stored as English codes (`eliminated`, `cannot_fly`, …) with English labels.
+  - The UI shows the rulebook's Turkish term beside each label, e.g. "Cannot fly (UÇAMAZ)".
+  - Rule text in Turkish is data, as user-written text already is.
+- **Why:** the official rulebook and the judges use the Turkish terms, and a member must match a banner to the rulebook at a glance.
+- **Rejected:**
+  - English only: it loses the match to the source.
+  - Turkish only: it breaks the English UI rule.
+
+## D43. Violation alerts on every page, and they cannot be dismissed (2026-12-06, PO decision; refines SPEC §13)
+
+- **Decision:**
+  - A failed rule check shows a banner on every page and a status light in the top bar until the data no longer violates the rule.
+  - Raising and clearing are audited events.
+  - Rules, their check parameters and score coefficients are data, versioned per rulebook. The check types themselves are a small set in code.
+- **Why:** an elimination found at technical inspection costs the season; the alert must be impossible to miss and impossible to silence while it is still true.
+- **Scope:** in-app only. "Notifications" in SPEC §13 now means email or push, which stays out of scope.
+- **Rejected:**
+  - Dismissible alerts: they get dismissed.
+  - Checks written as free code per rule: each rulebook year would need a developer.
+  - A rules engine dependency: too much for about a dozen check types.
+
+## D44. Inventory unit status becomes location/status; the mass budget counts "on aircraft" only (2026-12-06, PO decision; changes SPEC §8 and §4)
+
+- **Decision:**
+  - Unit status codes are `on_aircraft`, `ground`, `spare`, `ordered`, `faulty`, `retired`. They replace `stock`, `installed`, `ordered`, `faulty`, `retired`.
+  - Part types gain "in use" (with a note when not).
+  - The mass budget, the TPM current mass and the take-off mass rule count only `on_aircraft` units. A component list groups the in-use parts into On aircraft and Ground equipment.
+- **Why:**
+  - "Installed" was ambiguous for ground equipment (RC transmitter, GCS laptop), which is used but must never count toward take-off mass.
+  - The rules check (D43) needs an exact on-aircraft set.
+- **Migration:** the inventory is not built yet (Milestone 5), so no stored data changes. `import_seed` maps the prototype's values: installed → on_aircraft, stock → spare.
+- **Rejected:** a separate "ground" flag beside the old status. Two fields could contradict each other, e.g. installed and ground at once.
+
+## D45. Analysis files up to 200 MB (2026-12-06, PO decision; changes SPEC §9)
+
+- **Decision:**
+  - Input and output files of analyses and simulations may be up to 200 MB each. Images stay at 15 MB, re-encoded.
+  - Longer videos are external links (unlisted YouTube or Drive).
+  - The GitHub mirror gets only text, CSV and small images from analyses; large files are listed by name, size and sha256.
+- **Why:**
+  - CFD and FEM inputs and results (meshes, OpenFOAM cases) are far larger than photos, and they are the evidence behind the paper's conclusions.
+  - Git is the wrong store for them.
+- **Consequences for the server (Milestone 7):** the request size limit and the upload timeouts must allow 200 MB; uploads stream to disk rather than memory; the disk and the backup must have room.
+- **Rejected:**
+  - Raising the image limit for everything.
+  - Committing large files to the mirror.
+  - Git LFS for the mirror: an extra service and its storage, for a copy that is only read.
+
+## D46. A Dracula theme as an optional fourth choice (2026-12-06, PO decision; extends D31; later)
+
+- **Decision:**
+  - The theme choice becomes Device / Light / Dark / Dracula. Device stays the default.
+  - Dracula uses the MIT-licensed Dracula palette as a dark variant generated by `docs/design/tokens.py`. Its hues are mapped onto our meaning families so that no two families share a hue, with every text colour at 4.5:1 and every control edge at 3:1 (the script refuses less).
+  - Not built now; DESIGN.md gains it when it is.
+- **Why:** the product owner wants it as an option beside our own dark theme. Generating it from the same script keeps every page on tokens and keeps the contrast checks.
+- **Rejected:** a hand-written override stylesheet. It would bypass the token checks and drift from the meaning families.
+

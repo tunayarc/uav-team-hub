@@ -1,6 +1,6 @@
 # UAV Team Hub — specification
 
-Status: v0.1, 2026-12-05. Product owner: Tunay. Priorities use MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this version).
+Status: v0.2, 2026-12-06 (v0.1: 2026-12-05). Product owner: Tunay. Priorities use MoSCoW: **M**ust, **S**hould, **C**ould, **W**on't (this version).
 
 ## 1. Purpose
 
@@ -10,7 +10,11 @@ One private site the whole UAV team uses instead of Capella, spreadsheets and ch
 - track progress bottom-up along the V-model, with review gates;
 - record what was done, why, and what happened (the project log), as raw material for the engineering paper;
 - turn test entries into capability statistics;
-- keep an inventory of every part with photos, specs, datasheet and mass, feeding the mass budget;
+- keep an inventory of every part with photos, specs, datasheet and mass, feeding the mass budget and the component list;
+- know who owns each part of the architecture and how far it is (ownership and node progress);
+- know at once when the aircraft or our records break a competition rule (rules and violation alerts);
+- estimate the competition score and where the next points come from (score);
+- keep analyses and simulations with their inputs, outputs and conclusions;
 - know who did what, when and why (audit).
 
 The prototype `docs/prototype/index.html` shows all of this working in one page. The web app must keep its behaviour, and add real users, a database, audit, images on disk and export. Its look follows `docs/DESIGN.md` (D30).
@@ -22,8 +26,8 @@ About 8 team members, plus possibly an academic advisor.
 | Role | Can |
 |---|---|
 | `viewer` | read everything |
-| `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images |
-| `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, run imports/exports |
+| `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images, set the owner of model nodes and interfaces (§4), confirm rule compliance (§10b), save score scenarios (§10c), add/edit own analyses (§10d) |
+| `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, import or edit rulebook versions, edit score presets and generator bounds, run imports/exports |
 
 - **M** Authentication with **django-allauth**. Two ways to sign in:
   - **Google** ("Sign in with Google"), any Google account. Credentials (client id/secret) come from environment variables; the site works without them and hides the Google button until they are configured.
@@ -51,9 +55,18 @@ The model contains: 4 layers (`oa, sa, la, pa`) with nodes (id, label, x, y, w, 
 - **M** Architecture page identical in behaviour to the prototype: V-model figure, layer tabs, SVG diagram drawn client-side from JSON served by the page, click to select, highlighted flows, details card, traceability chips across layers, allocation check (orphan functions, purposeless components, components without physical node, hardware without logical component), per-layer extras (MOE + ConOps on OA, requirements + TPM on SA, accuracy budget on LA, ICD on PA).
   - Reuse the prototype's drawing JavaScript; move it into static files. Its CSS is redone on the tokens of `docs/DESIGN.md` (layer colours from the Arcadia family).
 - **M** Each PA node shows how many inventory part types are linked to it, and lists them in its details card.
-- **S** The TPM "Current" column is computed: loaded mass from installed inventory units; payload fraction when payload mass is known.
+- **S** The TPM "Current" column is computed: loaded mass from inventory units "on aircraft" (§8); payload fraction when payload mass is known.
 - **C** Admin can edit nodes, edges and requirements through Django admin; every edit audited. A model "version" number increments on each change.
 - **W** Graphical drag-and-drop model editor.
+
+### 4.1 Ownership and node progress (added 2026-12-06, PO decision; Milestone 3; D41)
+
+- **M** Each LA and PA node, and each PA interface (edge), can have an **owner subteam** and optionally an **owner person**. Members and admins set and change them; every change is audited. An interface has one owner.
+- **M** People inherit the nodes of their subteam: "my nodes" are the nodes owned by me or by my subteam.
+- **M** **Node progress** is computed, never entered: progress-rail items linked to the node (ticked / total) and, where capabilities are linked, their latest test results. Status: not started (nothing ticked or passed), in progress, done (everything ticked and every linked capability's latest result a success).
+- **M** Diagram filter: **Everyone / Me / a chosen subteam**. Non-matching nodes are dimmed, not hidden. Each node shows its progress (e.g. "2/3") with a status colour (not started, in progress, done; DESIGN.md colour families).
+- **M** The details card shows the owner subteam, the owner person and the open items.
+- **M** The ICD table gains an **Owner** column (one owner per interface).
 
 ## 5. Progress rail
 
@@ -88,11 +101,14 @@ Two levels: **part type** (e.g. "Cube Orange+") and **unit** (each physical piec
 
 Part type: category (code list: fc, compute, sensor, camera, radio, motor, esc, prop, battery, servo, power, airframe, mech, gcs, other), name, manufacturer, make/buy (`cots|custom`), revision (for custom parts), mass per unit in grams (measured), linked PA node, specs ("Key: value" lines, stored as ordered key/value rows), datasheet link (https only) and/or uploaded datasheet PDF, notes, images.
 
-Unit: label, status (`stock|installed|ordered|faulty|retired`), notes, optional serial number; **S** cycle counter for batteries.
+Unit: label, location/status (`on_aircraft|ground|spare|ordered|faulty|retired`), notes, optional serial number; **S** cycle counter for batteries. `on_aircraft` replaces the earlier "installed" and `spare` the earlier "stock"; `ground` is equipment that is used but does not fly (RC transmitter, GCS laptop, ground radio, charger). `import_seed` maps the prototype's values (installed → on_aircraft, stock → spare) (D44).
+
+Part type also has **in use** (yes/no, with a note why when no): parts in use form the project's component list (bill of materials); parts not in use stay in the inventory, greyed out (added 2026-12-06, PO decision; Milestone 5).
 
 - **M** CRUD for part types and units; deletes soft with reason; all audited.
 - **M** "To verify" badge when mass, datasheet or manufacturer is missing.
-- **M** Mass budget: sum of mass × installed units versus 4000 g MTOW, margin, list of installed parts not yet weighed. Shown on the inventory page and fed into the TPM table.
+- **M** Mass budget: sum of mass × units **on aircraft** versus 4000 g MTOW, margin, list of on-aircraft parts not yet weighed. Shown on the inventory page and fed into the TPM table and the take-off mass rule check (§10b). Ground, spare and other units never count.
+- **M** **Component list** view: in-use part types grouped as **On aircraft** and **Ground equipment**, with unit counts and masses; CSV export.
 - **M** Search (Turkish-aware) and category filter.
 - **S** Uploaded datasheet PDFs stored privately (served only to logged-in users).
 - **S** Custom parts: revision history (Rev A → Rev B) with designed versus measured mass.
@@ -101,7 +117,7 @@ Unit: label, status (`stock|installed|ordered|faulty|retired`), notes, optional 
 ## 9. Images and files
 
 - **M** Images re-encoded with Pillow: EXIF/GPS removed, longest side ≤ 1600 px, quality ~80, plus a ≤ 400 px thumbnail. Original never kept.
-- **M** Content-type validated from the file bytes; max upload size 15 MB; reject non-images.
+- **M** Content-type validated from the file bytes; max upload size 15 MB; reject non-images. Exception: the input and output files of analyses (§10d), up to 200 MB each (D45).
 - **M** Media stored under `MEDIA_ROOT`, served only to logged-in users (no public URLs).
 
 ## 10. Export to GitHub (one-way mirror)
@@ -111,7 +127,8 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 - **S** Management command `export_log <dir>` writes:
   - `log/YYYY/YYYY-MM-DD-<slug>.md` per entry, with YAML front-matter (id, date, type, author, lang, capabilities, configuration, model element) and the text;
   - `images/<entry-id>/…` copies of entry images;
-  - `data/test-results.csv`, `data/inventory.csv`, `data/progress.csv`;
+  - `data/test-results.csv`, `data/inventory.csv`, `data/progress.csv`, `data/components.csv`;
+  - `analyses/…` (§10d): each record's text and conditions, its CSV files and small images; large files listed by name, size and sha256, never copied;
   - ASCII-only file names (Turkish letters transliterated).
 - **S** The command can then `git add/commit` in that directory (it must be a separate clone, e.g. `uav-team-log`), one commit per export run with a summary message. Pushing is a separate explicit flag.
 - **C** Scheduled export (cron on the server).
@@ -124,6 +141,64 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 - **M** Every signed-in page shows the two countdowns (next deadline, competition T−N) and the phase bar, advancing with today's date (DESIGN.md §6). The phase bar is one thin line with a "Next" label; a chevron opens the full list (D36).
 - **M** One global search (people now; requirements and model elements in M3, log entries in M4, parts in M5), Turkish-folded (rule 6).
 - **M** Light and dark follow the device until the user picks one; the choice is stored on the account (D31).
+- **C** An optional **Dracula** theme (the MIT-licensed Dracula palette) as a fourth choice in the account menu: Device / Light / Dark / Dracula, never the default. Built by `docs/design/tokens.py` as a dark variant: its hues mapped onto our meaning families so that no two families share a hue, every text colour at 4.5:1 and every control edge at 3:1. DESIGN.md gains it when it is built (later; added 2026-12-06, D46).
+
+## 10b. Rules and violation alerts (added 2026-12-06, PO decision; Milestone 3b; D42, D43)
+
+Source: the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` and the official PDFs in `docs/rules/2026/`.
+
+- **M** **Rules are data, not code.** Each rule: id, rulebook page, English summary, original Turkish text, outcome category, linked requirements and tests.
+  - Outcome categories are language-neutral codes; the UI shows the Turkish term next to the English label, because the team and the rulebook use the Turkish words (D42): `eliminated` (ELEME), `cannot_fly` (UÇAMAZ), `loses_attempt` (UÇUŞ HAKKI KAYBI), `flight_failed` (UÇUŞ BAŞARISIZ), `mandatory` (ŞART), `task_chain` (GÖREV ZİNCİRİ), `score_loss` (PUAN KAYBI), `penalty` (CEZA).
+- **M** **Compliance** per rule: `compliant`, `at_risk` or `not_checked`. Derived from linked test results and site data where possible; otherwise confirmed by a member with a note (audited). The list shows elimination-risk rules first.
+- **M** **Violation alerts** (the most important feature of this section):
+  - A rule can have an **automatic check** over site data. A check is one of a small set of check types written in code (e.g. "on-aircraft mass at most N g"); its parameters (limit, unit, which data) are data and belong to the rulebook version. Examples:
+    - on-aircraft mass > 4000 g → cannot fly;
+    - more than one camera on the aircraft → eliminated;
+    - motor, ESC or propeller changed after technical inspection → eliminated;
+    - a logged setup time over 8 min → loses the flight attempt;
+    - a failsafe test failed or slower than 5 s → cannot fly.
+  - A rule that data cannot check is confirmed by a member. An unconfirmed elimination rule shows an amber "not checked" warning.
+  - When a check fails, every page shows a prominent banner at the top: red for eliminated, cannot fly, loses flight attempt and flight failed; amber for score loss and penalty. It names the consequence, the offending value, the limit and the rulebook page, e.g. "CANNOT FLY (UÇAMAZ): take-off mass 4120 g, limit 4000 g, rulebook p. 26". Clicking it opens the rule and the data that triggered it.
+  - Alerts cannot be dismissed: they clear only when the data no longer violates the rule. Raising and clearing are audited. Sorted by severity (eliminated and cannot fly first). The top bar shows them as status lights.
+  - Banners and status lights are in-app only: no email or push (§13).
+- **M** **Rulebook versions** (2026, later 2027): rules, checks and score formula coefficients belong to a version. Admins import or edit a new version; old versions stay readable, with a diff of what changed.
+- A check needs its data to exist. Checks over inventory (mass, cameras, part changes) work once Milestone 5 has run; checks over log entries (setup time, failsafe test) once Milestone 4 has. Until then the rule shows "not checked". See §10e for the data these checks still need.
+
+## 10c. Score (added 2026-12-06, PO decision; Milestone 3c)
+
+A separate tab from Rules: a decision tool that applies the selected rulebook version's score formulas.
+
+- **M** **Our values**: prefilled from the mass budget, test entries and flight entries; values that are missing are entered by hand and labelled "estimate".
+- **M** **Base values** (the competitors' and best team's values that the relative formulas need), three ways:
+  - **Presets**: two or three fields (e.g. weak, typical, strong), calibrated on published past results where available, otherwise derived from rulebook limits.
+  - **Generator**: plausible random fields within per-category bounds (rulebook limits plus engineering judgement, e.g. no 1 s or 20 min laps), run as a Monte Carlo of e.g. 1000 simulated fields. It shows our score as a distribution and an estimated rank percentile, not as one number.
+  - **Manual entry.**
+  - Preset values and generator bounds are data that admins edit (audited), each with a source note and a status: `assumption` (the default, shown with a visible badge) or `calibrated` (based on published results or our own measurements). Changing them never needs code.
+- **M** **Flight simulation**: the competition score each logged test flight would have earned, computed from its results. Scenarios and flights can be saved and compared side by side over time.
+- **S** **Improvement advice**: the sensitivity of the total to each input, as "points gained per realistic improvement" (e.g. −100 g empty mass, −1 m error on the 2×2 drop), sorted by gain, with the formula behind each number visible.
+- **M** Every figure says whether it comes from data, an estimate or an assumption. The total is shown out of 110, with a per-item breakdown.
+
+## 10d. Analyses and simulations (added 2026-12-06, PO decision; priority Should; Milestone 8)
+
+- **S** Each record:
+  - type: `airfoil`, `wing`, `aircraft`, `structural`, `wind_tunnel` or `other`;
+  - tool and version (e.g. XFLR5, XFOIL, OpenVSP/VSPAERO, AVL, OpenFOAM, FreeCAD FEM);
+  - conditions: Reynolds number, Mach, speed, alpha range, mesh notes, plus free key/value rows;
+  - input files, output files, images, videos;
+  - links to model elements, requirements and inventory part revisions;
+  - conclusion, author, dates.
+  - Every change is audited.
+- **S** Files are private (signed-in users only). Uploads up to 200 MB each (D45). Longer videos are external links (unlisted YouTube or Drive) with a title.
+- **S** Polar CSV files (alpha, CL, CD, CM) are plotted as CL–CD and CL–alpha, and several analyses can be overlaid for comparison.
+- **S** Export (§10): only text, CSV and small images go to the GitHub mirror; large files are listed by name, size and sha256.
+
+## 10e. Open points for 10b–10c (to settle before Milestone 3b)
+
+- The automatic checks need data the spec does not record yet. Each of these is a proposal to confirm:
+  - **Measured values on log entries**: e.g. setup time, failsafe reaction time, lap times, drop error. These would be key/value/unit rows on a test or flight entry.
+  - **A technical-inspection date**: e.g. a calendar date of kind `official`, against which part changes are compared.
+  - **Unit change history**: when a motor, ESC or propeller unit came on or off the aircraft, taken from the audit trail.
+- Score formulas: their structure is code per rulebook version, their coefficients are data (§10b). Which past results are published, and how far back, decides whether any preset can start as `calibrated`.
 
 ## 11. Non-functional
 
@@ -141,14 +216,20 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 
 1. **Skeleton.** Django project, settings from env, `.gitignore`, `requirements.txt`, ruff, pytest, base template with the prototype's CSS tokens, English navigation (Architecture · Project log · Test analysis · Inventory · Glossary · Activity). README with run steps.
 2. **Users and audit.** Custom user model (first/last name required) created **before the first migration**; registration with admin approval; roles; `AuditEvent` and the audit service helper; Activity page. Tests.
-3. **Model import and architecture page.** Model tables, `import_model`, architecture page reusing the prototype JS/CSS, progress rail with tick/untick + reason. Tests.
+3. **Model import and architecture page.** Model tables, `import_model`, architecture page reusing the prototype JS/CSS, progress rail with tick/untick + reason; ownership, node progress, the Everyone / Me / subteam filter and the ICD Owner column (§4.1). Tests.
+
+**3b. Rules.** Rulebook versions, rules as data with outcome categories, compliance, automatic checks and violation alerts (banner, status lights), version diff (§10b). Tests.
+
+**3c. Score.** Our values, base values (presets, generator, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
+
 4. **Project log and test analysis.** `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
-5. **Inventory and images.** Part types, units, specs, mass budget, image pipeline, PA links, TPM current value. Tests.
+5. **Inventory and images.** Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.
 6. **Export and backup.** `export_log`, CSV exports, `backup`. Tests.
 7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17).
+8. **Analyses and simulations.** Records, private large files, polar plots and overlays, export rules (§10d). Tests.
 
 Each milestone is done when: tests pass, ruff is clean, the app runs, README is current, and Tunay has seen it in the browser.
 
 ## 13. Out of scope for now
 
-Flight-data (ArduPilot `.bin`) analysis, CAD viewers, chat, notifications, any public page, any connection to the aircraft.
+Flight-data (ArduPilot `.bin`) analysis, CAD viewers, chat, notifications by email or push (in-app alerts, §10b, are in scope), any public page, any connection to the aircraft.
