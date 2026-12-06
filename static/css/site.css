@@ -372,8 +372,11 @@ main.auth{padding-top:40px}
 
 /* ---- architecture (Milestone 3): V-model, layer tabs, diagram, details, rail ---- */
 .measure{max-width:var(--measure)}
-.arch{display:grid;grid-template-columns:minmax(0,1fr) 22rem;gap:var(--space-7);align-items:start}
-.arch-main{min-width:0}
+/* the drawings span the page; the rail is the right column beside what follows them */
+.arch{display:grid;grid-template-columns:minmax(0,1fr) 22rem;grid-template-areas:"head head" "main rail";gap:0 var(--space-7);align-items:start}
+.arch-head{grid-area:head;min-width:0}
+.arch-main{grid-area:main;min-width:0}
+.arch>.prail{grid-area:rail}
 .lg-sa,.dia-sa,.vm-sa{--L:var(--sa);--L-fill:var(--sa-fill)}
 .lg-oa,.dia-oa,.vm-oa{--L:var(--oa);--L-fill:var(--oa-fill)}
 .lg-la,.dia-la,.vm-la{--L:var(--la);--L-fill:var(--la-fill)}
@@ -381,7 +384,7 @@ main.auth{padding-top:40px}
 
 /* V-model: the design layers in their Arcadia colours, the verification phases with their progress */
 .vmodel{margin:0 0 var(--space-6)}
-.vmodel svg{display:block;width:100%;height:auto;font-family:var(--font-text)}
+.vmodel svg{display:block;width:100%;max-width:62rem;height:auto;font-family:var(--font-text)}
 .vmodel figcaption{font-size:var(--step--1);color:var(--muted);max-width:var(--measure);margin-top:6px}
 .vm-box rect{fill:var(--raised);stroke:var(--line);stroke-width:1.5}
 .vm-box:not(.vm-ph) rect{fill:color-mix(in oklab,var(--L-fill) 22%,var(--raised));stroke:var(--L)}
@@ -402,7 +405,7 @@ main.auth{padding-top:40px}
 .ltabs a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;white-space:nowrap;text-decoration:none;font-weight:600;font-size:var(--step-0);color:var(--muted);box-shadow:inset 0 -2px 0 transparent}
 .ltabs a[aria-current]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--brand)}
 .ltabs a:hover{color:var(--ink)}
-.ltabs .jump{display:none;margin-left:auto}
+.ltabs .jump{margin-left:auto}
 .ltabs .jump b{font-family:var(--font-display);font-stretch:var(--tight-stretch)}
 .layerhead{display:grid;gap:8px;margin-bottom:var(--space-5)}
 .layerhead h2{font-size:var(--step-3)}
@@ -411,6 +414,8 @@ main.auth{padding-top:40px}
 .guide dt{font-weight:600}.guide dd{margin:2px 0 0;color:var(--muted)}
 .guide summary,.books summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;font-size:var(--step--1);list-style:none}
 .guide summary::-webkit-details-marker,.books summary::-webkit-details-marker{display:none}
+.guide summary::after,.books summary::after{content:"";width:7px;height:7px;margin-left:10px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform var(--fast) var(--ease)}
+.guide[open] summary::after,.books details[open] summary::after{transform:rotate(225deg) translateY(-1px)}
 .filters.inline{margin-bottom:var(--space-4)}
 
 /* the diagram (arch.js): layer colour for every box; shape by kind; state by its edge */
@@ -428,8 +433,9 @@ html:not(.js) .dia{display:none}
 .dia .n:not(.c){cursor:pointer}
 .dia .n:focus-visible{outline:none}
 .dia .n:focus-visible rect.box,.dia .n.sel rect.box{stroke:var(--brand);stroke-width:3}
-.dia .n.dim,.dia .e.dim{opacity:.32}
-.dia .n.out{opacity:.32}
+/* dimmed boxes keep their label at 4.5:1 or more (ink at 65 %); flows step back further */
+.dia .n.faded,.dia .n.out{opacity:.65}
+.dia .e.faded{opacity:.25}
 .dia .e path{fill:none;stroke:var(--muted);stroke-width:1.3}
 .dia .e.neg path{stroke-dasharray:6 4}
 .dia .e.hi path{stroke:var(--ink);stroke-width:2}
@@ -479,7 +485,8 @@ html:not(.js) .dia{display:none}
 .el a:hover{text-decoration:underline}
 .el-meta{display:flex;align-items:center;gap:10px;font-size:var(--step--1)}
 .el-meta .subt{font-size:var(--step--1)}
-.el.dim{opacity:.45}
+.el.faded{background:transparent;box-shadow:inset 0 0 0 1px var(--line)}
+.el.faded a{color:var(--muted);font-weight:500}
 .el.on{box-shadow:inset 0 0 0 2px var(--brand)}
 
 /* extras: MOE bars, ConOps steps, requirement and interface tables */
@@ -524,9 +531,8 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;font:700
 .step-t{font-size:var(--step-0);line-height:1.4}
 .step.done .step-t{color:var(--muted)}
 .step-m{font-size:var(--step--1);color:var(--muted)}
-.step-a{display:flex;flex-wrap:wrap;gap:0 14px;align-items:center}
+.step-a{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;margin-top:4px}
 .step-a:empty{display:none}
-.step-a .go{font-size:var(--step--1);font-weight:600}
 .step-a .manage{margin:0}
 .step-a .manage[open]{flex-basis:100%}
 .tk{margin:0}
@@ -543,7 +549,8 @@ button.tick:hover .i{opacity:.35;transform:none}
 
 /* the bottom of the page */
 .books{margin-top:var(--space-6)}
-.books summary h2{font-size:var(--step-2)}
+.books h2{font-size:var(--step-2)}
+.books summary{margin-top:4px}
 .books ul{margin:12px 0 0;padding-left:20px;display:grid;gap:8px;font-size:var(--step-0);max-width:var(--measure)}
 .books p{margin-top:8px;font-size:var(--step-0)}
 
@@ -553,8 +560,7 @@ button.tick:hover .i{opacity:.35;transform:none}
 .gloss dd{margin:4px 0 0;color:var(--muted);font-size:var(--step-0);max-width:60ch}
 
 @media (max-width:1180px){
-  .arch{grid-template-columns:minmax(0,1fr)}
-  .ltabs .jump{display:inline-flex}
+  .arch{grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main" "rail"}
 }
 @media (max-width:760px){
   .vmodel{display:none}
@@ -573,7 +579,8 @@ button.tick:hover .i{opacity:.35;transform:none}
   .icd th::before,.icd td[data-label=Owner]::before{display:inline!important;margin-right:8px}
   .chip{min-height:44px;min-width:44px;justify-content:center}
   .det .facts dd a{display:inline-flex;align-items:center;min-height:44px}
-  .tick{width:44px;height:44px;margin:-9px 0 0 -9px}
+  .tick{width:44px;height:44px;margin:-9px 0 0 -9px;border:9px solid transparent;border-radius:calc(var(--radius-sm) + 9px);background-clip:padding-box;box-shadow:inset 0 0 0 1.5px var(--edge)}
+  .tick.on{border-color:transparent;box-shadow:none;background-clip:padding-box}
   .step{grid-template-columns:44px minmax(0,1fr)}
   .prail{padding:20px 16px;margin-inline:-6px}
   .moe div{grid-template-columns:minmax(0,9rem) minmax(0,1fr)}

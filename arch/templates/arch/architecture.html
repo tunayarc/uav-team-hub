@@ -4,7 +4,7 @@
 {% block lead %}<p class="lead">The system in four Arcadia layers, from who needs what down to which hardware. Pick a layer, then an element to see its trace, owner and open steps.</p>{% endblock %}
 {% block content %}
 <div class="arch">
-<div class="arch-main">
+<div class="arch-head">
   {% include "arch/_vmodel.html" %}
 
   <nav class="ltabs" aria-label="Layers">
@@ -35,16 +35,21 @@
   </form>
 
   {% include "arch/_diagram.html" %}
+</div>
+<div class="arch-main">
   {% include "arch/_details.html" %}
   {% include "arch/_elements.html" %}
   {% include "arch/_extras.html" %}
 
   {% if book_notes %}
-  <details class="books">
-    <summary><h2>Checked against the books</h2></summary>
+  <section class="books" aria-labelledby="books-h">
+    <h2 id="books-h">Checked against the books</h2>
     <p class="muted">Corrections made from the NASA Systems Engineering Handbook and Kossiakoff.</p>
-    <ul>{% for note in book_notes %}<li>{{ note.text }}</li>{% endfor %}</ul>
-  </details>
+    <details>
+      <summary>Show the {{ book_notes|length }} corrections</summary>
+      <ul>{% for note in book_notes %}<li>{{ note.text }}</li>{% endfor %}</ul>
+    </details>
+  </section>
   {% endif %}
 </div>
 {% include "progress/_rail.html" %}

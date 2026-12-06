@@ -139,12 +139,12 @@
     svg.querySelectorAll(".e").forEach((e) => {
       const hit = on && (e.dataset.a === key || e.dataset.b === key);
       e.classList.toggle("hi", hit);
-      e.classList.toggle("dim", on && !hit);
+      e.classList.toggle("faded", on && !hit);
       if (hit) { near.add(e.dataset.a); near.add(e.dataset.b); }
     });
     svg.querySelectorAll(".n").forEach((g) => {
       g.classList.toggle("sel", g.dataset.key === key);
-      g.classList.toggle("dim", on && !g.classList.contains("c") && !near.has(g.dataset.key));
+      g.classList.toggle("faded", on && !g.classList.contains("c") && !near.has(g.dataset.key));
       if (g.tagName === "a") {
         if (g.dataset.key === key) g.setAttribute("aria-current", "true");
         else g.removeAttribute("aria-current");
