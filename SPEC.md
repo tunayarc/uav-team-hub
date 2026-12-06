@@ -231,7 +231,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 4. **Project log and test analysis.** `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.
 6. **Export and backup.** `export_log`, CSV exports, `backup`. Tests.
-7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17).
+7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17). A per-user rate limit on write requests (e.g. 60 a minute), and the reverse proxy's real client IP setting (trusted `X-Forwarded-For`), so rate limits and the audit IP see the user's address, not the proxy's.
 8. **Analyses and simulations.** Records, private large files, polar plots and overlays, export rules (§10d). Tests.
 
 Each milestone is done when: tests pass, ruff is clean, the app runs, README is current, and Tunay has seen it in the browser.
