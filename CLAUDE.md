@@ -93,5 +93,5 @@ python manage.py runserver
 pytest
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image
-python docs/design/tokens.py                # only after changing a theme: regenerates static/css/tokens.css
+python docs/design/tokens.py                # only after changing a theme: regenerates static/css/tokens.css and static/img/favicon.svg
 ```

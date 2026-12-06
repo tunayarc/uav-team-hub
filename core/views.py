@@ -1,13 +1,23 @@
 """Section landing pages. Until a section is built it shows a placeholder that
 says which milestone delivers it."""
 
+from django.contrib.auth.decorators import login_not_required
+from django.http import HttpResponse
 from django.shortcuts import render
+from django.views.decorators.http import require_GET
 from django.views.generic import TemplateView
 
 from accounts.models import Role
 from accounts.permissions import role_required
 
 from . import search as search_service
+
+
+@login_not_required
+@require_GET
+def robots_txt(request):
+    """The hub is private: no crawler may fetch any page (D40). Pages also say noindex."""
+    return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain; charset=utf-8")
 
 
 class PlaceholderView(TemplateView):

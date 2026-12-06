@@ -240,3 +240,19 @@ Short records of non-obvious decisions: what was decided, why, and what was reje
   - Motion only on transform and opacity, 120–180 ms. The rail now collapses without a width animation, and the landing mark fades in with opacity.
 - **Why:** the site is used on phones in the hangar and on the competition field, often on weak connections.
 - **Rejected:** dropping Archivo for a system font (loses the countdowns' voice); a font loading API script (more code than `font-display` plus fallback metrics).
+
+## D40. No search indexing; a favicon generated from the tokens (2026-12-06, PO decision)
+
+- **Decision:**
+  - Every page carries `<meta name="robots" content="noindex, nofollow">`, and `/robots.txt` (served without signing in) disallows everything.
+  - The favicon `static/img/favicon.svg` is the logo mark in the `--brand` colour, light or dark with the browser's scheme. `docs/design/tokens.py` writes it in the same run as `tokens.css`, reading the mark's path from `templates/_icons.html`.
+- **Why:**
+  - The hub is private team data behind a sign-in. A search result for it is useless at best and leaks its existence at worst.
+  - Lighthouse flagged the missing favicon (a 404 on every page).
+  - A hand-made icon file would hard-code the brand colour, but a palette change must stay a tokens-only change (PO, 2026-12-06).
+- **Rejected:**
+  - A meta description: it serves search engines, and this app should not be in them.
+  - A hand-drawn favicon, or a PNG/ICO set: these hard-code the colour and need an image tool.
+
+Note: a crawler that obeys robots.txt never fetches a page, so it never sees that page's noindex. Both are kept, as asked: robots.txt stops fetching, and the meta tag covers any page reached another way.
+

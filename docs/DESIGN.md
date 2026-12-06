@@ -30,6 +30,8 @@ python docs/design/tokens.py          # the current theme, "hub"
 python docs/design/tokens.py mission-report   # e.g. switch the base to Mission report
 ```
 
+The same run writes the favicon, `static/img/favicon.svg`: the logo mark (its path read from `templates/_icons.html`) in `--brand`, light or dark with the browser's scheme. A palette change therefore stays a tokens-only change, the favicon included; never edit the SVG by hand.
+
 The script solves every meaning colour against the theme's surfaces. It refuses to write the file if any text colour is under 4.5:1 in either mode, or if button text on the brand colour is. `site.css` and the templates use only tokens, so a theme switch changes no page.
 
 ### Type
