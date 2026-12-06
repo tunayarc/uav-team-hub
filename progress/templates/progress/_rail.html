@@ -1,0 +1,65 @@
+{% comment %}The progress rail (SPEC §5, DESIGN.md §5): phases bottom-up along the V-model, with
+their review gates. Members tick a step in one tap; unticking asks why. On a desktop it is the
+right-hand column; on a phone it follows the model, and More → Progress jumps here.{% endcomment %}
+<aside class="prail" id="progress" aria-labelledby="progress-h" tabindex="-1">
+  <header class="prail-h">
+    <h2 id="progress-h">Progress</h2>
+    <p><b>{{ rail.percent }} %</b> <span class="muted">{{ rail.done }} of {{ rail.total }} steps done</span></p>
+    <div class="pbar" aria-hidden="true"><i style="--w:{{ rail.percent }}%"></i></div>
+  </header>
+  {% for row in rail.phases %}{% with p=row.phase %}
+  <section class="phase{% if row.complete %} complete{% endif %}" id="phase-{{ p.key }}" aria-labelledby="ph-{{ p.key }}">
+    <header><h3 id="ph-{{ p.key }}">{{ p.name }}</h3><span class="ph-n">{{ row.done }} / {{ row.total }}</span></header>
+    {% if p.lead %}<p class="ph-lead">{{ p.lead }}</p>{% endif %}
+    <ul class="steps-r">
+      {% for item in row.items %}
+      <li class="step{% if item.is_checked %} done{% endif %}" id="item-{{ item.pk }}">
+        {% if can_edit and not item.is_checked %}
+        <form method="post" action="{% url 'progress-tick' item.pk %}" class="tk" data-tick>{% csrf_token %}{% include "arch/_return.html" %}
+          <button class="tick" type="submit" aria-label="Tick: {{ item.text }}"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg></button>
+        </form>
+        {% else %}
+        <span class="tick{% if item.is_checked %} on{% endif %}" role="img" aria-label="{% if item.is_checked %}Done{% else %}Not done{% endif %}"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg></span>
+        {% endif %}
+        <div class="step-b">
+          <p class="step-t">{{ item.text }}</p>
+          {% if item.is_checked %}<p class="step-m">{{ item.checked_at|date:"j M" }} · {% if item.checked_by %}{{ item.checked_by.full_name }}{% else %}imported{% endif %}</p>{% endif %}
+          <div class="step-a">
+            {% if item.node %}<a class="go" href="{% url 'architecture' %}?layer={{ item.node.layer.key }}&amp;node={{ item.node.key }}#details">Show<span class="sr"> {{ item.node.label }}</span></a>{% endif %}
+            {% if can_edit and item.is_checked %}
+            <details class="manage">
+              <summary>Untick<span class="sr"> {{ item.text }}</span></summary>
+              <form method="post" action="{% url 'progress-untick' item.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
+                <label>Why is it not done?<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The test used the old propeller"></label>
+                <div class="acts"><button class="btn sm" type="submit">Untick</button></div>
+              </form>
+            </details>
+            {% endif %}
+            {% if can_edit and item.is_team %}
+            <details class="manage">
+              <summary>Delete<span class="sr"> {{ item.text }}</span></summary>
+              <form method="post" action="{% url 'progress-delete' item.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
+                <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Same as the ESC bench test"></label>
+                <div class="acts"><button class="btn sm arm" type="submit">Delete step</button></div>
+              </form>
+            </details>
+            {% endif %}
+          </div>
+        </div>
+      </li>
+      {% empty %}<li class="muted">No steps in this phase yet.</li>{% endfor %}
+    </ul>
+    {% if p.gate_code %}<p class="gate"><b>{{ p.gate_code }}</b> {{ p.gate_text }}</p>{% endif %}
+  </section>
+  {% endwith %}{% endfor %}
+  {% if can_edit %}
+  <details class="manage adder-r" id="add-step">
+    <summary>Add a step</summary>
+    <form method="post" action="{% url 'progress-add' %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
+      <label>Phase<select name="phase">{% for row in rail.phases %}<option value="{{ row.phase.pk }}">{{ row.phase.name }}</option>{% endfor %}</select></label>
+      <label>Step<input name="text" required maxlength="200" autocomplete="off" placeholder="e.g. Bench-test the ESC at full throttle"></label>
+      <div class="acts"><button class="btn sm" type="submit">Add step</button></div>
+    </form>
+  </details>
+  {% endif %}
+</aside>

@@ -1,0 +1,66 @@
+{% comment %}The details card (DESIGN.md §5): the layer summary and allocation check, or the
+selected element with its trace, owner and open steps.{% endcomment %}
+<section id="details" class="details" aria-label="Details" tabindex="-1">
+{% if details %}{% with d=details n=details.node %}
+  <article class="card det">
+    <header class="det-h">
+      <span class="ly ly-{{ layer.key }}">{{ layer.code }}</span>
+      <h2>{{ n.label }}</h2>
+      {% include "arch/_progress.html" with p=d.progress %}
+    </header>
+    <p class="k">{{ n.get_kind_display }}{% if n.state %} · <em class="state state-{{ n.state }}">{{ n.get_state_display }}</em>{% endif %}</p>
+    {% if n.description %}<p>{{ n.description }}</p>{% endif %}
+    {% if d.reqs %}<p class="chips" aria-label="Requirements">{% for r in d.reqs %}<a class="chip req" href="{% url 'architecture' %}?layer=sa#req-{{ r.key }}">{{ r.key }}</a>{% endfor %}</p>{% endif %}
+    {% if d.flows %}<ul class="flows">{% for arrow, label, word, other in d.flows %}<li><span aria-hidden="true">{{ arrow }}</span> <b>{{ label }}</b> {{ word }} {{ other }}</li>{% endfor %}</ul>{% endif %}
+  </article>
+  <article class="card det">
+    <h3>Traceability</h3>
+    <p class="k">Each layer realises the one above it.</p>
+    <h4>Realises (layer above)</h4>
+    <p class="chips">{% for c in d.up %}{% include "arch/_chip.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</p>
+    <h4>Allocated to (layer below)</h4>
+    <p class="chips">{% for c in d.down %}{% include "arch/_chip.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</p>
+    {% if layer.key == "pa" %}<p class="muted">The inventory parts that realise this node arrive in Milestone 5.</p>{% endif %}
+  </article>
+  {% if n.can_have_owner %}
+  <article class="card det" id="owner">
+    <h3>Owner</h3>
+    <dl class="facts">
+      <div><dt>Subteam</dt><dd>{% if n.owner_subteam %}<span class="subt sub-{{ n.owner_subteam }}">{{ d.owner_name }}</span>{% else %}<span class="muted">Not set</span>{% endif %}</dd></div>
+      <div><dt>Person</dt><dd>{% if n.owner_person %}<a href="{% url 'person' n.owner_person.pk %}">{{ n.owner_person.full_name }}</a>{% else %}<span class="muted">Nobody in particular</span>{% endif %}</dd></div>
+    </dl>
+    {% if d.owner_form %}
+    <details class="manage">
+      <summary>Change the owner</summary>
+      <form method="post" action="{% url 'architecture-node-owner' n.key %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
+        <div class="row"><label>{{ d.owner_form.subteam.label }}{{ d.owner_form.subteam }}</label><label>{{ d.owner_form.person.label }}{{ d.owner_form.person }}</label></div>
+        <p class="hint">A person without a subteam choice brings their own subteam. Their whole subteam then sees this element under “Me”.</p>
+        <div class="acts"><button class="btn sm" type="submit">Save owner</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </article>
+  {% endif %}
+  <article class="card det">
+    <h3>Open steps</h3>
+    {% if d.open_items %}
+    <ul class="open-steps">{% for item in d.open_items %}<li><a href="#item-{{ item.pk }}">{{ item.text }}</a> <span class="muted">· {{ item.phase.name }}</span></li>{% endfor %}</ul>
+    {% elif d.progress.total %}<p><span class="st st-pass"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg>Every linked step is done.</span></p>
+    {% else %}<p class="muted">No rail step is linked to this element yet.</p>{% endif %}
+  </article>
+{% endwith %}{% else %}
+  <article class="card det">
+    <h2>{{ layer.name }}</h2>
+    <p>{{ element_count }} elements, {{ edge_count }} flows.{% if custom_count %} {{ custom_count }} of them are the team’s own work.{% endif %}{% if tbd_count %} {{ tbd_count }} still to be chosen.{% endif %}</p>
+    <p class="muted">Pick an element in the diagram or the list: its flows light up, and its trace, owner and open steps appear here.</p>
+  </article>
+  <article class="card det">
+    <h3>Allocation check</h3>
+    <p class="k">Kossiakoff: no orphan function, no purposeless part.</p>
+    {% if layer.key == "oa" %}<p>The system does not exist yet: this layer holds only people and their work. The check starts in the SA layer.</p>
+    {% elif layer.key == "sa" %}{% include "arch/_check.html" with list=check.unallocated_functions ok="Every function is allocated to at least one logical component." bad="Unallocated function" %}
+    {% elif layer.key == "la" %}{% include "arch/_check.html" with list=check.purposeless_components ok="Every component takes on at least one function." bad="Purposeless component" %}{% include "arch/_check.html" with list=check.components_without_hardware ok="Every component has a physical counterpart." bad="No physical counterpart" %}
+    {% else %}{% include "arch/_check.html" with list=check.hardware_without_component ok="Every piece of hardware carries a logical component." bad="Hardware with no logical counterpart" %}{% endif %}
+  </article>
+{% endif %}
+</section>

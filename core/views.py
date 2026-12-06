@@ -30,12 +30,6 @@ def placeholder(title: str, lead: str, milestone: int, coming: str):
     )
 
 
-architecture = placeholder(
-    "Architecture",
-    "The system model in four Arcadia layers (OA, SA, LA, PA) and the progress rail.",
-    3,
-    "V-model, layer diagrams with traceability, allocation check, progress rail.",
-)
 log = placeholder(
     "Project log",
     "What we did, why, and what happened: the raw material of the paper.",
@@ -53,12 +47,6 @@ inventory = placeholder(
     "Every part type and physical unit, with specs, datasheets, photos and mass.",
     5,
     "part types, units, mass budget against the 4000 g MTOW.",
-)
-glossary = placeholder(
-    "Glossary",
-    "Systems-engineering terms used in the model.",
-    3,
-    "glossary imported from the architecture model.",
 )
 
 

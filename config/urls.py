@@ -20,5 +20,7 @@ urlpatterns = [
     path("people/", include(people_urlpatterns)),
     path("activity/", include("audit.urls")),
     path("calendar/", include("deadlines.urls")),
+    path("progress/", include("progress.urls")),
+    path("", include("arch.urls")),
     path("", include("core.urls")),
 ]

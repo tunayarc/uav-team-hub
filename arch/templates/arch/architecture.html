@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block lead %}<p class="lead">The system in four Arcadia layers, from who needs what down to which hardware. Pick a layer, then an element to see its trace, owner and open steps.</p>{% endblock %}
+{% block content %}
+<div class="arch">
+<div class="arch-main">
+  {% include "arch/_vmodel.html" %}
+
+  <nav class="ltabs" aria-label="Layers">
+    {% for L in layers %}<a href="{% url 'architecture' %}?layer={{ L.key }}{% if owner %}&amp;owner={{ owner }}{% endif %}"{% if L.key == layer.key %} aria-current="page"{% endif %}><span class="ly ly-{{ L.key }}">{{ L.code }}</span>{{ L.name }}</a>{% endfor %}
+    <a class="jump" href="#progress">Progress <b>{{ rail.percent }} %</b></a>
+  </nav>
+
+  <section class="layerhead" aria-labelledby="layer-h">
+    <h2 id="layer-h">{{ layer.question|default:layer.name }}</h2>
+    {% if layer.guide_question %}<p class="lq">{{ layer.guide_question }}</p>{% endif %}
+    <details class="guide">
+      <summary>This layer in the books</summary>
+      <dl>
+        {% if layer.guide_books %}<div><dt>In the books</dt><dd>{{ layer.guide_books }}</dd></div>{% endif %}
+        {% if layer.guide_outputs %}<div><dt>Outputs</dt><dd>{{ layer.guide_outputs }}</dd></div>{% endif %}
+        {% if layer.guide_reading %}<div><dt>Boxes and arrows</dt><dd>{{ layer.guide_reading }}</dd></div>{% endif %}
+      </dl>
+    </details>
+  </section>
+
+  <form method="get" action="{% url 'architecture' %}" class="filters inline" data-auto data-swap="#dia-data,#details,#elements,.ltabs" aria-label="Filter by owner">
+    <input type="hidden" name="layer" value="{{ layer.key }}">
+    {% if selected %}<input type="hidden" name="node" value="{{ selected.key }}">{% endif %}
+    <div class="ff">
+      <label><span class="fl">Owner</span><select name="owner">{% for value, label in owner_choices %}<option value="{{ value }}"{% if value == owner %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+      <button class="btn sm apply" type="submit">Apply</button>
+    </div>
+  </form>
+
+  {% include "arch/_diagram.html" %}
+  {% include "arch/_details.html" %}
+  {% include "arch/_elements.html" %}
+  {% include "arch/_extras.html" %}
+
+  {% if book_notes %}
+  <details class="books">
+    <summary><h2>Checked against the books</h2></summary>
+    <p class="muted">Corrections made from the NASA Systems Engineering Handbook and Kossiakoff.</p>
+    <ul>{% for note in book_notes %}<li>{{ note.text }}</li>{% endfor %}</ul>
+  </details>
+  {% endif %}
+</div>
+{% include "progress/_rail.html" %}
+</div>
+{% endblock %}

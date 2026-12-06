@@ -1,0 +1,87 @@
+{% comment %}What each layer adds under its diagram (SPEC §4): OA need, MOE and ConOps; SA
+requirements and TPM; LA the accuracy budget; PA the interface list (ICD) with its owners.{% endcomment %}
+{% if layer.key == "oa" %}
+<section class="extras two" aria-label="Need and mission">
+  <div class="card">
+    <h2>Need and measures of effectiveness</h2>
+    <p><b>Need:</b> a rule-compliant fixed-wing UAV that is assembled from its box in 8 minutes, flies both tasks from take-off to landing without anyone touching it, and an engineering report that describes it reproducibly.</p>
+    <p><b>Main goal:</b> full autonomy. Humans watch the flight on live video; manual takeover is an optional safety layer for emergencies only.</p>
+    <p class="muted">Measures of effectiveness (MOE), from the score formula: how the 100 task points are split. The autonomy factor multiplies all of them.</p>
+    <dl class="moe">{% for m, width in moe %}<div><dt>{{ m.name }}</dt><dd><span class="bar" style="--w:{{ width }}%"></span><b>{{ m.weight }}</b></dd></div>{% endfor %}</dl>
+  </div>
+  <div class="card">
+    <h2>ConOps: how the mission runs</h2>
+    <ol class="steps">{% for s in conops %}<li><b>{{ s.title }}</b><span>{{ s.text }}</span></li>{% endfor %}</ol>
+    <h3>Off-nominal scenarios</h3>
+    <ul class="steps">{% for s in offnominal %}<li><b>{{ s.title }}</b><span>{{ s.text }}</span></li>{% endfor %}</ul>
+  </div>
+</section>
+{% elif layer.key == "sa" %}
+<section class="extras" aria-labelledby="req-h">
+  <h2 class="sect" id="req-h">Requirements <span class="n">{{ requirements|length }}</span></h2>
+  <p class="muted measure">One thought each, measurable, with rationale and source. Verified by T test, A analysis, I inspection or D demonstration.</p>
+  <table class="tbl">
+    <thead><tr><th scope="col">ID</th><th scope="col">Requirement</th><th scope="col">Rationale</th><th scope="col">Method</th><th scope="col">Source</th><th scope="col">Functions</th></tr></thead>
+    <tbody>{% for r in requirements %}<tr id="req-{{ r.key }}">
+      <th scope="row" data-label="ID">{{ r.key }}</th>
+      <td data-label="Requirement">{{ r.text }}</td>
+      <td data-label="Rationale" class="muted">{{ r.rationale }}</td>
+      <td data-label="Method"><abbr title="{{ r.get_method_display }}">{{ r.method }}</abbr></td>
+      <td data-label="Source">{{ r.source }}</td>
+      <td data-label="Functions">{% for f in r.functions.all %}<a class="chip" href="{% url 'architecture' %}?layer=sa&amp;node={{ f.key }}#details">{{ f.key }}</a>{% endfor %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+  <h2 class="sect">Technical performance measures <span class="n">{{ tpms|length }}</span></h2>
+  <p class="muted measure">A few critical numbers, tracked with their margin. The current mass comes from the inventory in Milestone 5.</p>
+  <table class="tbl">
+    <thead><tr><th scope="col">Measure</th><th scope="col">Unit</th><th scope="col">Limit or target</th><th scope="col">Current</th><th scope="col">Requirement</th></tr></thead>
+    <tbody>{% for t in tpms %}<tr>
+      <th scope="row" data-label="Measure">{{ t.measure }}</th>
+      <td data-label="Unit">{{ t.unit }}</td>
+      <td data-label="Limit or target">{{ t.limit }}</td>
+      <td data-label="Current" class="muted">–</td>
+      <td data-label="Requirement">{% if t.requirement %}<a class="chip" href="#req-{{ t.requirement.key }}">{{ t.requirement.key }}</a>{% endif %}</td>
+    </tr>{% endfor %}</tbody>
+  </table>
+</section>
+{% elif layer.key == "la" %}
+<section class="extras" aria-labelledby="budget-h">
+  <div class="card measure">
+    <h2 id="budget-h">Derived requirement: the accuracy budget</h2>
+    <p class="muted">NASA's logical decomposition: an end-to-end performance requirement is split into the shares of its parts, and each share becomes a lower-level requirement. Error sources for R21, the drop on the 2×2 target:</p>
+    <ul class="budget">
+      <li>Navigation position error (GNSS and EKF) {% with c=budget.ekf %}{% if c %}{% include "arch/_chip.html" %}{% endif %}{% endwith %}</li>
+      <li>Release latency × airspeed {% with c=budget.mis %}{% if c %}{% include "arch/_chip.html" %}{% endif %}{% endwith %} {% with c=budget.rel %}{% if c %}{% include "arch/_chip.html" %}{% endif %}{% endwith %}</li>
+      <li>Ballistic effect of the wind estimate's error {% with c=budget.carp %}{% if c %}{% include "arch/_chip.html" %}{% endif %}{% endwith %}</li>
+      <li>Aerodynamic scatter of the payload {% with c=budget.rel %}{% if c %}{% include "arch/_chip.html" %}{% endif %}{% endwith %}</li>
+    </ul>
+    <p>Independent errors combine as the root of the sum of squares; the numbers come after testing (to be reviewed).</p>
+  </div>
+</section>
+{% else %}
+<section class="extras" aria-labelledby="icd-h">
+  <h2 class="sect" id="icd-h">Interfaces (ICD draft) <span class="n">{{ icd|length }}</span></h2>
+  <p class="muted measure">Each row is where two pieces of hardware meet. NASA asks for one owner per interface.</p>
+  <table class="tbl icd">
+    <thead><tr><th scope="col">Side A</th><th scope="col">Side B</th><th scope="col">Interface</th><th scope="col">Owner</th></tr></thead>
+    <tbody>{% for row in icd %}{% with e=row.edge %}<tr id="if-{{ e.pk }}">
+      <td data-label="Side A">{% include "arch/_chip.html" with c=row.a %}</td>
+      <td data-label="Side B">{% include "arch/_chip.html" with c=row.b %}</td>
+      <th scope="row" data-label="Interface">{{ e.label }}</th>
+      <td data-label="Owner">
+        {% if e.owner_subteam %}<span class="subt sub-{{ e.owner_subteam }}">{{ row.owner_name }}</span>{% if e.owner_person %} · <a href="{% url 'person' e.owner_person.pk %}">{{ e.owner_person.full_name }}</a>{% endif %}{% else %}<span class="muted">Not set</span>{% endif %}
+        {% if row.form %}
+        <details class="manage">
+          <summary>Change<span class="sr"> the owner of {{ e.source.label }} to {{ e.target.label }}</span></summary>
+          <form method="post" action="{% url 'architecture-edge-owner' e.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
+            <label>{{ row.form.subteam.label }}{{ row.form.subteam }}</label>
+            <label>{{ row.form.person.label }}{{ row.form.person }}</label>
+            <div class="acts"><button class="btn sm" type="submit">Save owner</button></div>
+          </form>
+        </details>
+        {% endif %}
+      </td>
+    </tr>{% endwith %}{% endfor %}</tbody>
+  </table>
+</section>
+{% endif %}

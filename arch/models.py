@@ -169,6 +169,11 @@ class Node(Imported):
     def can_have_owner(self) -> bool:
         return self.layer.key in OWNED_LAYERS and self.retired_at is None
 
+    @property
+    def owner_short(self) -> str:
+        names = getattr(settings, "TEAM_SUBTEAM_SHORT_NAMES", {})
+        return names.get(self.owner_subteam, self.get_owner_subteam_display())
+
 
 class Allocation(models.Model):
     """`to` in the file: this node is realised by a node of the layer below."""

@@ -1,0 +1,30 @@
+{% comment %}The V-model (DESIGN.md §5): design goes down the left, verification comes back up the
+right. Each design layer links to its diagram; each verification phase shows its rail progress
+and links to it. Rendered by the server: no script needed.{% endcomment %}
+<figure class="vmodel">
+  <svg viewBox="0 0 1000 330" role="group" aria-labelledby="vm-cap">
+    <defs><marker id="va" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="vm-arrow"/></marker></defs>
+    {% for b in vmodel %}{% with c=b.coords %}
+    <line class="vm-link" x1="{{ c.link_x }}" y1="{{ c.link_y }}" x2="{{ b.rx }}" y2="{{ c.link_y }}"/>
+    {% if forloop.first %}<text class="vm-note" x="{{ c.note_x }}" y="{{ c.note_y }}" text-anchor="middle">verified against</text>{% endif %}
+    <a href="{% url 'architecture' %}?layer={{ b.layer }}" class="vm-box vm-{{ b.layer }}{% if b.layer == layer.key %} on{% endif %}"{% if b.layer == layer.key %} aria-current="page"{% endif %}>
+      <rect x="{{ b.x }}" y="{{ b.y }}" width="230" height="50" rx="9"/>
+      <text class="vm-t" x="{{ c.tx }}" y="{{ c.ty1 }}">{{ b.title }}</text>
+      <text class="vm-q" x="{{ c.tx }}" y="{{ c.ty2 }}">{{ b.question }}</text>
+    </a>
+    <a href="#phase-{{ b.phase }}" class="vm-box vm-ph{% if b.total and b.done == b.total %} full{% endif %}">
+      <rect x="{{ b.rx }}" y="{{ b.y }}" width="230" height="50" rx="9"/>
+      <text class="vm-t" x="{{ c.rtx }}" y="{{ c.ty1 }}">{{ b.phase_title }}</text>
+      <text class="vm-q" x="{{ c.rtx }}" y="{{ c.ty2 }}">{{ b.phase_text }}</text>
+      <text class="vm-n" x="{{ c.rnx }}" y="{{ c.ty1 }}" text-anchor="end">{{ b.done }}/{{ b.total }}<title>{{ b.done }} of {{ b.total }} steps done</title></text>
+      <rect class="vm-track" x="{{ c.rtx }}" y="{{ c.bar_y }}" width="202" height="3" rx="1.5"/>
+      <rect class="vm-bar" x="{{ c.rtx }}" y="{{ c.bar_y }}" width="{{ b.bar }}" height="3" rx="1.5"/>
+    </a>
+    {% endwith %}{% endfor %}
+    <rect class="vm-build" x="335" y="284" width="330" height="40" rx="9"/>
+    <text class="vm-t" x="500" y="309" text-anchor="middle">Build and code (implementation)</text>
+    <path class="vm-flow" d="M180 214 L330 300" marker-end="url(#va)"/><path class="vm-flow" d="M670 300 L820 214" marker-end="url(#va)"/>
+    <text class="vm-note" x="20" y="320">Design: top down</text><text class="vm-note" x="980" y="320" text-anchor="end">Verification: bottom up</text>
+  </svg>
+  <figcaption id="vm-cap">V-model: design goes down the left, from what is needed to which hardware; verification comes back up the right, each phase checked against the layer opposite it.</figcaption>
+</figure>

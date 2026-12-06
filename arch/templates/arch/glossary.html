@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+{% if terms %}
+<dl class="gloss">{% for t in terms %}<div id="term-{{ forloop.counter }}"><dt>{{ t.term }}</dt><dd>{{ t.definition }}</dd></div>{% endfor %}</dl>
+{% else %}
+<div class="empty"><h2>No terms yet</h2><p>The glossary comes with the model: an admin runs <code>python manage.py import_model data/model.json</code>.</p></div>
+{% endif %}
+{% endblock %}

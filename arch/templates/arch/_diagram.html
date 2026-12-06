@@ -1,0 +1,21 @@
+{% comment %}The layer diagram (DESIGN.md §5): drawn by static/js/arch.js from #dia-data. Without
+script it is hidden and the element list below does its job. On a phone it is an overview
+picture; the list is the interactive view (D52).{% endcomment %}
+<figure class="dia" id="dia" aria-labelledby="dia-cap">
+  <div class="dia-tools">
+    <button type="button" class="btn sm" data-labels aria-pressed="false">All flow labels</button>
+    <a class="btn sm" href="{{ diagram.base }}" data-clear>Clear selection</a>
+  </div>
+  <div class="dia-canvas" id="dia-canvas" style="aspect-ratio:1000 / {{ diagram.height }}"></div>
+  <figcaption id="dia-cap">
+    <span class="sr">{{ layer.name }} diagram. Use Tab to reach an element and Enter to open it; the list of elements below has the same content.</span>
+    <ul class="legend">
+      {% for code, text in legend %}<li><i class="lg lg-{{ code }} lg-{{ layer.key }}" aria-hidden="true"></i>{{ text }}</li>{% endfor %}
+      <li><span class="pg st-todo" aria-hidden="true">○</span>Not started</li>
+      <li><span class="pg st-partial" aria-hidden="true">◐</span>In progress</li>
+      <li><span class="pg st-pass" aria-hidden="true">✓</span>Done</li>
+      {% if layer.key == "la" or layer.key == "pa" %}<li><i class="dot-s" aria-hidden="true"></i>Owner subteam</li>{% endif %}
+    </ul>
+  </figcaption>
+</figure>
+{{ diagram|json_script:"dia-data" }}
