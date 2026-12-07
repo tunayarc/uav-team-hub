@@ -22,6 +22,13 @@ selected element with its trace, owner and open steps.{% endcomment %}
     <p class="chips">{% for c in d.down %}{% include "arch/_chip.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</p>
     {% if layer.key == "pa" %}<p class="muted">The inventory parts that realise this node arrive in Milestone 5.</p>{% endif %}
   </article>
+  {% with logged=n.log_entries.live.count %}
+  <article class="card det">
+    <h3>Log entries</h3>
+    <p>{% if logged %}<a href="{% url 'log' %}?node={{ n.key }}">{{ logged }} log {{ logged|pluralize:"entry,entries" }}</a> about this element.{% else %}<span class="muted">Nothing logged about this element yet.</span>{% endif %}</p>
+    {% if can_add_entry %}<p><a class="go" href="{% url 'log-new' %}?node={{ n.key }}">New entry about this element</a></p>{% endif %}
+  </article>
+  {% endwith %}
   {% if n.can_have_owner %}
   <article class="card det" id="owner">
     <h3>Owner</h3>

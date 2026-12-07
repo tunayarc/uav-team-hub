@@ -239,3 +239,25 @@ def test_markup_in_a_title_and_configuration_is_escaped(member_client, member, e
 def test_the_entry_date_groups_the_list(member_client, entry):
     html = member_client.get(reverse("log")).content.decode()
     assert "1 entry" in html and date(2026, 12, 5).strftime("%Y") is not None
+
+
+def test_search_finds_log_entries_with_folded_words(member_client, member, entry_data):
+    services.create_entry(member, entry_data(title="Uçuş testi", text=""))
+    html = member_client.get(reverse("search"), {"q": "ucus " + "x" * 5000}).content.decode()
+    assert member_client.get(reverse("search"), {"q": "ucus"}).content.decode().count("Uçuş testi")
+    assert html
+
+
+def test_the_architecture_card_links_to_the_entries_of_an_element(
+    member_client, member, entry_data, imported
+):
+    from arch.models import Node
+
+    node = Node.objects.live().get(key="det")
+    services.create_entry(member, entry_data(node=node, type="decision"))
+    page = member_client.get(
+        reverse("architecture"), {"layer": "la", "node": "det"}
+    ).content.decode()
+    assert "?node=det" in page and "New entry about this element" in page
+    listing = member_client.get(reverse("log"), {"node": "det"}).content.decode()
+    assert "Failsafe bench test" in listing

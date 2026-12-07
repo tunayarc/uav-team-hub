@@ -10,10 +10,13 @@ from dataclasses import dataclass, field
 
 from django.contrib.auth import get_user_model
 from django.urls import reverse
+from django.utils.formats import date_format
 
 from .text import fold
 
 LIMIT = 50
+MAX_QUERY = 100  # characters and words read from a query: the rest is ignored
+MAX_WORDS = 8
 
 
 @dataclass
@@ -89,10 +92,27 @@ def _requirements(words: list[str]) -> Group:
     return Group("Requirements", results)
 
 
+def _log_entries(words: list[str]) -> Group:
+    from logbook.models import LogEntry
+
+    entries = _matching(LogEntry.objects.live().select_related("author"), words)
+    results = [
+        Result(
+            title=entry.title,
+            url=reverse("log-entry", args=[entry.pk]),
+            detail=f"{entry.get_type_display()} · {date_format(entry.date, 'j M Y')}"
+            f" · {entry.author.full_name if entry.author else entry.author_label}",
+            subteam=entry.subteam,
+        )
+        for entry in entries.order_by("-date", "-pk")[:LIMIT]
+    ]
+    return Group("Log entries", results)
+
+
 def search(query: str) -> list[Group]:
     """Groups with at least one result, for a query; empty for a blank query."""
-    words = fold(query).split()
+    words = fold(query[:MAX_QUERY]).split()[:MAX_WORDS]
     if not words:
         return []
-    groups = (_people(words), _model_elements(words), _requirements(words))
+    groups = (_people(words), _model_elements(words), _requirements(words), _log_entries(words))
     return [group for group in groups if group.results]
