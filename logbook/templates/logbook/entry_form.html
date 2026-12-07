@@ -29,7 +29,7 @@
       <label class="chk">{{ form.is_flight }} {{ form.is_flight.label }}</label>
       {% if form.is_flight.errors %}<p class="ferr" role="alert">{{ form.is_flight.errors|join:" " }}</p>{% endif %}
 
-      <h3 class="sub-h">Measured</h3>
+      <h2 class="sub-h">Measured</h2>
       {{ measurements.management_form }}
       <div class="rows" data-rows="m">
         {% for row in measurements %}{% include "logbook/_measure_row.html" with row=row %}{% endfor %}
@@ -40,7 +40,7 @@
     </div>
   </details>
 
-  <h3 class="sub-h">Other values</h3>
+  <h2 class="sub-h">Other values</h2>
   <p class="hint">Information only: nothing is computed from these.</p>
   {{ info.management_form }}
   <div class="rows" data-rows="i">
