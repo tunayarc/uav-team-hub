@@ -5,6 +5,7 @@ the service, which also decides who may change which entry). A failed form re-re
 status 400 and keeps what was typed; the small delete form shows its error inside itself
 (core.formerrors)."""
 
+from dataclasses import replace
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -29,6 +30,8 @@ from .forms import (
     InfoRowForm,
     LogFilterForm,
     MeasurementRowForm,
+    RuleForm,
+    TypeForm,
     row_formset,
 )
 from .models import EntryType, LogEntry, MeasurementType
@@ -313,3 +316,118 @@ def delete_entry(request, pk):
         return redirect("log-entry", pk=entry.pk)
     messages.success(request, f"Deleted {entry.title}. It stays in the Activity history.")
     return redirect("log")
+
+
+# --- Test analysis ---------------------------------------------------------------------------
+
+
+@role_required(Role.VIEWER)
+@require_GET
+def analysis(request):
+    stats = services.capability_stats()
+    rules = services.get_rules()
+    tried = [s for s in stats if s.tried]
+    attempts = sum(s.attempts for s in stats)
+    successes = sum(s.successes for s in stats)
+    most = max((s.attempts for s in stats), default=0)
+    stats = [replace(s, scale=round(100 * s.attempts / most) if most else 0) for s in stats]
+    types = MeasurementType.objects.order_by("retired_at", "order", "label")
+    verified = sum(1 for s in stats if s.verified)
+    return render(
+        request,
+        "logbook/analysis.html",
+        {
+            "page_title": "Test analysis",
+            "lead": "What the test entries of the log say about each capability.",
+            "stats": stats,
+            "rules": rules,
+            "types": types,
+            "tests": LogEntry.objects.live().filter(type=EntryType.TEST).count(),
+            "attempts": attempts,
+            "rate": round(100 * successes / attempts) if attempts else None,
+            "last_ok": sum(1 for s in tried if s.last_result == "success"),
+            "verified": verified,
+            "capability_total": len(stats),
+            "is_admin": request.user.has_role(Role.ADMIN),
+            "sheet_counts": [
+                ("Test entries", LogEntry.objects.live().filter(type=EntryType.TEST).count()),
+                ("Verified", f"{verified} of {len(stats)}"),
+            ],
+        },
+    )
+
+
+def _admin_post(request, key, form, action):
+    """Run `action(form.cleaned_data)` for a valid form, else carry the error to its form."""
+    if not form.is_valid():
+        flash_form_error(request, key, form)
+        return redirect(f"{reverse('analysis')}#{key}")
+    try:
+        action(form.cleaned_data)
+    except ValidationError as exc:
+        flash_form_error(request, key, exc)
+    return redirect(f"{reverse('analysis')}#{key}")
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def change_rule(request):
+    form = RuleForm(request.POST)
+    return _admin_post(
+        request,
+        "rule",
+        form,
+        lambda d: services.set_verified_streak(
+            request.user, d["streak"], d["reason"], request=request
+        ),
+    )
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def add_type(request):
+    form = TypeForm(request.POST)
+    return _admin_post(
+        request,
+        "type-add",
+        form,
+        lambda d: services.add_measurement_type(
+            request.user, d["code"], d["label"], d["unit"], d["order"], request=request
+        ),
+    )
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def edit_type(request, pk):
+    kind = get_object_or_404(MeasurementType, pk=pk)
+    form = TypeForm(request.POST, adding=False)
+    return _admin_post(
+        request,
+        f"type-{kind.pk}",
+        form,
+        lambda d: services.edit_measurement_type(
+            request.user, kind.pk, d["label"], d["unit"], d["order"], request=request
+        ),
+    )
+
+
+def _retire(request, pk, fn):
+    kind = get_object_or_404(MeasurementType, pk=pk)
+    try:
+        fn(request.user, kind.pk, request=request)
+    except ValidationError as exc:
+        flash_form_error(request, f"type-{kind.pk}", exc)
+    return redirect(f"{reverse('analysis')}#type-{kind.pk}")
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def retire_type(request, pk):
+    return _retire(request, pk, services.retire_measurement_type)
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def restore_type(request, pk):
+    return _retire(request, pk, services.restore_measurement_type)

@@ -172,6 +172,59 @@ def model(scene, clock):
     clock.at = NOW
 
 
+@pytest.fixture
+def logged(model, scene, clock):
+    """Four test entries on top of the seed log: results, a measurement, a Turkish text, one
+    edited by an admin with a reason, one deleted."""
+    from arch.models import Capability
+    from logbook import services as log
+    from logbook.models import MeasurementType
+
+    deniz = User.objects.get(pk=scene.deniz.pk)
+    cap = {c.key: c for c in Capability.objects.all()}
+    kind = {k.code: k for k in MeasurementType.objects.all()}
+
+    def data(day, title, text="", **extra):
+        base = {"date": date(2026, 12, day), "type": "test", "title": title, "text": text}
+        return {**base, **extra}
+
+    clock.at = _at(3, 14, 0)
+    log.create_entry(
+        deniz,
+        data(1, "Failsafe bench test", "Cut the RC link; the aircraft entered return mode."),
+        [(cap["fs"], "success")],
+        [(kind["failsafe_reaction"], "3.2")],
+        [("Battery", "4S 5200", "mAh")],
+    )
+    clock.at = _at(4, 9, 30)
+    log.create_entry(
+        deniz,
+        data(3, "Failsafe, second run", configuration="airframe Rev B"),
+        [(cap["fs"], "success"), (cap["land"], "partial")],
+        [(kind["failsafe_reaction"], "4.1")],
+        [],
+    )
+    clock.at = _at(5, 8, 15)
+    wind = data(4, "Kalkış denemesi", "Rüzgar nedeniyle yarım kaldı; ikinci denemede sorun yoktu.")
+    turkish = log.create_entry(deniz, wind, [(cap["to"], "failed")], [], [])
+    clock.at = _at(5, 10, 0)
+    log.update_entry(
+        scene.admin,
+        turkish.pk,
+        {**wind, "title": "Kalkış denemesi (rüzgarlı)"},
+        [(cap["to"], "failed")],
+        [],
+        [],
+        "Added the wind to the title",
+    )
+    clock.at = _at(5, 11, 30)
+    gone = log.create_entry(deniz, data(5, "Logged twice", ""), [], [], [])
+    log.delete_entry(deniz, gone.pk, "Duplicate of the failsafe test")
+    clock.at = NOW
+
+
+LOGGED_PAGES = {"log", "log-filtered", "log-entry", "analysis"}
+
 # Pages that show the system model: their scene imports it.
 MODEL_PAGES = {
     "architecture",
@@ -185,6 +238,7 @@ MODEL_PAGES = {
     "log-new",
     "log-new-test",
     "log-entry",
+    "analysis",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -269,6 +323,8 @@ def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, requ
     who, path = PAGES[name]
     if name in MODEL_PAGES:
         request.getfixturevalue("model")
+    if name in LOGGED_PAGES:
+        request.getfixturevalue("logged")
     if callable(path):
         path = path(scene)
     response = _client(who, scene).get(path)

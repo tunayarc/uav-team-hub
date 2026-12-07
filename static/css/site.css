@@ -583,6 +583,8 @@ button.tick:disabled{cursor:progress}
   .tbl tr{padding:12px 0;border-bottom:1px solid var(--line)}
   .tbl th,.tbl td{border:0;padding:3px 0}
   .tbl tbody [data-label]::before{content:attr(data-label);display:block;font-size:var(--step--1);font-weight:600;color:var(--muted)}
+  .an tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}
+  .an th,.an td:nth-child(2),.an td:nth-child(6),.an td:nth-child(7){grid-column:1/-1}
   .icd tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
   .tbl.icd tbody [data-label^=Side]::before{display:none}
   .icd th,.icd td[data-label=Owner]{flex-basis:100%}
@@ -689,7 +691,7 @@ button.tick:disabled{cursor:progress}
   .btn,.btn.sm{min-height:44px}
   .manage summary{min-height:44px;min-width:44px}
   /* Links that stand alone (not inside a sentence) get a 44 px row. */
-  .go,.ff .clear,.cap-n,.cap-w a,.hist a,.tl-meta dd a,.tl-recs a,.lf .hint>a[href*="password/reset"]{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+  .go,.an th[scope=row] a,.ff .clear,.cap-n,.cap-w a,.hist a,.tl-meta dd a,.tl-recs a,.lf .hint>a[href*="password/reset"]{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
   .lf .chk{min-height:44px}
   .ff select,.ff input{min-height:44px}
   .filters{display:grid;gap:12px;margin-bottom:28px}
@@ -758,6 +760,24 @@ button.tick:disabled{cursor:progress}
   .irow{grid-template-columns:1fr 1fr}
   .irow>label:first-of-type{grid-column:1/-1}
 }
+
+/* ---- test analysis ---------------------------------------------------------------- */
+.rule-line{max-width:var(--measure);margin:0 0 20px}
+.an th[scope=row]{font-weight:600}
+.an .badge.ver{margin-left:8px;color:var(--pass)}
+.an .badge.ver .i{width:14px;height:14px}
+.sfp{display:block;width:100%;max-width:12rem}
+.sfp-bar{display:flex;gap:2px;width:var(--w);min-width:12px;height:10px}
+.sfp-bar i{display:block;border-radius:2px}
+.sfp-pass{background:var(--pass-fill)}.sfp-partial{background:var(--partial-fill)}.sfp-fail{background:var(--fail-fill)}
+.sfp-n{display:block;margin-top:4px;font-weight:600}
+.sfp-n small{font-weight:400;color:var(--muted)}
+.rule{margin:16px 0 0}
+.mtypes{list-style:none;margin:12px 0 20px;padding:0;display:grid;gap:8px;max-width:var(--measure)}
+.mtypes li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;padding:10px 16px;border-radius:var(--radius);background:var(--raised)}
+.mtypes .manage{margin:0;grid-column:auto}
+.mtypes .manage[open]{flex-basis:100%}
+.mt-n.off{color:var(--muted)}
 
 /* ---- motion: transform and opacity only, under 200 ms, none when reduced -------- */
 .menu{transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease),display var(--fast) allow-discrete,overlay var(--fast) allow-discrete;opacity:0;transform:translateY(-4px)}

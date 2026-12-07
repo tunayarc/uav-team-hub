@@ -248,3 +248,24 @@ class LogFilterForm(forms.Form):
         if start and end and start > end:
             raise forms.ValidationError("“From” must not be after “To”.")
         return data
+
+
+class RuleForm(forms.Form):
+    streak = forms.IntegerField(label="Successes in a row", min_value=1, max_value=20)
+    reason = reason_field()
+
+
+class TypeForm(forms.Form):
+    """Add or edit a measurement type; the code is only asked for when adding."""
+
+    code = forms.CharField(
+        label="Code", max_length=40, help_text="Lowercase letters, digits and _. Never changes."
+    )
+    label = forms.CharField(label="Name", max_length=60)
+    unit = forms.CharField(label="Unit", max_length=20)
+    order = forms.IntegerField(label="Order", min_value=0, max_value=1000, initial=0)
+
+    def __init__(self, *args, adding=True, **kwargs):
+        super().__init__(*args, **kwargs)
+        if not adding:
+            del self.fields["code"]

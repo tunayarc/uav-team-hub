@@ -30,12 +30,6 @@ def placeholder(title: str, lead: str, milestone: int, coming: str):
     )
 
 
-analysis = placeholder(
-    "Test analysis",
-    "Capability statistics computed from the test entries in the project log.",
-    4,
-    "attempts, success rate, streaks and the verified rule per capability.",
-)
 inventory = placeholder(
     "Inventory",
     "Every part type and physical unit, with specs, datasheets, photos and mass.",

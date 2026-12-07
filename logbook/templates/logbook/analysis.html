@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load formerrors %}
+{% block content %}
+<section aria-labelledby="head-h">
+  <h2 class="sr" id="head-h">Headline numbers</h2>
+  <div class="week">
+    <div><b>{{ tests }}</b><span>Test entries</span></div>
+    <div><b>{{ attempts }}</b><span>Capability attempts</span></div>
+    <div><b>{% if rate is None %}–{% else %}{{ rate }}%{% endif %}</b><span>Success rate</span></div>
+    <div><b>{{ last_ok }} of {{ capability_total }}</b><span>Last attempt succeeded</span></div>
+    <div class="{% if verified %}lit{% endif %}"><b>{{ verified }} of {{ capability_total }}</b><span>Verified</span></div>
+  </div>
+</section>
+
+<h2 class="sect" id="caps">Capabilities <span class="n">{{ stats|length }}</span></h2>
+<p class="rule-line">Verified means <b>{{ rules.verified_streak }} {% if rules.verified_streak == 1 %}success{% else %}successes{% endif %} in a row</b>, counting back from the latest attempt. A partial result or a failure ends the run.</p>
+<div class="tblwrap">
+<table class="tbl an">
+  <thead><tr><th scope="col">Capability</th><th scope="col">Attempts</th><th scope="col">Rate</th><th scope="col">In a row</th><th scope="col">First success</th><th scope="col">Last attempt</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
+  {% for s in stats %}
+  <tr>
+    <th scope="row" data-label="Capability"><a href="{% url 'log' %}?capability={{ s.capability.key }}">{{ s.capability.label }}</a>{% if s.verified %} <span class="badge ver"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg>Verified</span>{% endif %}</th>
+    <td data-label="Attempts">
+      {% if s.attempts %}
+      <span class="sfp" role="img" aria-label="{{ s.successes }} succeeded, {{ s.partials }} partial, {{ s.failures }} failed"><span class="sfp-bar" style="--w:{{ s.scale }}%">{% for cls, name, n in s.parts %}{% if n %}<i class="sfp-{{ cls }}" style="flex:{{ n }}"></i>{% endif %}{% endfor %}</span></span>
+      <span class="sfp-n">{{ s.attempts }} <small>({{ s.successes }} / {{ s.partials }} / {{ s.failures }})</small></span>
+      {% else %}<span class="st st-todo"><svg class="i" aria-hidden="true"><use href="#i-todo"/></svg>Not tried</span>{% endif %}
+    </td>
+    <td data-label="Rate">{% if s.rate is None %}–{% else %}{{ s.rate }}%{% endif %}</td>
+    <td data-label="In a row">{{ s.streak }}</td>
+    <td data-label="First success">{% if s.first_success %}{{ s.first_success|date:"j M Y" }}{% else %}–{% endif %}</td>
+    <td data-label="Last attempt">{% if s.last_attempt %}{{ s.last_attempt|date:"j M Y" }} <span class="st st-{{ s.status }}"><svg class="i" aria-hidden="true"><use href="#i-{{ s.status }}"/></svg>{{ s.status_label }}</span>{% else %}–{% endif %}</td>
+    <td>{% if can_add_entry %}<a class="btn sm" href="{% url 'log-new' %}?type=test&amp;capability={{ s.capability.key }}">Log a test<span class="sr"> for {{ s.capability.label }}</span></a>{% endif %}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if is_admin %}
+<details class="manage rule" id="rule"{% ferr_open "rule" %}>
+  <summary>Change the rule</summary>
+  <form method="post" action="{% url 'analysis-rule' %}" class="lf forms">{% csrf_token %}
+    <div class="row">
+      <label>Successes in a row<input type="number" name="streak" min="1" max="20" value="{{ rules.verified_streak }}" required{% ferr_attrs "rule" %}></label>
+      <label>Reason<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The judges fly each task twice"></label>
+    </div>
+    {% ferr "rule" %}
+    <div class="acts"><button class="btn sm" type="submit">Save rule</button></div>
+  </form>
+</details>
+{% endif %}
+
+<h2 class="sect" id="measurement-types">Measurement types <span class="n">{{ types|length }}</span></h2>
+<p class="muted">What a test entry can measure. A retired type stays on the entries that have it.</p>
+<ul class="mtypes">
+  {% for t in types %}
+  <li id="type-{{ t.pk }}">
+    <span class="mt-n{% if t.retired_at %} off{% endif %}">{{ t.label }} <span class="muted">({{ t.unit }})</span>{% if t.retired_at %} <span class="badge off">Retired</span>{% endif %}</span>
+    {% if is_admin %}
+    <details class="manage"{% ferr_open "type-" t.pk %}>
+      <summary>Change<span class="sr"> {{ t.label }}</span></summary>
+      <div class="forms">
+        <form method="post" action="{% url 'analysis-type-edit' t.pk %}" class="lf">{% csrf_token %}
+          <div class="row">
+            <label>Name<input name="label" value="{{ t.label }}" maxlength="60" required{% ferr_attrs "type-" t.pk %}></label>
+            <label>Unit<input name="unit" value="{{ t.unit }}" maxlength="20" required></label>
+            <label>Order<input type="number" name="order" value="{{ t.order }}" min="0" max="1000" required></label>
+          </div>
+          {% ferr "type-" t.pk %}
+          <p class="hint">Code: <code>{{ t.code }}</code> (never changes).</p>
+          <div class="acts"><button class="btn sm" type="submit">Save</button></div>
+        </form>
+        <form method="post" action="{% if t.retired_at %}{% url 'analysis-type-restore' t.pk %}{% else %}{% url 'analysis-type-retire' t.pk %}{% endif %}" class="lf">{% csrf_token %}
+          <div class="acts"><button class="btn sm{% if not t.retired_at %} arm{% endif %}" type="submit">{% if t.retired_at %}Restore{% else %}Retire{% endif %}<span class="sr"> {{ t.label }}</span></button></div>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% if is_admin %}
+<details class="manage" id="type-add"{% ferr_open "type-add" %}>
+  <summary>Add a measurement type</summary>
+  <form method="post" action="{% url 'analysis-type-add' %}" class="lf forms">{% csrf_token %}
+    <div class="row">
+      <label>Code<input name="code" maxlength="40" required pattern="[a-z][a-z0-9_]*" placeholder="descent_rate"{% ferr_attrs "type-add" %}></label>
+      <label>Name<input name="label" maxlength="60" required placeholder="Descent rate"></label>
+      <label>Unit<input name="unit" maxlength="20" required placeholder="m/s"></label>
+      <label>Order<input type="number" name="order" value="0" min="0" max="1000" required></label>
+    </div>
+    {% ferr "type-add" %}
+    <p class="hint">The code is used by checks and exports and can never be changed. Lowercase letters, digits and _.</p>
+    <div class="acts"><button class="btn sm" type="submit">Add type</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

@@ -552,6 +552,16 @@ class CapStat:
     last_entry_id: int | None
     last_title: str
     verified: bool
+    scale: int = 0  # bar length in percent of the most-tried capability (set by the page)
+
+    @property
+    def parts(self):
+        """[(status class, label, count)] for the S/P/F bar."""
+        return [
+            ("pass", "Success", self.successes),
+            ("partial", "Partial", self.partials),
+            ("fail", "Failed", self.failures),
+        ]
 
     @property
     def rate(self) -> int | None:
