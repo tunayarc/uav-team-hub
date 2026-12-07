@@ -3,7 +3,8 @@
 The prototype stored a tick as a date with no person, so a seeded tick has no
 `checked_by` and is shown as "imported" (D53). A tick is set only on an item that
 is not ticked yet, and the seed never unticks: running it again changes nothing.
-The log (`log`) and the inventory (`inv`) are imported by Milestones 4 and 5.
+The log (`log`) is imported by `logbook.seed` (Milestone 4); the inventory (`inv`) arrives
+in Milestone 5.
 """
 
 import json
@@ -16,6 +17,7 @@ from django.utils import timezone
 
 from audit.actions import Action
 from audit.services import record
+from logbook import seed as log_seed
 
 from .models import ITEM_TEXT_MAX, Item, Origin, Phase
 
@@ -32,6 +34,8 @@ class SeedResult:
     already: list[str] = field(default_factory=list)
     unknown: list[str] = field(default_factory=list)
     added: list[str] = field(default_factory=list)
+    logged: list[str] = field(default_factory=list)
+    log_existing: list[str] = field(default_factory=list)
     later: list[str] = field(default_factory=list)
 
 
@@ -53,7 +57,9 @@ def apply(data: dict, *, actor=None) -> SeedResult:
         raise SeedFileError("`checks` must be an object and `extra` a list.")
     if extra and actor is None:
         raise SeedFileError("The seed has extra items: give --actor, the admin who adds them.")
-    result.later = [name for name in ("log", "inv") if data.get(name)]
+    log_entries = data.get("log", [])
+    log_seed.parse(log_entries)  # check the whole log before anything is written
+    result.later = [name for name in ("inv",) if data.get(name)]
     with transaction.atomic():
         for key, day in sorted(checks.items()):
             try:
@@ -103,4 +109,6 @@ def apply(data: dict, *, actor=None) -> SeedResult:
                 after={"phase": phase.key, "text": text, "source": "seed"},
             )
             result.added.append(text)
+        logged = log_seed.apply(log_entries)
+        result.logged, result.log_existing = logged.created, logged.existing
     return result

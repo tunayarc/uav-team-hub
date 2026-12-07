@@ -3,12 +3,13 @@
 from django.core.management.base import BaseCommand, CommandError
 
 from arch.management.commands.import_model import admin_actor
+from logbook.seed import LogSeedError
 
 from ...seed import SeedFileError, apply, load
 
 
 class Command(BaseCommand):
-    help = "Import the prototype's state: ticks now; log and inventory in Milestones 4 and 5."
+    help = "Import the prototype's ticks, extra steps and log; the inventory comes in Milestone 5."
 
     def add_arguments(self, parser):
         parser.add_argument("path", help="The seed file, e.g. data/seed_state.json")
@@ -19,14 +20,15 @@ class Command(BaseCommand):
             result = apply(load(path), actor=admin_actor(actor))
         except FileNotFoundError:
             raise CommandError(f"No file at {path}.") from None
-        except SeedFileError as exc:
+        except (SeedFileError, LogSeedError) as exc:
             raise CommandError(f"Nothing was imported. {exc}") from None
         self.stdout.write(f"Ticked {len(result.ticked)}; already ticked {len(result.already)}.")
+        self.stdout.write(
+            f"Log: added {len(result.logged)} entries; already there {len(result.log_existing)}."
+        )
         if result.added:
             self.stdout.write(f"Added {len(result.added)} team steps.")
         if result.unknown:
             self.stderr.write("Skipped, not in the model: " + ", ".join(result.unknown))
         if result.later:
-            self.stdout.write(
-                "Not imported yet: " + ", ".join(result.later) + " (Milestones 4 and 5)."
-            )
+            self.stdout.write("Not imported yet: " + ", ".join(result.later) + " (Milestone 5).")

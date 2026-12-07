@@ -12,18 +12,18 @@ from progress.seed import SeedFileError, apply
 
 def test_seed_ticks_the_thirteen_items_once(imported, new_events):
     call_command("import_seed", "data/seed_state.json")
-    events = new_events()
+    events = [e for e in new_events() if e.action == Action.PROGRESS_TICK]
 
     ticked = Item.objects.filter(checked_at__isnull=False)
     assert ticked.count() == 13
     assert all(i.checked_by is None for i in ticked)
     p0b = Item.objects.get(key="p0b")
     assert timezone.localtime(p0b.checked_at).strftime("%Y-%m-%d %H:%M") == "2026-12-05 12:00"
-    assert [e.action for e in events] == [Action.PROGRESS_TICK] * 13
+    assert len(events) == 13
     assert events[0].after["source"] == "seed"
 
     call_command("import_seed", "data/seed_state.json")
-    assert len(new_events()) == 13
+    assert len(new_events()) == 13 + 7  # the ticks, and the log's seven entries
 
 
 def test_seed_never_unticks_or_overwrites(imported, member):
