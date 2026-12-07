@@ -166,7 +166,7 @@ def build(name: str) -> str:
         "--step-4:32px;--step-5:clamp(34px,4.2vw,56px);",
         "--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;",
         "--space-6:32px;--space-7:48px;--space-8:64px;",
-        "--rail:232px;--rail-collapsed:68px;--measure:72ch;--page-max:1320px;",
+        "--rail:232px;--rail-collapsed:68px;--measure:72ch;",
         "--fast:120ms;--base:180ms;--ease:cubic-bezier(.2,.7,.2,1);",
     ]
     for token in ("bg", "raised", "ink", "muted", "line"):

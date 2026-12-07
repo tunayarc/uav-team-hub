@@ -144,7 +144,7 @@ html[data-rail=collapsed] .railtoggle .i{transform:scaleX(-1)}
 .tabbar,.fab{display:none}
 
 /* ---- main and page header ------------------------------------------------------ */
-main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
+main{padding:0 48px 112px;width:100%;min-width:0}
 .pagehead{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:var(--space-6);padding:48px 0 40px}
 .pagehead h1,.bare main h1{font:800 var(--step-5)/.98 var(--font-display);font-stretch:var(--display-stretch);letter-spacing:-.03em;overflow-wrap:anywhere}
 .tblock{width:17.5rem;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 24px;margin:0;padding:12px 18px;border-radius:var(--radius-lg);background:var(--raised);align-self:end}
@@ -238,7 +238,7 @@ main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
 @keyframes land{from{opacity:0}}
 
 /* ---- timeline: Activity, person pages, later the Project log --------------------- */
-.tl{display:grid;gap:48px}
+.tl{display:grid;gap:48px;max-width:calc(var(--measure) + 16rem)}  /* the sentence at its measure, plus tag and time */
 .tl-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px;font:800 var(--step-4)/1.05 var(--font-display);font-stretch:var(--display-stretch);letter-spacing:-.02em}
 .tl-h small{font:400 var(--step-1)/1.3 var(--font-text);letter-spacing:0;color:var(--muted)}
 /* Inside a page section (person page, later the log): days step below the section heading. */
@@ -303,6 +303,7 @@ main{padding:0 48px 112px;max-width:var(--page-max);width:100%}
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px 32px}
 .person-row{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;align-items:center;padding:14px 12px;margin:0 -12px;border-radius:var(--radius-lg)}
 .person-row .mono{width:46px;height:46px;font-size:15px;grid-row:span 2}
+.person-row .ly{grid-row:span 2;align-self:start;justify-self:start;margin-top:3px}
 .person-row h3{font:600 var(--step-2)/1.2 var(--font-text);font-stretch:100%}
 .person-row h3 a{text-decoration:none}
 /* The whole card is the link's target (44 px rule on phones); Manage sits above it. */
@@ -377,11 +378,12 @@ main.auth{padding-top:40px}
 .arch-head{grid-area:head;min-width:0}
 .arch-main{grid-area:main;min-width:0}
 .arch>.prail{grid-area:rail}
-/* From 1800 px the page takes the whole width and the rail becomes a column beside the head and
-   the content; the 1fr row takes the rail's extra height, so no gap opens under the head. */
-@media (min-width:1800px){
-  main.wide{max-width:none}
-  .arch{grid-template-columns:minmax(0,1fr) 24rem;grid-template-rows:auto 1fr;grid-template-areas:"head rail" "main rail"}
+/* The rail becomes a column beside the head too once the content area fits a 1000 px diagram (13 px
+   labels) + 16 px canvas padding + the 48 px gap + the 22rem rail = 1416 px; measured on the content
+   area, so a collapsed sidebar counts. The 1fr row takes the rail's extra height: no gap under the head. */
+.arch-c{container-type:inline-size}
+@container (min-width:1416px){
+  .arch{grid-template-rows:auto 1fr;grid-template-areas:"head rail" "main rail"}
 }
 .lg-sa,.dia-sa,.vm-sa{--L:var(--sa);--L-fill:var(--sa-fill)}
 .lg-oa,.dia-oa,.vm-oa{--L:var(--oa);--L-fill:var(--oa-fill)}

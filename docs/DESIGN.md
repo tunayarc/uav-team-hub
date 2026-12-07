@@ -79,7 +79,7 @@ Links are ink with a soft underline.
 
 - Spacing: `--space-1` … `--space-8` = 4, 8, 12, 16, 24, 32, 48, 64 px.
 - Shape: `--radius` 12 px (controls: buttons, inputs, menu items), `--radius-lg` 16 px (cards, panels, menus, an open timeline item, the title block), `--radius-sm` 6 px (small marks: layer tags, kbd, focus ring), `--radius-pill` (chips, badges, tags, the search box, filters). Never a raw radius in CSS.
-- Widths: `--page-max` 1320 px (the Architecture page drops it from 1800 px, see §4), `--measure` 72ch for running text, `--rail` 232 px (68 px collapsed).
+- Widths: no page cap: the main area fills to the window's right edge (minus its 48 px padding) at every width, so the title block always sits at the right edge. `--measure` 72ch for running text, `--rail` 232 px (68 px collapsed). Content that can use the width does (card and result grids add columns, tables widen); prose, forms and the Activity timeline (measure + 16rem for its tag and time) keep their measure. Checked at 1280, 1440, 1536, 1691, 1920 and 2560 px by `test_desktop_fills_the_window`.
 - Motion: `--fast` 120 ms, `--base` 180 ms, `--ease`. Nothing is longer than 200 ms (§8).
 
 ## 3. Colour families
@@ -124,8 +124,9 @@ Every colour means one thing. The four families never share a colour, and a colo
 - **Page header:** the page title (`h1`), an optional lead sentence, and the title block, aligned to the bottom right.
 - Text is left-aligned everywhere. Nothing is centred except icons in buttons, and the layer diagram on its canvas when the canvas is wider than the drawing's 80rem cap (a drawing centred on its sheet).
 - **Architecture page:**
-  - 1181–1799 px: the V-model, layer tabs, filter and diagram span the page; below them the details, elements and extras, with the progress rail (22rem) beside them.
-  - From 1800 px: the page takes the whole width (no `--page-max`), and the rail (24rem) is a column beside everything, from the V-model down. The diagram and the V-model keep a cap (80rem and 62rem), so their labels never grow past body size; prose keeps `--measure`. Snapshot at 1920 px (`test_wide_page`).
+  - Stacked while the content area is under 1416 px (a window under 1744 px, or 1580 px with the sidebar collapsed): the V-model, layer tabs, filter and diagram span the page; below them the details, elements and extras, with the progress rail (22rem) beside them.
+  - Two columns once the content area reaches 1416 px (a container query on `.arch-c`, so a collapsed sidebar counts): the rail is a column beside everything, from the V-model down. 1416 px = a 1000 px diagram (labels at their drawn 13 px, the type floor) + 16 px canvas padding + 48 px gap + 22rem rail.
+  - The diagram (80rem) and the V-model (62rem) keep a cap, so their labels never grow past body size; prose keeps `--measure`. Snapshots at 1280, 1440, 1536, 1691, 1920 and 2560 px.
 
 ### Tablet (761–1180 px)
 
@@ -193,7 +194,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Element list | `#elements` (`.els .el`) | Every element of the layer grouped by kind: name link (the whole row is its target, 44 px), state, owner subteam, progress tag. Outside the filter a row fades (muted text on an outline instead of the raised fill), never hidden. |
 | Details card | `#details` (`.det`) | Cards side by side: the element (layer tag, name, progress, kind, description, requirement chips, flows), Traceability (chips to the layers above and below), Owner (subteam and person, a **Change the owner** disclosure for members), Open steps. With nothing selected: the layer summary and the allocation check (✓ or ✕ with the offending elements as chips). |
 | Chip | `.chip` | A link to a model element or requirement: layer tag plus name in a neutral pill (44 px on a phone). |
-| Progress rail | `#progress` (`progress/_rail.html`, `.prail`) | On desktop beside the details and elements (1181–1799 px) or a full-height right-hand column (from 1800 px); a section after the model below 1181 px (More → Progress jumps to it). The overall percent in Archivo, a teal bar, then each phase: name, `done / total` (teal when complete), lead, its steps and its review gate (dashed rule, gate code in Archivo). **Add a step** at the end for members. |
+| Progress rail | `#progress` (`progress/_rail.html`, `.prail`) | On desktop beside the details and elements, or a full-height right-hand column once the diagram beside it keeps 13 px labels (§4); a section after the model below 1181 px (More → Progress jumps to it). The overall percent in Archivo, a teal bar, then each phase: name, `done / total` (teal when complete), lead, its steps and its review gate (dashed rule, gate code in Archivo). **Add a step** at the end for members. |
 | ICD table | `table.tbl.icd` | One row per interface: both sides as chips, the interface, its owner with a per-row **Change** disclosure for members. |
 | Icons | `templates/_icons.html` | 24 px grid, 1.8 px strokes, `currentColor`. Use `<svg class="i"><use href="#i-name"/></svg>` with `aria-hidden="true"` next to a visible word. |
 

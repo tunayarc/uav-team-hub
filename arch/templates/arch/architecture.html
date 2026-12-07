@@ -1,10 +1,9 @@
 {% extends "base.html" %}
 {% load static %}
-{% block main_attrs %} class="wide"{% endblock %}
 {% block head %}<script src="{% static 'js/arch.js' %}" defer></script>{% endblock %}
 {% block lead %}<p class="lead">The system in four Arcadia layers, from who needs what down to which hardware. Pick a layer, then an element to see its trace, owner and open steps.</p>{% endblock %}
 {% block content %}
-<div class="arch">
+<div class="arch-c"><div class="arch">
 <div class="arch-head">
   {% include "arch/_vmodel.html" %}
 
@@ -54,5 +53,5 @@
   {% endif %}
 </div>
 {% include "progress/_rail.html" %}
-</div>
+</div></div>
 {% endblock %}

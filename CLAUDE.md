@@ -60,13 +60,16 @@ Run it after the page works and its tests pass, before committing. `docs/DESIGN.
 4. **Guidelines and accessibility:** the web-design-guidelines skill on the changed templates and CSS, then `/design:accessibility-review`.
 5. **Baselines:** run `pytest visual`. Update the snapshot baselines (`pytest visual --update-snapshots`) only when the change is intended, and look at every updated image before committing it.
 
-At the end of each task, report a short summary: the findings (by step and priority) and what you fixed. List what you left open, and why.
+At the end of each task, report a short summary (at most 10 bullets; the full findings go in `docs/design/qa/`): what you fixed, what you left open, and why.
 
 ## How to work
 
+- **Usage budget (Tunay, 2026-12-07):**
+  - For small fixes run only ruff, pytest, the affected snapshot tests and the guidelines check. Run the full design QA loop (critique, Impeccable, Lighthouse) once at the end of each milestone, or when a new page is added.
+  - End-of-task reports: at most 10 bullet points; details go in files under `docs/`.
 - Work in small, verifiable steps from the milestone list in `SPEC.md`. One milestone at a time; finish with tests passing and the app running.
 - Before writing a feature, state in 2–4 lines what you will change and how you will check it.
-- After each step: run `ruff check`, `ruff format --check`, `pytest`, `pytest visual` and `python manage.py check`. Fix failures before moving on. Do not claim something works without running it.
+- After each step: run `ruff check`, `ruff format --check`, `pytest`, `pytest visual` and `python manage.py check` (for a small fix, only the affected snapshot tests: see the usage budget above). Fix failures before moving on. Do not claim something works without running it.
 - Commit after each completed step with a clear message (imperative mood, what and why). Do not push unless Tunay asks.
 - Update `README.md` (how to run) and `docs/DECISIONS.md` (short ADR-style entries: decision, why, alternatives rejected) when you make a non-obvious choice.
 - If the spec is ambiguous or contradicts itself, stop and ask with a concrete proposal, rather than guessing silently.

@@ -1,5 +1,5 @@
 """Every page at 390 and 1440 px, in light and dark, against committed baselines;
-the Architecture page also at 1920 px, where the rail becomes a column.
+the Architecture page also at 1280, 1536, 1691, 1920 and 2560 px (DESIGN.md §4).
 
 Run: `pytest visual` (after `playwright install chromium`). A changed page
 fails with the actual, expected and diff images in visual/snapshot_failures/.
@@ -31,8 +31,21 @@ from deadlines.models import Deadline, Kind  # noqa: E402
 from .conftest import NOW  # noqa: E402
 
 VIEWPORTS = {"phone": (390, 844), "desktop": (1440, 900)}
-WIDE = (1920, 1080)  # DESIGN.md §4: from 1800 px the Architecture rail is a column
+# DESIGN.md §4: a small laptop, a 1920 screen at 125 %, a laptop at 1691 px (scaled),
+# a 1920 screen at 100 %, and a 2560 screen. 1440 is the "desktop" viewport above.
+WIDE = {
+    "w1280": (1280, 800),
+    "w1536": (1536, 864),
+    "w1691": (1691, 1000),
+    "w1920": (1920, 1080),
+    "w2560": (2560, 1440),
+}
 WIDE_PAGES = ("architecture",)
+# Desktop widths every page is checked at: the page fills the window at each of them.
+DESKTOP_WIDTHS = (1280, 1440, 1536, 1691, 1920, 2560)
+# The Architecture rail stands beside the diagram once the content area fits a 1000 px diagram
+# (13 px labels): 232 px sidebar + 96 px padding + 1416 px content = 1744 px.
+TWO_COLUMNS_FROM = 1744
 THEMES = ("light", "dark")
 
 
@@ -232,9 +245,10 @@ def test_page(name, viewport, theme, scene, browser, assert_snapshot, request):
 
 
 @pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("size", WIDE)
 @pytest.mark.parametrize("name", WIDE_PAGES)
-def test_wide_page(name, theme, scene, browser, assert_snapshot, request):
-    _snapshot(name, "wide", WIDE, theme, scene, browser, assert_snapshot, request)
+def test_wide_page(name, size, theme, scene, browser, assert_snapshot, request):
+    _snapshot(name, size, WIDE[size], theme, scene, browser, assert_snapshot, request)
 
 
 def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, request):
@@ -338,6 +352,57 @@ def test_phone_rules(name, width, scene, browser, request):
         page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
         assert page.evaluate(SMALL_TARGETS) == []
+    finally:
+        context.close()
+
+
+FILL = """() => {
+  const edge = document.documentElement.clientWidth;
+  const right = (sel) => {
+    const el = document.querySelector(sel);
+    return el ? el.getBoundingClientRect().right : null;
+  };
+  const svg = document.querySelector('#dia-canvas svg');
+  const rail = document.querySelector('.arch > .prail');
+  const head = document.querySelector('.arch-head');
+  return {
+    edge,
+    overflow: document.documentElement.scrollWidth - edge,
+    main: right('main'),
+    tblock: right('.pagehead .tblock'),
+    diagram: svg ? svg.getBoundingClientRect().width : null,
+    railBeside: rail && head
+      ? rail.getBoundingClientRect().top < head.getBoundingClientRect().bottom
+      : null,
+  };
+}"""
+
+
+@pytest.mark.parametrize("width", DESKTOP_WIDTHS)
+@pytest.mark.parametrize("name", PAGES)
+def test_desktop_fills_the_window(name, width, scene, browser, request):
+    """DESIGN.md §4: no empty band at any desktop width; the title block meets the right padding."""
+    who, path = PAGES[name]
+    if name in MODEL_PAGES:
+        request.getfixturevalue("model")
+    if callable(path):
+        path = path(scene)
+    response = _client(who, scene).get(path)
+    context = browser.new_context(viewport={"width": width, "height": 900})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        page.evaluate("document.fonts.ready")
+        got = page.evaluate(FILL)
+        assert got["overflow"] <= 0
+        assert abs(got["main"] - got["edge"]) <= 1, got
+        if got["tblock"] is not None:
+            assert abs(got["tblock"] - (got["edge"] - 48)) <= 1, got
+        if got["railBeside"] is not None:
+            assert got["railBeside"] == (width >= TWO_COLUMNS_FROM), got
+            if got["railBeside"]:
+                assert got["diagram"] >= 1000, got  # labels at 13 px or more
     finally:
         context.close()
 
