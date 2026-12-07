@@ -396,3 +396,10 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Each linked capability adds one to an element's progress total, and counts as done when its latest test result is a success (SPEC §4.1). Until test results exist (Milestone 4), a linked element with every step ticked stays "in progress".
 - **Why:** an element is done when its steps are done and the flights that use it have passed. PA hardware is covered by its rail steps and, from Milestone 5, by inventory; counting flight tests toward a part would mark it done for work other parts did.
 - **Rejected:** linking PA parts (e.g. `fs` → flight controller and receiver); linking F1 to every flight capability.
+
+## D55. A failed form shows its error inside the form (2026-12-07, Milestone 4)
+
+- **Decision:** the view flashes the error for a named form (`flash_form_error(request, "untick-12", errors)`) and redirects to that form's anchor. The page shows the error inside the form, marks the field `aria-invalid` with `aria-describedby`, opens the disclosure that holds it, and `site.js` focuses the field. Form keys come only from the server (`^[a-z0-9.-]{1,40}$`). Messages are kept in the session, not a cookie.
+- **Why:** after a redirect the page landed on the form while the message sat in the banner at the top, out of view (Milestone 3 QA, WCAG 3.3.1). Forms with their own page (the log form, the calendar's add and edit) still re-render with status 400 and keep what was typed.
+- **Alternatives rejected:** putting the error in the redirect's query string (reflects user-controlled text in the URL); re-rendering instead of redirecting on every list form (loses the page's scroll state and breaks the back button).
+

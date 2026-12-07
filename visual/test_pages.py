@@ -440,3 +440,34 @@ def test_phase_dots_are_one_tab_stop(viewport, scene, browser):
         assert page.evaluate("!document.activeElement.closest('.track')")
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_a_failed_form_puts_focus_on_its_field_in_view(viewport, scene, browser, request):
+    """D55, WCAG 3.3.1: a failed untick lands on its own form, with the error shown there,
+    the reason field focused and inside the window."""
+    from django.urls import reverse
+
+    from progress.models import Item
+
+    request.getfixturevalue("model")
+    client = _client("member", scene)
+    step = Item.objects.live().filter(checked_at__isnull=False, checked_by__isnull=False).first()
+    response = client.post(reverse("progress-untick", args=[step.pk]), {"reason": ""})
+    landed = client.get(response["Location"])
+    width, height = VIEWPORTS[viewport]
+    context = browser.new_context(viewport={"width": width, "height": height})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(landed.content))
+        page.goto(f"http://testserver{response['Location']}")
+        page.wait_for_function("document.activeElement?.getAttribute('aria-invalid') === 'true'")
+        error = page.locator(f"#err-untick-{step.pk}")
+        assert error.is_visible()
+        box = page.evaluate(
+            "(() => { const r = document.activeElement.getBoundingClientRect();"
+            " return [r.top, r.bottom, innerHeight]; })()"
+        )
+        assert box[0] >= 0 and box[1] <= box[2], box
+    finally:
+        context.close()

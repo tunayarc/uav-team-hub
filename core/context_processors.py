@@ -3,7 +3,14 @@ from django.utils import timezone
 
 from accounts.models import Role
 
+from .formerrors import split_messages
 from .navigation import nav_for
+
+
+def form_messages(request):
+    """The banner's messages, and the form errors for the forms they belong to (D55)."""
+    page, forms = split_messages(request)
+    return {"page_messages": page, "form_errors": forms}
 
 
 def navigation(request):

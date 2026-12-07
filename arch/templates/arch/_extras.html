@@ -1,4 +1,4 @@
-{% comment %}What each layer adds under its diagram (SPEC §4): OA need, MOE and ConOps; SA
+{% load formerrors %}{% comment %}What each layer adds under its diagram (SPEC §4): OA need, MOE and ConOps; SA
 requirements and TPM; LA the accuracy budget; PA the interface list (ICD) with its owners.{% endcomment %}
 {% if layer.key == "oa" %}
 <section class="extras two" aria-label="Need and mission">
@@ -71,11 +71,12 @@ requirements and TPM; LA the accuracy budget; PA the interface list (ICD) with i
       <td data-label="Owner">
         {% if e.owner_subteam %}<span class="subt sub-{{ e.owner_subteam }}">{{ row.owner_name }}</span>{% if e.owner_person %} · <a href="{% url 'person' e.owner_person.pk %}">{{ e.owner_person.full_name }}</a>{% endif %}{% else %}<span class="muted">Not set</span>{% endif %}
         {% if row.form %}
-        <details class="manage">
+        <details class="manage"{% ferr_open "owner-edge-" e.pk %}>
           <summary>Change<span class="sr"> the owner of {{ e.source.label }} to {{ e.target.label }}</span></summary>
           <form method="post" action="{% url 'architecture-edge-owner' e.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
             <label>{{ row.form.subteam.label }}{{ row.form.subteam }}</label>
             <label>{{ row.form.person.label }}{{ row.form.person }}</label>
+            {% ferr "owner-edge-" e.pk %}
             <div class="acts"><button class="btn sm" type="submit">Save owner</button></div>
           </form>
         </details>

@@ -15,6 +15,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Role
 from accounts.permissions import role_required
+from core.formerrors import flash_form_error
 
 from . import page, services
 from .forms import OwnerForm, ReturnForm
@@ -71,7 +72,7 @@ def back(request, *, layer="", node="", anchor=""):
     return private(redirect(page.page_url(layer, node, owner, anchor)))
 
 
-def _owner_write(request, obj, setter, *, layer, node="", anchor):
+def _owner_write(request, obj, setter, *, layer, node="", anchor, form_key):
     form = OwnerForm(request.POST)
     if form.is_valid():
         try:
@@ -83,12 +84,12 @@ def _owner_write(request, obj, setter, *, layer, node="", anchor):
                 request=request,
             )
         except ValidationError as exc:
-            messages.error(request, " ".join(exc.messages))
+            flash_form_error(request, form_key, exc)
         else:
             if not from_script(request):
                 messages.success(request, "Saved the owner.")
     else:
-        messages.error(request, "Choose a subteam and a person from the lists.")
+        flash_form_error(request, form_key, "Choose a subteam and a person from the lists.")
     return back(request, layer=layer, node=node, anchor=anchor)
 
 
@@ -105,6 +106,7 @@ def node_owner(request, key):
         layer=node.layer.key,
         node=node.key,
         anchor="details",
+        form_key="owner-node",
     )
 
 
@@ -113,7 +115,12 @@ def node_owner(request, key):
 def edge_owner(request, pk):
     edge = get_object_or_404(Edge.objects.live(), pk=pk, layer__key=INTERFACE_LAYER)
     return _owner_write(
-        request, edge, services.set_edge_owner, layer=INTERFACE_LAYER, anchor=f"if-{edge.pk}"
+        request,
+        edge,
+        services.set_edge_owner,
+        layer=INTERFACE_LAYER,
+        anchor=f"if-{edge.pk}",
+        form_key=f"owner-edge-{edge.pk}",
     )
 
 

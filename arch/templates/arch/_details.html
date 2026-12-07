@@ -1,4 +1,4 @@
-{% comment %}The details card (DESIGN.md §5): the layer summary and allocation check, or the
+{% load formerrors %}{% comment %}The details card (DESIGN.md §5): the layer summary and allocation check, or the
 selected element with its trace, owner and open steps.{% endcomment %}
 <section id="details" class="details" aria-label="Details" tabindex="-1">
 {% if details %}{% with d=details n=details.node %}
@@ -30,10 +30,11 @@ selected element with its trace, owner and open steps.{% endcomment %}
       <div><dt>Person</dt><dd>{% if n.owner_person %}<a href="{% url 'person' n.owner_person.pk %}">{{ n.owner_person.full_name }}</a>{% else %}<span class="muted">Nobody in particular</span>{% endif %}</dd></div>
     </dl>
     {% if d.owner_form %}
-    <details class="manage">
+    <details class="manage"{% ferr_open "owner-node" %}>
       <summary>Change the owner</summary>
       <form method="post" action="{% url 'architecture-node-owner' n.key %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
         <div class="row"><label>{{ d.owner_form.subteam.label }}{{ d.owner_form.subteam }}</label><label>{{ d.owner_form.person.label }}{{ d.owner_form.person }}</label></div>
+        {% ferr "owner-node" %}
         <p class="hint">A person without a subteam choice brings their own subteam. Their whole subteam then sees this element under “Me”.</p>
         <div class="acts"><button class="btn sm" type="submit">Save owner</button></div>
       </form>

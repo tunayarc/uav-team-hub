@@ -9,6 +9,7 @@ from django.views.decorators.http import require_POST
 from accounts.models import Role
 from accounts.permissions import role_required
 from arch.views import back, from_script
+from core.formerrors import flash_form_error
 
 from . import services
 from .forms import AddItemForm, ReasonForm
@@ -39,9 +40,13 @@ def untick(request, pk):
     item = _live(pk)
     form = ReasonForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Say why this step is not done after all.")
+        flash_form_error(request, f"untick-{item.pk}", "Say why this step is not done after all.")
         return back(request, anchor=f"item-{item.pk}")
-    services.untick(request.user, item.pk, form.cleaned_data["reason"], request=request)
+    try:
+        services.untick(request.user, item.pk, form.cleaned_data["reason"], request=request)
+    except ValidationError as exc:
+        flash_form_error(request, f"untick-{item.pk}", exc)
+        return back(request, anchor=f"item-{item.pk}")
     return _done(request, f"Unticked {item.text}.", f"item-{item.pk}")
 
 
@@ -51,12 +56,12 @@ def delete(request, pk):
     item = _live(pk)
     form = ReasonForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Say why this step is being deleted.")
+        flash_form_error(request, f"delete-{item.pk}", "Say why this step is being deleted.")
         return back(request, anchor=f"item-{item.pk}")
     try:
         services.delete_item(request.user, item.pk, form.cleaned_data["reason"], request=request)
     except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
+        flash_form_error(request, f"delete-{item.pk}", exc)
         return back(request, anchor=f"item-{item.pk}")
     return _done(
         request,
@@ -70,13 +75,15 @@ def delete(request, pk):
 def add(request):
     form = AddItemForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Choose a phase and write the step (up to 200 characters).")
+        flash_form_error(
+            request, "add-step", "Choose a phase and write the step (up to 200 characters)."
+        )
         return back(request, anchor="add-step")
     try:
         item = services.add_item(
             request.user, form.cleaned_data["phase"], form.cleaned_data["text"], request=request
         )
     except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
+        flash_form_error(request, "add-step", exc)
         return back(request, anchor="add-step")
     return _done(request, f"Added {item.text}.", f"item-{item.pk}")

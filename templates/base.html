@@ -28,9 +28,9 @@
 <header class="topbar bare-top"><a class="logo" href="{% url 'architecture' %}"><svg class="i mark" aria-hidden="true"><use href="#i-mark"/></svg><span>UAV Team Hub</span></a></header>
 {% endif %}
 <main id="content"{% block main_attrs %}{% endblock %}>
-{% if messages %}
+{% if page_messages %}
 <ul class="msgs" role="status">
-  {% for message in messages %}<li class="msg {{ message.tags }}"><svg class="i" aria-hidden="true"><use href="#i-{% if message.level_tag == 'error' %}fail{% else %}pass{% endif %}"/></svg>{{ message }}</li>{% endfor %}
+  {% for message in page_messages %}<li class="msg {{ message.tags }}"><svg class="i" aria-hidden="true"><use href="#i-{% if message.level_tag == 'error' %}fail{% else %}pass{% endif %}"/></svg>{{ message }}</li>{% endfor %}
 </ul>
 {% endif %}
 {% block page_header %}{% if page_title and nav_items %}

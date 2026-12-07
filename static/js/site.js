@@ -104,6 +104,17 @@
     });
   });
 
+  // A form that failed shows its error inside itself (D55). Put focus on the field it is
+  // about, so the page lands there and a screen reader reads the label and the error.
+  const focusInvalid = () => {
+    const bad = document.querySelector('[aria-invalid="true"]');
+    if (bad) bad.focus();
+  };
+  const landed = () => requestAnimationFrame(focusInvalid);
+  if (document.readyState === "complete") landed();
+  else window.addEventListener("load", landed);
+  document.addEventListener("hub:swapped", focusInvalid);
+
   // Keyboard shortcuts: / search, N new log entry, [ collapse the rail.
   document.addEventListener("keydown", (event) => {
     if (event.key === "Escape") hideTips(null);

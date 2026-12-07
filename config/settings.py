@@ -77,6 +77,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.navigation",
+                "core.context_processors.form_messages",
                 "deadlines.context_processors.timeline",
             ],
         },
@@ -105,6 +106,9 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization: UI is English; times are stored in UTC and shown in the
 # team's local time.
 LANGUAGE_CODE = "en-us"
+# Error text of a failed form is kept in the session, never in a cookie (D55).
+MESSAGE_STORAGE = "django.contrib.messages.storage.session.SessionStorage"
+
 TIME_ZONE = "Asia/Famagusta"  # Northern Cyprus: UTC+2 in winter, UTC+3 in summer (D35)
 # Official TEKNOFEST times of day are Turkish time (deadlines.models.COMPETITION_TIME_ZONE).
 USE_I18N = True

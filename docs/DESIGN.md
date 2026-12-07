@@ -177,7 +177,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Status | `.st.st-<status>` with icon `#i-<status>` | Icon plus word, never colour alone. |
 | Person row | `.person-row` (`accounts/_person_row.html`) | Monogram, linked name, subteam, department, badges. The whole card is the name link's target; forms and disclosures on it sit above that link. For admins, an active card has a **Manage** disclosure; a pending card shows its **approval form open** (role and subteam, one Approve button) and keeps **Deactivate instead** apart in its own disclosure. |
 | Date row | `.date-row` | Big date in Archivo, name, kind marker (● stage, ◆ team milestone), Estimated/Official, days. |
-| Form | `.lf` | Label above the field, error below it in red, hint below that. Fields are 44 px tall. One primary button. |
+| Form | `.lf` | Label above the field, error below it in red (`p.ferr`, `role="alert"`), hint below that. Fields are 44 px tall. One primary button. **A failed form shows its error inside itself**, even after a redirect: the view flashes it for that form (`core.formerrors.flash_form_error`, D55), the template shows it with `{% ferr %}`, marks the field (`{% ferr_attrs %}`, `aria-invalid` and `aria-describedby`) and opens the disclosure that holds it (`{% ferr_open %}`). The page lands on the form's anchor and `site.js` moves focus to the marked field. The banner (`.msgs`) is for what happened ("Approved Deniz Koç."), never for an error in a form. |
 | Messages | `.msgs .msg`, `.msg.error` | After an action: what happened, in a few words ("Approved Deniz Koç."). |
 | Empty state | `.empty` | A raised card; says what is missing and what to do next. |
 | Menu / sheet | `[popover].menu`, `.sheet` | Native popover: Escape and outside click close it. |
@@ -248,7 +248,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
    - Tick a progress item with one tap: no confirmation dialog. Only unticking asks for a reason.
    - Count the taps for each new feature, and write the count in the commit message when it is a frequent task.
 2. **One global search** for parts, log entries, requirements and people (`core/search.py`). Each milestone adds its content as a group. Matching is Turkish-folded (`core/text.py`), so "arici" finds "Arıcı".
-3. **Empty states and errors say what to do next.**
+3. **Empty states and errors say what to do next.** An error is shown next to the field it is about, where the page lands and focus goes (§5, Form).
    - An empty state names what is missing and the action that fills it, with the button when the person may act.
    - An error says what is wrong and how to fix it, next to the field ("The last day cannot be before the first day."). It never says only "Invalid".
 4. **Keyboard:**

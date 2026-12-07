@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load ui formerrors %}
 {% block lead %}<p class="lead">{% if can_manage %}Approve new accounts, set subteams, change roles. Role changes and deactivation need a reason, and every change shows on Activity.{% else %}Who is on the team, and which subteam they work in. Open a name for their history.{% endif %}</p>{% endblock %}
 {% block content %}
 {% for key, title, members in groups %}
@@ -19,26 +19,28 @@
           <label>Role<select name="role">{% for value, label in approve_form.fields.role.choices %}<option value="{{ value }}"{% if value == "member" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
           <label>Subteam<select name="subteam">{% for value, label in approve_form.fields.subteam.choices %}<option value="{{ value }}"{% if value == member.subteam %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
         </div>
+        {% ferr "user-" member.pk ".approve" %}
         <div class="acts"><button class="btn pri" type="submit">Approve</button></div>
       </form>
     </div>
-    <details class="manage">
+    <details class="manage"{% ferr_open "user-" member.pk %}>
       <summary>Deactivate instead</summary>
       <div class="forms">
       <form method="post" action="{% url 'team-deactivate' member.pk %}" class="lf">{% csrf_token %}
-        <label>Reason for deactivating<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Not on the team"></label>
+        <label>Reason for deactivating<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Not on the team"{% ferr_attrs "user-" member.pk ".deactivate" %}></label>{% ferr "user-" member.pk ".deactivate" %}
         <div class="acts"><button class="btn sm arm" type="submit">Deactivate</button></div>
       </form>
       </div>
     </details>
     {% elif can_manage %}
-    <details class="manage">
+    <details class="manage"{% ferr_open "user-" member.pk %}>
       <summary>Manage</summary>
       <div class="forms">
       <p class="hint">{{ member.email }}{% if member.approved_at %} · approved {{ member.approved_at|date:"j M Y" }}{% if member.approved_by %} by {{ member.approved_by.full_name }}{% endif %}{% endif %}</p>
       {% if key != "deactivated" %}
       <form method="post" action="{% url 'team-subteam' member.pk %}" class="lf">{% csrf_token %}
         <label>Subteam<select name="subteam">{% for value, label in subteam_form.fields.subteam.choices %}<option value="{{ value }}"{% if value == member.subteam %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        {% ferr "user-" member.pk ".subteam" %}
         <div class="acts"><button class="btn sm" type="submit">Set subteam</button></div>
       </form>
       {% endif %}
@@ -46,20 +48,21 @@
       <form method="post" action="{% url 'team-role' member.pk %}" class="lf">{% csrf_token %}
         <div class="row">
           <label>New role<select name="role">{% for value, label in role_form.fields.role.choices %}<option value="{{ value }}"{% if value == member.role %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-          <label>Reason<input name="reason" required maxlength="500" autocomplete="off"></label>
+          <label>Reason<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "user-" member.pk ".role" %}></label>
         </div>
+        {% ferr "user-" member.pk ".role" %}
         <div class="acts"><button class="btn sm" type="submit">Change role</button></div>
       </form>
       {% endif %}
       {% if key != "deactivated" and member != user %}
       <form method="post" action="{% url 'team-deactivate' member.pk %}" class="lf">{% csrf_token %}
-        <label>Reason for deactivating<input name="reason" required maxlength="500" autocomplete="off"></label>
+        <label>Reason for deactivating<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "user-" member.pk ".deactivate" %}></label>{% ferr "user-" member.pk ".deactivate" %}
         <div class="acts"><button class="btn sm arm" type="submit">Deactivate</button></div>
       </form>
       {% endif %}
       {% if key == "deactivated" %}
       <form method="post" action="{% url 'team-reactivate' member.pk %}" class="lf">{% csrf_token %}
-        <label>Reason for reactivating<input name="reason" required maxlength="500" autocomplete="off"></label>
+        <label>Reason for reactivating<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "user-" member.pk ".reactivate" %}></label>{% ferr "user-" member.pk ".reactivate" %}
         <div class="acts"><button class="btn sm" type="submit">Reactivate</button></div>
       </form>
       {% endif %}

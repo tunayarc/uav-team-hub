@@ -7,6 +7,7 @@ from django.views.decorators.http import require_POST
 
 from accounts.models import Role
 from accounts.permissions import role_required
+from core.formerrors import flash_form_error
 
 from . import services
 from .forms import DeadlineForm, DeleteForm
@@ -84,8 +85,8 @@ def edit(request, pk):
     try:
         deadline = services.update_deadline(request.user, pk, form.cleaned_data, request=request)
     except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
-        return _back()
+        form.add_error(None, exc)
+        return _page(request, edit_pk=pk, edit_form=form, status=400)
     messages.success(request, f"Saved {deadline.name}.")
     return _back(deadline.pk)
 
@@ -95,14 +96,14 @@ def edit(request, pk):
 def delete(request, pk):
     form = DeleteForm(request.POST)
     if not form.is_valid():
-        messages.error(request, "Say why this date is being deleted.")
+        flash_form_error(request, f"date-{pk}.delete", "Say why this date is being deleted.")
         return _back(pk)
     try:
         deadline = services.delete_deadline(
             request.user, pk, form.cleaned_data["reason"], request=request
         )
     except ValidationError as exc:
-        messages.error(request, " ".join(exc.messages))
-        return _back()
+        flash_form_error(request, f"date-{pk}.delete", exc)
+        return _back(pk)
     messages.success(request, f"Deleted {deadline.name}. It stays in the Activity history.")
     return _back()

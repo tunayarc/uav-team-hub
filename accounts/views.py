@@ -12,6 +12,7 @@ from django.views.decorators.http import require_POST
 
 from audit.models import AuditEvent
 from audit.timeline import timeline
+from core.formerrors import flash_form_error
 
 from . import services
 from .forms import ApproveForm, ReasonForm, RoleChangeForm, SubteamForm
@@ -89,22 +90,22 @@ def team(request):
     )
 
 
-def _run(request, form, action, success: str):
-    """Validate `form`, call the service, report the outcome, go back to the Team page."""
+def _run(request, form, action, success: str, *, user_id, form_name):
+    """Validate `form`, call the service, report the outcome, go back to the person's card.
+
+    A failure is shown inside the form that failed (`user-<id>.<form_name>`, D55)."""
+    key = f"user-{user_id}.{form_name}"
+    back = f"{reverse('team')}#user-{user_id}"
     if not form.is_valid():
-        for errors in form.errors.values():
-            for error in errors:
-                messages.error(request, error)
-        return redirect("team")
+        flash_form_error(request, key, form)
+        return redirect(back)
     try:
         target = action(form.cleaned_data)
     except ValidationError as exc:
-        for error in exc.messages:
-            messages.error(request, error)
-    else:
-        messages.success(request, success.format(user=target))
-        return redirect(f"{reverse('team')}#user-{target.pk}")
-    return redirect("team")
+        flash_form_error(request, key, exc)
+        return redirect(back)
+    messages.success(request, success.format(user=target))
+    return redirect(f"{reverse('team')}#user-{target.pk}")
 
 
 @role_required(Role.ADMIN)
@@ -122,6 +123,8 @@ def approve(request, user_id):
             request=request,
         ),
         "Approved {user}.",
+        user_id=user_id,
+        form_name="approve",
     )
 
 
@@ -135,6 +138,8 @@ def change_role(request, user_id):
             request.user, user_id, data["role"], data["reason"], request=request
         ),
         "Changed the role of {user}.",
+        user_id=user_id,
+        form_name="role",
     )
 
 
@@ -146,6 +151,8 @@ def change_subteam(request, user_id):
         SubteamForm(request.POST),
         lambda data: services.set_subteam(request.user, user_id, data["subteam"], request=request),
         "Changed the subteam of {user}.",
+        user_id=user_id,
+        form_name="subteam",
     )
 
 
@@ -159,6 +166,8 @@ def deactivate(request, user_id):
             request.user, user_id, data["reason"], request=request
         ),
         "Deactivated {user}.",
+        user_id=user_id,
+        form_name="deactivate",
     )
 
 
@@ -172,6 +181,8 @@ def reactivate(request, user_id):
             request.user, user_id, data["reason"], request=request
         ),
         "Reactivated {user}.",
+        user_id=user_id,
+        form_name="reactivate",
     )
 
 

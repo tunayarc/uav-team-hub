@@ -1,4 +1,4 @@
-{% comment %}The progress rail (SPEC §5, DESIGN.md §5): phases bottom-up along the V-model, with
+{% load formerrors %}{% comment %}The progress rail (SPEC §5, DESIGN.md §5): phases bottom-up along the V-model, with
 their review gates. Members tick a step in one tap; unticking asks why. On a desktop it is the
 right-hand column; on a phone it follows the model, and More → Progress jumps here.{% endcomment %}
 <aside class="prail" id="progress" aria-labelledby="progress-h" tabindex="-1">
@@ -27,19 +27,19 @@ right-hand column; on a phone it follows the model, and More → Progress jumps 
             {% if item.is_checked %}<span class="step-m">{{ item.checked_at|date:"j M" }} · {% if item.checked_by %}{{ item.checked_by.full_name }}{% else %}imported{% endif %}</span>{% endif %}
             {% if item.node %}<a class="chip" href="{% url 'architecture' %}?layer={{ item.node.layer.key }}&amp;node={{ item.node.key }}#details"><span class="ly ly-{{ item.node.layer.key }}" aria-hidden="true">{{ item.node.layer.code }}</span>{{ item.node.label }}</a>{% endif %}
             {% if can_edit and item.is_checked %}
-            <details class="manage">
+            <details class="manage"{% ferr_open "untick-" item.pk %}>
               <summary>Untick<span class="sr"> {{ item.text }}</span></summary>
               <form method="post" action="{% url 'progress-untick' item.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
-                <label>Why is it not done?<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The test used the old propeller"></label>
+                <label>Why is it not done?<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The test used the old propeller"{% ferr_attrs "untick-" item.pk %}></label>{% ferr "untick-" item.pk %}
                 <div class="acts"><button class="btn sm" type="submit">Untick</button></div>
               </form>
             </details>
             {% endif %}
             {% if can_edit and item.is_team %}
-            <details class="manage">
+            <details class="manage"{% ferr_open "delete-" item.pk %}>
               <summary>Delete<span class="sr"> {{ item.text }}</span></summary>
               <form method="post" action="{% url 'progress-delete' item.pk %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
-                <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Same as the ESC bench test"></label>
+                <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Same as the ESC bench test"{% ferr_attrs "delete-" item.pk %}></label>{% ferr "delete-" item.pk %}
                 <div class="acts"><button class="btn sm arm" type="submit">Delete step</button></div>
               </form>
             </details>
@@ -53,11 +53,11 @@ right-hand column; on a phone it follows the model, and More → Progress jumps 
   </section>
   {% endwith %}{% endfor %}
   {% if can_edit %}
-  <details class="manage adder-r" id="add-step">
+  <details class="manage adder-r" id="add-step"{% ferr_open "add-step" %}>
     <summary>Add a step</summary>
     <form method="post" action="{% url 'progress-add' %}" class="lf forms">{% csrf_token %}{% include "arch/_return.html" %}
       <label>Phase<select name="phase">{% for row in rail.phases %}<option value="{{ row.phase.pk }}">{{ row.phase.name }}</option>{% endfor %}</select></label>
-      <label>Step<input name="text" required maxlength="200" autocomplete="off" placeholder="e.g. Bench-test the ESC at full throttle"></label>
+      <label>Step<input name="text" required maxlength="200" autocomplete="off" placeholder="e.g. Bench-test the ESC at full throttle"{% ferr_attrs "add-step" %}></label>{% ferr "add-step" %}
       <div class="acts"><button class="btn sm" type="submit">Add step</button></div>
     </form>
   </details>
