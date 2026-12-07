@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block lead %}<p class="lead">What we did, why, and what happened: the raw material of the paper.{% if node_filter %} Showing the entries about one element.{% endif %}</p>{% endblock %}
+{% block content %}
+{% if total %}{% include "logbook/_week.html" %}{% endif %}
+{% include "logbook/_capabilities.html" %}
+<h2 class="sect" id="entries-h">Entries <span class="n">{{ page.paginator.count }}</span></h2>
+<form method="get" action="{% url 'log' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,.tblock,#clear-slot" aria-label="Filter the log">
+  <button class="btn sm filtbtn" type="button" aria-expanded="{% if active_filters %}true{% else %}false{% endif %}" aria-controls="filter-fields"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
+  <div class="ff" id="filter-fields">
+    <label><span class="sr">Search</span>{{ form.q }}</label>
+    <label><span class="sr">Type</span>{{ form.type }}</label>
+    <label><span class="sr">Author</span>{{ form.author }}</label>
+    <label><span class="sr">Language</span>{{ form.lang }}</label>
+    <label><span class="sr">Capability</span>{{ form.capability }}</label>
+    <label><span class="fl">From</span>{{ form.date_from }}</label>
+    <label><span class="fl">To</span>{{ form.date_to }}</label>
+    {% if node_filter %}<input type="hidden" name="node" value="{{ node_filter }}">{% endif %}
+    <button class="btn sm apply" type="submit">Apply</button>
+    <span id="clear-slot">{% if active_filters or node_filter %}<a class="clear" href="{% url 'log' %}">Clear</a>{% endif %}</span>
+  </div>
+</form>
+<div id="results" aria-live="polite">
+{% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+{% if days %}{% include "audit/_timeline.html" with item_template="logbook/_entry.html" %}
+{% elif active_filters or node_filter %}
+<div class="empty"><h2>No entries match these filters</h2><p>Widen the dates, or pick another type, author or capability.</p><a class="btn sm" href="{% url 'log' %}">Clear filters</a></div>
+{% else %}
+<div class="empty"><h2>No entries yet</h2><p>The log is where tests, decisions, issues and changes are written down, with their results.</p>{% if can_add_entry %}<a class="btn pri" href="{% url 'log-new' %}">Add the first entry</a>{% endif %}</div>
+{% endif %}
+</div>
+{% endblock %}

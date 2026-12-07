@@ -1,0 +1,11 @@
+{% comment %}The "This week" cards (DESIGN.md §5): the local week, Monday to Sunday. A card lights only when its number needs attention.{% endcomment %}
+<section aria-labelledby="week-h">
+  <h2 class="sr" id="week-h">This week, from {{ week.start|date:"j M" }}</h2>
+  <div class="week">
+    <div><b>{{ week.tests }}</b><span>Tests this week</span></div>
+    <div><b>{{ week.passed }}</b><span>Passed</span></div>
+    <div><b>{{ week.partial }}</b><span>Partial</span></div>
+    <div{% if week.failed %} class="lit"{% endif %}><b>{{ week.failed }}</b><span>Failed</span></div>
+    <div{% if week.issues %} class="lit"{% endif %}><b>{{ week.issues }}</b><span>Issues this week</span></div>
+  </div>
+</section>

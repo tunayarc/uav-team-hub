@@ -30,12 +30,6 @@ def placeholder(title: str, lead: str, milestone: int, coming: str):
     )
 
 
-log = placeholder(
-    "Project log",
-    "What we did, why, and what happened: the raw material of the paper.",
-    4,
-    "log entries with filters, Turkish-aware search and capability results.",
-)
 analysis = placeholder(
     "Test analysis",
     "Capability statistics computed from the test entries in the project log.",
@@ -64,13 +58,3 @@ def search(request):
             "total": sum(len(g.results) for g in groups),
         },
     )
-
-
-new_log_entry = role_required(Role.MEMBER)(
-    placeholder(
-        "New log entry",
-        "Date, type, what happened, and the result. Built to take under 30 seconds on a phone.",
-        4,
-        "the entry form with type, capability results and photos.",
-    )
-)

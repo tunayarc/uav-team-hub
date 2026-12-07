@@ -22,5 +22,6 @@ urlpatterns = [
     path("calendar/", include("deadlines.urls")),
     path("progress/", include("progress.urls")),
     path("", include("arch.urls")),
+    path("", include("logbook.urls")),
     path("", include("core.urls")),
 ]

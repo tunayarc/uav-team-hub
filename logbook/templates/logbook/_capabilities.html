@@ -1,0 +1,13 @@
+{% comment %}The capability status panel: the latest result of each capability (SPEC §6). Expects `stats`.{% endcomment %}
+<section aria-labelledby="caps-h" class="capsec">
+  <h2 class="sect" id="caps-h">Capabilities <span class="n">{{ stats|length }}</span></h2>
+  <ul class="caps">
+    {% for s in stats %}
+    <li>
+      <a class="cap-n" href="{% url 'log' %}?capability={{ s.capability.key }}">{{ s.capability.label }}</a>
+      <span class="st st-{{ s.status }}"><svg class="i" aria-hidden="true"><use href="#i-{{ s.status }}"/></svg>{{ s.status_label }}</span>
+      {% if s.tried %}<span class="cap-w">{{ s.last_attempt|date:"j M" }} · <a href="{% url 'log-entry' s.last_entry_id %}">{{ s.last_title }}</a></span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+</section>

@@ -31,6 +31,8 @@ from .models import (
     INFO_UNIT_MAX,
     INFO_VALUE_MAX,
     MAX_ROWS,
+    NOT_TRIED,
+    RESULT_STATUS,
     TEXT_MAX,
     TITLE_MAX,
     CapabilityResult,
@@ -559,6 +561,15 @@ class CapStat:
     @property
     def tried(self) -> bool:
         return self.attempts > 0
+
+    @property
+    def status(self) -> str:
+        """The status class and icon of the latest result: pass, partial, fail or todo."""
+        return RESULT_STATUS.get(self.last_result, NOT_TRIED)
+
+    @property
+    def status_label(self) -> str:
+        return Result(self.last_result).label if self.last_result else "Not tried"
 
 
 def capability_stats(rules: TestRules | None = None) -> list[CapStat]:

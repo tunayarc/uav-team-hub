@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<form method="post" class="lf entry-form" id="entry-form" novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+
+  <fieldset class="kinds">
+    <legend>What kind of entry</legend>
+    <div class="kind-row">
+      {% for radio in form.type %}<label class="rchip">{{ radio.tag }}<span>{{ radio.choice_label }}</span></label>{% endfor %}
+    </div>
+    {% if form.type.errors %}<p class="ferr" id="{{ form.type.auto_id }}_error" role="alert">{{ form.type.errors|join:" " }}</p>{% endif %}
+  </fieldset>
+
+  {% include "logbook/_field.html" with field=form.title %}
+  {% include "logbook/_field.html" with field=form.text %}
+  <p class="hint md-hint">The text accepts Markdown: **bold**, lists, links, tables. Turkish or English.</p>
+  {% include "logbook/_field.html" with field=form.date %}
+
+  <details class="test-fields" id="test-fields"{% if test_open %} open{% endif %}>
+    <summary>Test results and measurements</summary>
+    <div class="forms">
+      <p class="hint">For test entries only. Leave a capability “Not tested” if it was not part of this test.</p>
+      <div class="row results">
+        {% for capability, field in form.result_fields %}
+        <div class="res-f{% if capability.key == focus_capability %} ctx{% endif %}">{% include "logbook/_field.html" with field=field %}</div>
+        {% endfor %}
+      </div>
+      <label class="chk">{{ form.is_flight }} {{ form.is_flight.label }}</label>
+      {% if form.is_flight.errors %}<p class="ferr" role="alert">{{ form.is_flight.errors|join:" " }}</p>{% endif %}
+
+      <h3 class="sub-h">Measured</h3>
+      {{ measurements.management_form }}
+      <div class="rows" data-rows="m">
+        {% for row in measurements %}{% include "logbook/_measure_row.html" with row=row %}{% endfor %}
+      </div>
+      {% if measurements.non_form_errors %}<p class="ferr" role="alert">{{ measurements.non_form_errors|join:" " }}</p>{% endif %}
+      <template data-empty="m">{% include "logbook/_measure_row.html" with row=measurements.empty_form %}</template>
+      <button type="button" class="btn sm add-row" data-add="m" hidden>Add a measurement</button>
+    </div>
+  </details>
+
+  <h3 class="sub-h">Other values</h3>
+  <p class="hint">Information only: nothing is computed from these.</p>
+  {{ info.management_form }}
+  <div class="rows" data-rows="i">
+    {% for row in info %}{% include "logbook/_info_row.html" with row=row %}{% endfor %}
+  </div>
+  <template data-empty="i">{% include "logbook/_info_row.html" with row=info.empty_form %}</template>
+  <button type="button" class="btn sm add-row" data-add="i" hidden>Add a value</button>
+
+  <details class="more">
+    <summary>More details</summary>
+    <div class="forms">
+      {% include "logbook/_field.html" with field=form.configuration %}
+      {% include "logbook/_field.html" with field=form.node %}
+      <div class="row">
+        <div>{% include "logbook/_field.html" with field=form.subteam %}</div>
+        <div>{% include "logbook/_field.html" with field=form.lang %}</div>
+      </div>
+    </div>
+  </details>
+
+  {% include "logbook/_images.html" %}
+
+  {% if form.reason %}{% include "logbook/_field.html" with field=form.reason %}{% endif %}
+
+  <div class="acts">
+    <button class="btn pri" type="submit">Save entry</button>
+    <a class="btn" href="{% if entry %}{% url 'log-entry' entry.pk %}{% else %}{% url 'log' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block body_end %}<script src="{% static 'js/log.js' %}" defer></script>{% endblock %}

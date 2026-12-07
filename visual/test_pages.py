@@ -180,6 +180,11 @@ MODEL_PAGES = {
     "architecture-pa",
     "architecture-me",
     "glossary",
+    "log",
+    "log-filtered",
+    "log-new",
+    "log-new-test",
+    "log-entry",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -190,7 +195,10 @@ PAGES = {
     "architecture-pa": ("admin", "/?layer=pa"),
     "architecture-me": ("member", "/?layer=la&owner=me"),
     "log": ("admin", "/log/"),
+    "log-filtered": ("admin", "/log/?lang=tr"),
+    "log-entry": ("admin", lambda s: f"/log/?open={_seed_entry_pk()}"),
     "log-new": ("admin", "/log/new/"),
+    "log-new-test": ("admin", "/log/new/?type=test&capability=fs"),
     "analysis": ("admin", "/analysis/"),
     "inventory": ("admin", "/inventory/"),
     "glossary": ("admin", "/glossary/"),
@@ -208,6 +216,12 @@ PAGES = {
     "verification-sent": (None, "/accounts/confirm-email/"),
     "account-inactive": (None, "/accounts/inactive/"),
 }
+
+
+def _seed_entry_pk() -> int:
+    from logbook.models import LogEntry
+
+    return LogEntry.objects.get(seed_key="l1").pk
 
 
 def _client(who: str | None, scene: Scene) -> Client:

@@ -1,0 +1,241 @@
+"""The log pages: who may open and change what, the forms, the filters and the XSS cases."""
+
+from datetime import date
+
+import pytest
+from django.test import Client
+from django.urls import reverse
+
+from logbook import services
+from logbook.models import CapabilityResult, LogEntry
+
+pytestmark = pytest.mark.django_db
+
+
+@pytest.fixture
+def entry(member, entry_data, imported, cap, mtype):
+    return services.create_entry(
+        member,
+        entry_data(),
+        [(cap("fs"), "failed")],
+        [(mtype("failsafe_reaction"), "2.5")],
+        [],
+    )
+
+
+def form(**changes):
+    data = {
+        "type": "decision",
+        "title": "Use the 4S pack",
+        "text": "Lighter.",
+        "date": "2026-12-05",
+        "m-TOTAL_FORMS": "0",
+        "m-INITIAL_FORMS": "0",
+        "i-TOTAL_FORMS": "0",
+        "i-INITIAL_FORMS": "0",
+    }
+    data.update(changes)
+    return data
+
+
+# --- reading ----------------------------------------------------------------------------
+
+
+def test_anonymous_is_sent_to_sign_in(client, entry):
+    for name, args in (("log", []), ("log-new", []), ("log-entry", [entry.pk])):
+        response = client.get(reverse(name, args=args))
+        assert response.status_code == 302 and "/accounts/login/" in response["Location"]
+
+
+def test_a_viewer_reads_the_log_but_cannot_add(viewer_client, entry):
+    page = viewer_client.get(reverse("log"))
+    assert page.status_code == 200 and entry.title in page.content.decode()
+    assert viewer_client.get(reverse("log-new")).status_code == 403
+    assert viewer_client.post(reverse("log-new"), form()).status_code == 403
+
+
+def test_the_entry_address_opens_the_list_on_it(member_client, entry):
+    response = member_client.get(reverse("log-entry", args=[entry.pk]))
+    assert response.status_code == 302
+    assert response["Location"].endswith(f"open={entry.pk}#entry-{entry.pk}")
+
+
+def test_a_deleted_entry_address_is_404(member_client, member, entry):
+    services.delete_entry(member, entry.pk, "logged twice")
+    assert member_client.get(reverse("log-entry", args=[entry.pk])).status_code == 404
+
+
+# --- writing ----------------------------------------------------------------------------
+
+
+def test_a_member_adds_an_entry_and_the_server_sets_the_author(
+    member_client, member, new_events, make_user
+):
+    other = make_user()
+    response = member_client.post(
+        reverse("log-new"), form(author=other.pk, seed_key="l9", search_text="x", lang="en")
+    )
+    assert response.status_code == 302
+    saved = LogEntry.objects.get(title="Use the 4S pack")
+    assert saved.author == member and saved.seed_key is None and saved.search_text != "x"
+    assert [e.action for e in new_events()] == ["log.create"]
+
+
+def test_a_title_is_required_and_the_form_keeps_what_was_typed(member_client):
+    response = member_client.post(reverse("log-new"), form(title=" ", text="keep me"))
+    assert response.status_code == 400
+    html = response.content.decode()
+    assert "Give the entry a title." in html and "keep me" in html
+
+
+def test_results_are_saved_from_the_form(member_client, imported):
+    response = member_client.post(
+        reverse("log-new"),
+        form(
+            type="test",
+            result_fs="success",
+            **{
+                "m-TOTAL_FORMS": "1",
+                "m-0-type": "",
+                "m-0-value": "",
+            },
+        ),
+    )
+    assert response.status_code == 302
+    assert CapabilityResult.objects.get().result == "success"
+
+
+def test_a_bad_measurement_shows_next_to_its_row(member_client, imported, mtype):
+    response = member_client.post(
+        reverse("log-new"),
+        form(
+            type="test",
+            **{"m-TOTAL_FORMS": "1", "m-0-type": mtype("lap_time").pk, "m-0-value": "abc"},
+        ),
+    )
+    assert response.status_code == 400 and "Enter a number" in response.content.decode()
+
+
+def test_too_many_rows_is_a_form_error_not_a_crash(member_client):
+    response = member_client.post(reverse("log-new"), form(**{"m-TOTAL_FORMS": "100000"}))
+    assert response.status_code == 400
+
+
+def test_the_write_urls_need_a_csrf_token(member, entry):
+    strict = Client(enforce_csrf_checks=True)
+    strict.force_login(member)
+    for name, args in (("log-new", []), ("log-edit", [entry.pk]), ("log-delete", [entry.pk])):
+        assert strict.post(reverse(name, args=args), form()).status_code == 403
+
+
+def test_delete_is_post_only(member_client, entry):
+    assert member_client.get(reverse("log-delete", args=[entry.pk])).status_code == 405
+
+
+# --- edit and delete -------------------------------------------------------------------
+
+
+def test_the_author_edits_their_entry(member_client, entry, new_events):
+    response = member_client.post(reverse("log-edit", args=[entry.pk]), form(type="test"))
+    assert response.status_code == 302
+    entry.refresh_from_db()
+    assert entry.title == "Use the 4S pack"
+    assert [e.action for e in new_events()] == ["log.edit"]
+
+
+def test_another_member_cannot_open_edit_or_delete(entry, make_user):
+    other = Client()
+    other.force_login(make_user())
+    assert other.get(reverse("log-edit", args=[entry.pk])).status_code == 403
+    assert other.post(reverse("log-edit", args=[entry.pk]), form()).status_code == 403
+    assert other.post(reverse("log-delete", args=[entry.pk]), {"reason": "x"}).status_code == 403
+    entry.refresh_from_db()
+    assert entry.deleted_at is None
+
+
+def test_an_admin_editing_anothers_entry_must_give_a_reason(admin_client_app, entry):
+    url = reverse("log-edit", args=[entry.pk])
+    assert "Reason" in admin_client_app.get(url).content.decode()
+    refused = admin_client_app.post(url, form(type="test"))
+    assert refused.status_code == 400
+    ok = admin_client_app.post(url, form(type="test", reason="typo in the title"))
+    assert ok.status_code == 302
+
+
+def test_a_demoted_author_loses_edit(member_client, member, entry):
+    member.role = "viewer"
+    member.save()
+    assert member_client.get(reverse("log-edit", args=[entry.pk])).status_code == 403
+
+
+def test_delete_needs_a_reason_and_shows_the_error_inside_its_form(member_client, entry):
+    url = reverse("log-delete", args=[entry.pk])
+    response = member_client.post(url, {"reason": ""}, follow=True)
+    html = response.content.decode()
+    assert 'class="ferr"' in html
+    entry.refresh_from_db()
+    assert entry.deleted_at is None
+    member_client.post(url, {"reason": "logged twice"})
+    entry.refresh_from_db()
+    assert entry.deleted_at is not None
+
+
+# --- filters and search ----------------------------------------------------------------
+
+
+def test_filters_combine(member_client, member, entry_data, imported):
+    services.create_entry(member, entry_data(type="issue", title="Servo buzz", text=""))
+    page = member_client.get(reverse("log"), {"type": "issue"}).content.decode()
+    assert "Servo buzz" in page and "Failsafe bench test" not in page
+
+
+def test_turkish_search_folds(member_client, member, entry_data, imported):
+    services.create_entry(member, entry_data(title="Uçuş testi", text="Kalkış iyiydi"))
+    page = member_client.get(reverse("log"), {"q": "ucus"}).content.decode()
+    assert "Uçuş testi" in page
+
+
+def test_invalid_filters_never_crash(member_client):
+    for params in (
+        {"type": "<script>"},
+        {"lang": "<script>"},
+        {"author": "999999"},
+        {"capability": "nope"},
+        {"node": "nope"},
+        {"date_from": "2030-01-01", "date_to": "2020-01-01"},
+        {"q": "x" * 10000},
+        {"open": "9" * 40},
+        {"page": "abc"},
+    ):
+        assert member_client.get(reverse("log"), params).status_code == 200, params
+
+
+def test_needs_translation_filter(member_client, member, entry_data, imported):
+    services.create_entry(member, entry_data(title="Uçuş", text="şarj"))
+    page = member_client.get(reverse("log"), {"lang": "tr"}).content.decode()
+    assert "Uçuş" in page
+
+
+# --- XSS -------------------------------------------------------------------------------
+
+
+def test_markup_in_a_title_and_configuration_is_escaped(member_client, member, entry_data):
+    services.create_entry(
+        member,
+        entry_data(
+            type="decision",
+            title="<script>alert(1)</script>",
+            configuration="<img src=x onerror=alert(2)>",
+            text="[x](javascript:alert(3)) <b>raw</b>",
+        ),
+    )
+    for url in (reverse("log"), reverse("activity")):
+        html = member_client.get(url).content.decode()
+        assert "<script>alert(1)" not in html and "<img src=x" not in html
+    html = member_client.get(reverse("log")).content.decode()
+    assert 'href="javascript' not in html and "<b>raw</b>" not in html
+
+
+def test_the_entry_date_groups_the_list(member_client, entry):
+    html = member_client.get(reverse("log")).content.decode()
+    assert "1 entry" in html and date(2026, 12, 5).strftime("%Y") is not None

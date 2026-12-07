@@ -47,6 +47,11 @@ class Result(models.TextChoices):
     FAILED = "failed", "Failed"
 
 
+# How a result is drawn: the status family's class and icon (DESIGN.md §3, "Status").
+RESULT_STATUS = {Result.SUCCESS: "pass", Result.PARTIAL: "partial", Result.FAILED: "fail"}
+NOT_TRIED = "todo"
+
+
 class MeasurementType(models.Model):
     """A standard measurement (SPEC §10e): code, English label, unit. The code is what the
     rule checks and the score refer to, so it never changes after creation."""
@@ -184,6 +189,10 @@ class CapabilityResult(models.Model):
 
     def __str__(self):
         return f"{self.capability_id}: {self.result}"
+
+    @property
+    def status(self) -> str:
+        return RESULT_STATUS[self.result]
 
 
 class Measurement(models.Model):

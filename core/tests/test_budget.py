@@ -23,8 +23,9 @@ def test_css_and_js_stay_under_100_kb_gzipped():
 
 
 def test_no_js_framework_or_build_output():
-    # site.js on every page, arch.js only on Architecture: both hand-written.
-    assert [path.name for path in JS] == ["arch.js", "site.js"]
+    # site.js on every page, arch.js only on Architecture, log.js only on the log form:
+    # all hand-written.
+    assert [path.name for path in JS] == ["arch.js", "log.js", "site.js"]
     assert not (Path(settings.BASE_DIR) / "node_modules").exists()
 
 

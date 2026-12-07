@@ -1,8 +1,8 @@
 {% load ui %}{% comment %}
 The timeline component (DESIGN.md §5, "Timeline"): days, newest first; each item is a
 one-line summary that opens in place (native <details>: click, Enter or Space).
-Used by Activity and the person page; the Project log will use it too.
-Expects `days`, `page`, `can_see_ip` and `pager_base`.
+Used by Activity, the person page and the Project log. Expects `days`, `page`, `can_see_ip`
+and `pager_base`; `item_template` names the template for one item (default: audit/_event.html).
 {% endcomment %}
 <div class="tl{% if nested %} tl-nested{% endif %}">
 {% for day in days %}
@@ -11,32 +11,7 @@ Expects `days`, `page`, `can_see_ip` and `pager_base`.
   <p class="dim"><span>{{ day.count_text }}</span></p>
   <ol class="tl-list">
   {% for item in day.items %}
-    <li class="tl-i" id="event-{{ item.pk }}">
-      <details{% if item.open %} open{% endif %}>
-        <summary{% if item.open %} autofocus{% endif %}>
-          <span class="tl-s"><span class="tl-who">{% if item.actor %}<i class="dot-s sub-{{ item.actor.subteam|default:'none' }}" aria-hidden="true"></i>{{ item.actor.full_name }}{% else %}System{% endif %}</span> {{ item.verb }}{% if item.show_target %} <b>{{ item.target.name }}</b>{% endif %}{% if item.after %} {{ item.after }}{% endif %}{% for q in item.qualifiers %} · {{ q }}{% endfor %}{% for x in item.extras %}{% if forloop.first %}, then {% else %} and {% endif %}{{ x }}{% endfor %}</span>
-          <span class="tl-tag">{{ item.lead.tag }}</span>
-          <time class="tl-t" datetime="{{ item.at|date:'c' }}">{{ item.at|time:"H:i" }}</time>
-          {% if item.reasons %}<span class="tl-why">{{ item.reasons|join:" · " }}</span>{% endif %}
-        </summary>
-        <div class="tl-more">
-          {% if item.merged %}
-          <ol class="tl-recs">
-            {% for record in item.records %}
-            <li><p class="tl-rh">{{ record.event.get_action_display }} <a href="{% url 'activity-event' record.event.pk %}"><time datetime="{{ record.event.at|date:'c' }}">{{ record.event.at|time:"H:i" }}</time></a></p>{% include "audit/_changes.html" %}</li>
-            {% endfor %}
-          </ol>
-          {% else %}{% with record=item.records.0 %}{% include "audit/_changes.html" %}{% endwith %}{% endif %}
-          <dl class="tl-meta">
-            <div><dt>By</dt><dd>{% if item.actor %}<a href="{% url 'person' item.actor.pk %}">{{ item.actor.credit }}</a>{% else %}System{% endif %}</dd></div>
-            <div><dt>On</dt><dd>{% if item.target.url %}<a href="{{ item.target.url }}">{{ item.target.label }}</a>{% else %}{{ item.target.label }}{% endif %}</dd></div>
-            <div><dt>When</dt><dd>{{ item.at|full_time }}</dd></div>
-            {% if can_see_ip and item.ips %}<div><dt>IP</dt><dd>{{ item.ips|join:", " }}</dd></div>{% endif %}
-            <div><dt>Link</dt><dd><a href="{% url 'activity-event' item.pk %}">This event</a></dd></div>
-          </dl>
-        </div>
-      </details>
-    </li>
+    {% include item_template|default:"audit/_event.html" %}
   {% endfor %}
   </ol>
 </section>

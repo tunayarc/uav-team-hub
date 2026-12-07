@@ -1,0 +1,6 @@
+<div class="irow">
+  {% if row.errors %}<p class="ferr" role="alert">{{ row.key.errors|join:" " }}</p>{% endif %}
+  <label>{{ row.key.label }}{{ row.key }}</label>
+  <label>{{ row.value.label }}{{ row.value }}</label>
+  <label>{{ row.unit.label }}{{ row.unit }}</label>
+</div>
