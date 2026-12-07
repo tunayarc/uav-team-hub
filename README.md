@@ -60,6 +60,12 @@ Then open http://127.0.0.1:8000/.
 
 `import_seed` ticks the steps that `data/seed_state.json` marks as done, once. It never unticks, so it is safe to run again ("Ticked 0").
 
+`import_seed` also adds the seed's log entries (`l1`, `l2`, …) to the Project log. It only creates: an entry already there (edited or not) is never changed, so a second run prints "Log: added 0 entries; already there 7". The whole file is checked first; one bad entry writes nothing.
+
+### Project log and test analysis
+
+`/log/` lists entries by day with filters and search; **New entry** (`N`) takes a title and Save. A *test* entry also takes a result per capability and measurements. `/analysis/` computes attempts, success rate, the run of successes and the Verified badge from those results. Admins set the number of successes that count as verified, and the measurement types, on that page; both are audited.
+
 Edit `.env` before running: set `SECRET_KEY` to a random string. This command prints one:
 
 ```bash

@@ -84,3 +84,10 @@ The reviewer read the plan, `arch/views.py` and `accounts/permissions.py`.
 | X15 | Admin panels use `role_required(Role.ADMIN)` outermost; N clamped to 1–20. | **Accepted.** |
 | X16 | `select_for_update` is a no-op on SQLite. | **Noted.** The check constraints and service checks hold locally; it takes effect on PostgreSQL. |
 | X17 | Extra tests: a forged anchor, XSS in a title and a configuration (list, search, Activity), a 10 000-character `q`, a 100 000-row formset, a demoted author, a `<script>` language value. | **Accepted.** |
+
+## Outcomes that changed while building (2026-12-08)
+
+- **No database-level subteam check** on `LogEntry` (schema S9): `arch` uses `choices` only, and the service runs `full_clean`. Same level as the rest of the app.
+- **`author_label` is a constraint**: the author is set exactly when the label is empty (S8), so the seed's label cannot sit next to a real author.
+- **Fifth "This week" card** is "Issues this week" (Q4), as planned.
+- **Entries carry a date, not a time**, so the timeline's time column shows the type tag.
