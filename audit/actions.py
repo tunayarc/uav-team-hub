@@ -26,6 +26,14 @@ class Action(models.TextChoices):
     PROGRESS_UNTICK = "progress.untick", "Unticked a step"
     PROGRESS_ITEM_ADD = "progress.item_add", "Added a step"
     PROGRESS_ITEM_DELETE = "progress.item_delete", "Deleted a step"
+    LOG_CREATE = "log.create", "Added a log entry"
+    LOG_EDIT = "log.edit", "Edited a log entry"
+    LOG_DELETE = "log.delete", "Deleted a log entry"
+    MEASUREMENT_TYPE_CREATE = "measurement_type.create", "Added a measurement type"
+    MEASUREMENT_TYPE_EDIT = "measurement_type.edit", "Edited a measurement type"
+    MEASUREMENT_TYPE_RETIRE = "measurement_type.retire", "Retired a measurement type"
+    MEASUREMENT_TYPE_RESTORE = "measurement_type.restore", "Restored a measurement type"
+    ANALYSIS_RULE_CHANGE = "analysis.rule_change", "Changed the verified rule"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them
@@ -39,5 +47,7 @@ REASON_REQUIRED = frozenset(
         Action.DEADLINE_DELETE,
         Action.PROGRESS_UNTICK,
         Action.PROGRESS_ITEM_DELETE,
+        Action.LOG_DELETE,
+        Action.ANALYSIS_RULE_CHANGE,
     }
 )

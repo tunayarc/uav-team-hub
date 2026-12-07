@@ -141,9 +141,10 @@ class Progress:
 
 
 def latest_capability_results(capability_keys) -> dict[str, str]:
-    """{capability key: latest result}. Test results arrive with the project log
-    (Milestone 4); until then there are none."""
-    return {}
+    """{capability key: latest result}, from the project log (logbook.services)."""
+    from logbook.services import latest_capability_results as latest
+
+    return latest(capability_keys)
 
 
 def node_progress(nodes) -> dict[int, Progress]:

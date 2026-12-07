@@ -403,3 +403,28 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** after a redirect the page landed on the form while the message sat in the banner at the top, out of view (Milestone 3 QA, WCAG 3.3.1). Forms with their own page (the log form, the calendar's add and edit) still re-render with status 400 and keep what was typed.
 - **Alternatives rejected:** putting the error in the redirect's query string (reflects user-controlled text in the URL); re-rendering instead of redirecting on every list form (loses the page's scroll state and breaks the back button).
 
+
+## D56. Markdown in log entries: markdown-it-py and nh3 (2026-12-07, PO approved; Milestone 4)
+
+- **Decision:** the text of an entry is stored as typed (Markdown source) and rendered on display by markdown-it-py in CommonMark mode with raw HTML, images and bare-domain links off, then cleaned by nh3 with a short tag list. Links keep only `href` (http, https, mailto) with `rel="noopener noreferrer nofollow"`; relative links are refused. Headings shift down three levels. Pinned: markdown-it-py 4.3.0 (with mdurl 0.1.2) and nh3 0.3.8.
+- **Why:** CommonMark is what GitHub shows, and the Milestone 6 export writes these texts to GitHub as `.md`. Two guards, because stored XSS is the main risk of rendering user text. No `<img>`: pictures come through the image pipeline (Milestone 5), never as a request to another site.
+- **Alternatives rejected:** Python-Markdown (not CommonMark); rendering and storing HTML (a sanitiser bug would then live in the database).
+
+## D57. What a log entry carries (2026-12-07, PO approved; Milestone 4)
+
+- **Decision:** an entry has its own `subteam`, pre-filled from the author and changeable, so it keeps its subteam when a person changes team later. A flight is a **test** entry with a Flight checkbox; capability results, measurements and Flight exist only on test entries (the service refuses them on other types, and changing a test to another type removes them and says so in the audit event). The type, language and subteam are language-neutral codes.
+- **Why:** DESIGN §7.1 pre-fills the subteam, and the cards and timeline colour by it. The score and the rule checks (§10b, §10c) read flight tests; a sixth type would split "tests" in two.
+- **Alternatives rejected:** a sixth type `flight`; results on any type, as in the prototype.
+
+## D58. Children of an entry are owned parts, updated in place (2026-12-07, Milestone 4; schema review)
+
+- **Decision:** capability results, measurements and other values belong to their entry. The service updates them in place (results by capability, measurements and other values by position) and removes only the surplus rows; nothing else deletes them. Their history is the `log.edit` event, which holds the before and after lists. Only the entry itself is soft-deleted.
+- **Why:** replacing the rows on every save would churn their keys (a later gallery or export points at them) and conflicts with PROTECT on every foreign key. An unchanged save writes nothing.
+
+## D59. The latest result of a capability (2026-12-07, Milestone 4; schema review)
+
+- **Decision:** the latest result is the one on the latest live entry by entry date, then by creation order. A back-dated entry therefore does not displace a newer one, and changing an entry's date moves its result. The streak counts successes backwards in the same order, and a partial or a failure ends it; the success rate counts partials as attempts, not successes (the prototype's rules).
+
+## D60. Issues this week; who sets "verified" (2026-12-07, PO decision; Milestone 4)
+
+- **Decision:** the fifth "This week" card is **Issues this week** (lit when more than 0), because decisions have no open or closed state. The team's rule "N successes in a row = verified" (default 3, range 1 to 20) is set by admins on the Test analysis page, with a reason, audited (`analysis.rule_change`). Measurement types are added, edited and retired (and restored) by admins, audited; a type's code never changes.

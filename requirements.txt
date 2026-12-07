@@ -18,6 +18,9 @@ PyJWT==2.15.1             # allauth socialaccount dependency (Google ID tokens)
 cryptography==51.0.1      # PyJWT[crypto] dependency
 cffi==2.1.1               # cryptography dependency
 pycparser==3.12           # cffi dependency
+markdown-it-py==4.3.0     # Markdown in log entries, CommonMark (D56)
+mdurl==0.1.2              # markdown-it-py dependency
+nh3==0.3.8                # sanitises the rendered Markdown (D56)
 
 # --- Development: tests and lint ---
 pytest==9.2.0

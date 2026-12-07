@@ -8,6 +8,7 @@ collapsed. Store the result in a `search_text` column and compare folded with
 folded.
 """
 
+import re
 import unicodedata
 
 _TURKISH = str.maketrans(
@@ -37,3 +38,21 @@ def fold(text: str | None) -> str:
     decomposed = unicodedata.normalize("NFKD", text)
     stripped = "".join(c for c in decomposed if not unicodedata.combining(c))
     return " ".join(stripped.casefold().split())
+
+
+_TURKISH_LETTERS = re.compile("[çğıöşüÇĞİÖŞÜ]")
+_TURKISH_WORDS = re.compile(
+    r"\b(ve|bir|bu|için|ile|ama|çok|değil|oldu|yok|var|sonra|neden|gibi|kadar|daha"
+    r"|uçuş|uçak|kalkış|iniş)\b",
+    re.IGNORECASE,
+)
+
+
+def detect_language(text: str | None) -> str:
+    """'tr' when the text has a Turkish letter or a common Turkish word, else 'en'.
+
+    The prototype's rule (docs/prototype/index.html), used to tag log entries; the author
+    can override it. "Turkish letters" include the capital dotted İ.
+    """
+    text = text or ""
+    return "tr" if _TURKISH_LETTERS.search(text) or _TURKISH_WORDS.search(text) else "en"
