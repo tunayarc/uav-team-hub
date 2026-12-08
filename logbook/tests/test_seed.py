@@ -174,3 +174,21 @@ def test_the_real_file_also_ticks_the_rail(imported):
     run()
 
     assert Item.objects.filter(checked_at__isnull=False).count() == 13
+
+
+def test_a_historic_test_entry_without_results_is_imported_with_a_warning(imported, caplog):
+    from logbook import seed
+
+    entry = {
+        "id": "l90",
+        "d": "2026-12-01",
+        "type": "test",
+        "title": "Old bench test",
+        "by": "Someone",
+        "text": "",
+    }
+    with caplog.at_level("WARNING", logger="logbook.seed"):
+        result = seed.apply([entry])
+
+    assert result.created == ["l90"] and len(result.warnings) == 1
+    assert "l90" in caplog.text

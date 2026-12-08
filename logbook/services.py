@@ -50,6 +50,9 @@ CODE_FORMAT = re.compile(r"^[a-z][a-z0-9_]{1,39}$")
 VALUE_STEP = Decimal("0.001")
 SEARCH_WORDS = 8
 SEARCH_LENGTH = 100
+NEEDS_A_RESULT = (
+    "A test entry needs at least one result. Tap a capability to set Success, Partial or Failed."
+)
 
 
 # --- who may do what --------------------------------------------------------
@@ -137,6 +140,8 @@ def _clean_rows(entry_type: str, is_flight: bool, results, measurements, info, *
         raise ValidationError(
             "Results, measurements and Flight belong to test entries. Change the type to Test."
         )
+    if entry_type == EntryType.TEST and not results:
+        raise ValidationError(NEEDS_A_RESULT)
     if len(results) > MAX_ROWS or len(measurements) > MAX_ROWS or len(info) > MAX_ROWS:
         raise ValidationError(f"At most {MAX_ROWS} rows of each kind.")
     seen = set()

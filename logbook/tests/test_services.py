@@ -16,8 +16,8 @@ from logbook.models import LogEntry, TestRules
 
 @pytest.fixture
 def make_entry(member, entry_data):
-    def make(author=member, **changes):
-        return services.create_entry(author, entry_data(**changes))
+    def make(author=member, results=(), **changes):
+        return services.create_entry(author, entry_data(**changes), results=results)
 
     return make
 
@@ -30,7 +30,7 @@ def test_a_member_creates_an_entry_with_results_and_a_measurement(
 ):
     entry = services.create_entry(
         member,
-        entry_data(is_flight=True),
+        entry_data(type="test", is_flight=True),
         results=[(cap("fs"), "success"), (cap("to"), "partial")],
         measurements=[(mtype("failsafe_reaction"), Decimal("3.2"))],
         info=[("Wind", "4", "m/s"), ("", "", "")],
@@ -135,17 +135,23 @@ def test_search_text_is_folded(member, entry_data):
 def test_the_author_edits_their_entry_and_audit_records_only_what_changed(
     make_entry, member, entry_data, cap, new_events
 ):
-    entry = make_entry()
+    entry = make_entry(type="test", results=[(cap("to"), "partial")])
     before = new_events()
 
     services.update_entry(
-        member, entry.pk, entry_data(title="Failsafe bench test 2"), results=[(cap("fs"), "failed")]
+        member,
+        entry.pk,
+        entry_data(type="test", title="Failsafe bench test 2"),
+        results=[(cap("to"), "partial"), (cap("fs"), "failed")],
     )
 
     (event,) = new_events()[len(before) :]
     assert event.action == "log.edit"
-    assert event.before == {"title": "Failsafe bench test", "results": {}}
-    assert event.after == {"title": "Failsafe bench test 2", "results": {"fs": "failed"}}
+    assert event.before == {"title": "Failsafe bench test", "results": {"to": "partial"}}
+    assert event.after == {
+        "title": "Failsafe bench test 2",
+        "results": {"fs": "failed", "to": "partial"},
+    }
     assert event.reason == ""
     entry.refresh_from_db()
     assert entry.updated_by == member
@@ -227,7 +233,7 @@ def test_children_are_updated_in_place(make_entry, member, entry_data, cap, mtyp
     services.update_entry(
         member,
         entry.pk,
-        entry_data(),
+        entry_data(type="test"),
         results=[(cap("fs"), "failed")],
         measurements=[(mtype("lap_time"), 41), (mtype("lap_time"), 42)],
     )
@@ -237,7 +243,7 @@ def test_children_are_updated_in_place(make_entry, member, entry_data, cap, mtyp
     services.update_entry(
         member,
         entry.pk,
-        entry_data(),
+        entry_data(type="test"),
         results=[(cap("fs"), "success")],
         measurements=[(mtype("lap_time"), 40)],
     )
@@ -251,11 +257,11 @@ def test_children_are_updated_in_place(make_entry, member, entry_data, cap, mtyp
 def test_changing_the_type_away_from_test_removes_results_and_says_so(
     make_entry, member, entry_data, cap, mtype, new_events
 ):
-    entry = make_entry(is_flight=True)
+    entry = make_entry(type="test", is_flight=True, results=[(cap("to"), "partial")])
     services.update_entry(
         member,
         entry.pk,
-        entry_data(is_flight=True),
+        entry_data(type="test", is_flight=True),
         results=[(cap("fs"), "success")],
         measurements=[(mtype("lap_time"), 40)],
     )
@@ -270,18 +276,37 @@ def test_changing_the_type_away_from_test_removes_results_and_says_so(
     assert event.before["is_flight"] is True and event.after["is_flight"] is False
 
 
-def test_an_old_entry_keeps_a_retired_type_it_already_has(make_entry, member, entry_data, mtype):
-    entry = make_entry()
-    services.update_entry(member, entry.pk, entry_data(), measurements=[(mtype("lap_time"), 40)])
+def test_an_old_entry_keeps_a_retired_type_it_already_has(
+    make_entry, member, entry_data, mtype, cap
+):
+    entry = make_entry(type="test", results=[(cap("to"), "success")])
+    services.update_entry(
+        member,
+        entry.pk,
+        entry_data(type="test"),
+        results=[(cap("to"), "success")],
+        measurements=[(mtype("lap_time"), 40)],
+    )
     kind = mtype("lap_time")
     kind.retired_at = timezone.now()
     kind.save()
 
-    services.update_entry(member, entry.pk, entry_data(title="Renamed"), measurements=[(kind, 40)])
+    services.update_entry(
+        member,
+        entry.pk,
+        entry_data(type="test", title="Renamed"),
+        results=[(cap("to"), "success")],
+        measurements=[(kind, 40)],
+    )
 
     assert entry.measurements.count() == 1
     with pytest.raises(ValidationError):  # but it cannot be added to another entry
-        services.create_entry(member, entry_data(), measurements=[(kind, 40)])
+        services.create_entry(
+            member,
+            entry_data(type="test"),
+            results=[(cap("to"), "success")],
+            measurements=[(kind, 40)],
+        )
 
 
 def test_a_manual_language_survives_an_edit(member, entry_data):
@@ -340,11 +365,11 @@ def test_only_the_author_or_an_admin_deletes(make_entry, make_user, admin_user):
 
 
 def test_defaults_use_the_last_type_subteam_and_configuration(
-    member, make_entry, entry_data, imported
+    member, make_entry, entry_data, imported, cap
 ):
     member.subteam = "avionics"
     member.save()
-    make_entry(type="test", configuration="Rev C")
+    make_entry(type="test", configuration="Rev C", results=[(cap("fs"), "success")])
     make_entry(type="decision", configuration="")
 
     defaults = services.entry_defaults(member)
@@ -428,7 +453,7 @@ def results_for(member, entry_data, cap, *runs):
     for day, results in runs:
         services.create_entry(
             member,
-            entry_data(date=day),
+            entry_data(type="test", date=day),
             results=[(cap(k), r) for k, r in results.items()],
         )
 
@@ -449,7 +474,7 @@ def test_the_latest_result_is_by_entry_date_then_creation(member, entry_data, ca
 def test_a_deleted_entry_no_longer_counts(member, entry_data, cap):
     results_for(member, entry_data, cap, (date(2026, 12, 3), {"fs": "success"}))
     newest = services.create_entry(
-        member, entry_data(date=date(2026, 12, 5)), results=[(cap("fs"), "failed")]
+        member, entry_data(type="test", date=date(2026, 12, 5)), results=[(cap("fs"), "failed")]
     )
 
     services.delete_entry(member, newest.pk, "Wrong aircraft")
@@ -459,13 +484,16 @@ def test_a_deleted_entry_no_longer_counts(member, entry_data, cap):
 
 def test_changing_an_older_entrys_date_moves_its_result(member, entry_data, cap):
     old = services.create_entry(
-        member, entry_data(date=date(2026, 12, 1)), results=[(cap("fs"), "failed")]
+        member, entry_data(type="test", date=date(2026, 12, 1)), results=[(cap("fs"), "failed")]
     )
     results_for(member, entry_data, cap, (date(2026, 12, 3), {"fs": "success"}))
     assert services.latest_capability_results(["fs"]) == {"fs": "success"}
 
     services.update_entry(
-        member, old.pk, entry_data(date=date(2026, 12, 9)), results=[(cap("fs"), "failed")]
+        member,
+        old.pk,
+        entry_data(type="test", date=date(2026, 12, 9)),
+        results=[(cap("fs"), "failed")],
     )
 
     assert services.latest_capability_results(["fs"]) == {"fs": "failed"}
@@ -564,7 +592,7 @@ def several(member, make_user, entry_data, cap):
     other = make_user(Role.MEMBER)
     a = services.create_entry(
         member,
-        entry_data(title="Uçuş testi", date=date(2026, 12, 1)),
+        entry_data(type="test", title="Uçuş testi", date=date(2026, 12, 1)),
         results=[(cap("to"), "success")],
     )
     b = services.create_entry(
@@ -613,3 +641,31 @@ def test_a_deleted_entry_is_not_listed(several, member):
 
     assert "Uçuş testi" not in titles({})
     assert AuditEvent.objects.filter(action="log.delete").exists()
+
+
+# --- a test entry needs a result (rule 10: here, not only in the form) --------------------
+
+
+def test_a_test_entry_needs_at_least_one_result(member, entry_data, cap, new_events):
+    with pytest.raises(ValidationError, match="at least one result"):
+        services.create_entry(member, entry_data(type="test"))
+    assert not LogEntry.objects.filter(title="Failsafe bench test").exists()
+    assert new_events() == []
+    # other types need none, and a test entry with one is fine
+    services.create_entry(member, entry_data(type="decision"))
+    services.create_entry(member, entry_data(type="test"), results=[(cap("fs"), "partial")])
+
+
+def test_an_update_cannot_leave_a_test_entry_without_results(member, entry_data, cap):
+    entry = services.create_entry(member, entry_data(type="test"), results=[(cap("fs"), "success")])
+
+    with pytest.raises(ValidationError, match="at least one result"):
+        services.update_entry(
+            member, entry.pk, entry_data(type="test", title="Changed"), results=[]
+        )
+
+    entry.refresh_from_db()
+    assert entry.title == "Failsafe bench test" and entry.results.count() == 1
+    # turning it into another type is how results go away
+    services.update_entry(member, entry.pk, entry_data(type="decision"))
+    assert not entry.results.exists()

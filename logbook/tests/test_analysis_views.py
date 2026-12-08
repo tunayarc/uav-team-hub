@@ -16,7 +16,7 @@ def tested(member, entry_data, imported, cap):
     for day in (1, 2, 3):
         services.create_entry(
             member,
-            entry_data(date=date(2026, 12, day), title=f"Run {day}"),
+            entry_data(type="test", date=date(2026, 12, day), title=f"Run {day}"),
             [(cap("fs"), "success")],
         )
 

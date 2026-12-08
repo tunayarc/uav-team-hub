@@ -428,3 +428,9 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 ## D60. Issues this week; who sets "verified" (2026-12-07, PO decision; Milestone 4)
 
 - **Decision:** the fifth "This week" card is **Issues this week** (lit when more than 0), because decisions have no open or closed state. The team's rule "N successes in a row = verified" (default 3, range 1 to 20) is set by admins on the Test analysis page, with a reason, audited (`analysis.rule_change`). Measurement types are added, edited and retired (and restored) by admins, audited; a type's code never changes.
+
+## D61. A test entry needs at least one result (2026-12-08, PO decision; Milestone 4)
+
+- **Decision:** `create_entry` and `update_entry` raise a `ValidationError` for a test entry with no capability result (rule 10: the rule lives in `services.py`, so it holds without HTTP). The form shows the service's message. A capability named by a link (`?capability=fs`) is listed and marked but starts unset, so every result is an explicit choice. The seed importer keeps a historic test entry without results as it is and logs a warning.
+- **Why:** a test entry with no result says nothing to the analysis, and a pre-selected "Success" would let a result be recorded without anyone choosing it.
+- **Alternatives rejected:** checking only in the form (the rule would not hold for other callers); failing the seed (it would block importing the team's history).

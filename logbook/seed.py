@@ -7,6 +7,7 @@ file and counts as the author's choice. `created_at` is noon local time on the e
 date (D53). The whole file is checked before anything is written.
 """
 
+import logging
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime, time
@@ -31,6 +32,7 @@ from .models import (
 )
 from .services import entry_snapshot
 
+logger = logging.getLogger(__name__)
 SEED_ID = re.compile(r"^l\d+$")
 SEED_TIME = time(12, 0)
 CODES = {1: Result.FAILED, 2: Result.PARTIAL, 3: Result.SUCCESS}  # the prototype's 1 to 3
@@ -44,6 +46,7 @@ class LogSeedError(ValueError):
 class LogSeedResult:
     created: list[str] = field(default_factory=list)
     existing: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -162,6 +165,11 @@ def apply(entries) -> LogSeedResult:
                 author_label=item.author_label,
                 search_text=fold(f"{item.title} {item.text} {item.configuration}"),
             )
+            if item.type == EntryType.TEST and not item.results:
+                # A historic entry is kept as it is; the app's own forms would refuse it (D61).
+                message = f"{item.seed_key}: a test entry with no results is imported as it is."
+                logger.warning(message)
+                result.warnings.append(message)
             entry.full_clean(exclude=["author", "deleted_by", "updated_by"])
             entry.save()
             at = timezone.make_aware(datetime.combine(item.day, SEED_TIME))

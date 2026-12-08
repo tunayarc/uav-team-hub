@@ -16,7 +16,7 @@ pytestmark = pytest.mark.django_db
 def entry(member, entry_data, imported, cap, mtype):
     return services.create_entry(
         member,
-        entry_data(),
+        entry_data(type="test"),
         [(cap("fs"), "failed")],
         [(mtype("failsafe_reaction"), "2.5")],
         [],
@@ -322,7 +322,7 @@ def test_a_capability_from_the_context_is_listed_but_unset(member_client, import
 def test_a_test_entry_needs_at_least_one_result(member_client, imported):
     response = member_client.post(reverse("log-new"), form(type="test", title="No result"))
     assert response.status_code == 400
-    assert "needs at least one result" in response.content.decode()
+    assert "needs at least one result" in response.content.decode()  # the service's message
     assert not LogEntry.objects.filter(title="No result").exists()
     other = member_client.post(reverse("log-new"), form(type="issue", title="No result"))
     assert other.status_code == 302

@@ -37,7 +37,7 @@ def entry_data():
     def make(**changes):
         data = {
             "date": date(2026, 12, 5),
-            "type": "test",
+            "type": "decision",  # a test entry needs a result: tests that want one say so
             "title": "Failsafe bench test",
             "text": "Cut the RC link and timed the reaction.",
             "configuration": "airframe Rev B",
