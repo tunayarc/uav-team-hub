@@ -7,7 +7,6 @@ pytest-playwright==0.10.0                  # Playwright browser fixtures for pyt
 pytest-playwright-visual-snapshot==0.5.1   # assert_snapshot: screenshots against baselines
 playwright==1.65.3                         # pytest-playwright dependency (drives Chromium)
 greenlet==3.5.6                            # playwright dependency
-pillow==13.0.0                             # visual-snapshot dependency (image diff)
 pixelmatch==0.4.0                          # visual-snapshot dependency (image diff)
 structlog==26.1.0                          # visual-snapshot dependency (logging)
 structlog-config==0.15.0                   # visual-snapshot dependency (logging)

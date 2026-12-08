@@ -434,3 +434,24 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** `create_entry` and `update_entry` raise a `ValidationError` for a test entry with no capability result (rule 10: the rule lives in `services.py`, so it holds without HTTP). The form shows the service's message. A capability named by a link (`?capability=fs`) is listed and marked but starts unset, so every result is an explicit choice. The seed importer keeps a historic test entry without results as it is and logs a warning.
 - **Why:** a test entry with no result says nothing to the analysis, and a pre-selected "Success" would let a result be recorded without anyone choosing it.
 - **Alternatives rejected:** checking only in the form (the rule would not hold for other callers); failing the seed (it would block importing the team's history).
+
+## D62. Photos are re-encoded WebP, stored privately (2026-12-08, PO decision; Milestone 5)
+
+- **Decision:** Pillow moves from the development requirements to the runtime ones.
+  - **The pipeline (`core/images.py`):**
+    - an upload is at most 15 MB, and a request at most 6 files and 40 MB;
+    - only the JPEG, PNG and WebP decoders are used;
+    - at most 25 million pixels, checked before decoding;
+    - still photos only.
+  - **The output:** the camera rotation and the colour profile are applied, then the pixels go into a new image. The result is WebP at quality 80, longest side 1600 px, plus a 400 px thumbnail.
+  - **Not kept:** no EXIF, GPS, XMP, ICC or text chunk, and never the original.
+  - **Storage:** files go under `MEDIA_ROOT`, by default `var/media`, with random names. They are served only through a view that checks the role.
+- **Why:**
+  - Rule 7 and SPEC §9.
+  - WebP is about 30 % smaller than JPEG at the same look and keeps transparency.
+  - The limits keep one request to a bounded amount of memory and CPU.
+- **Alternatives rejected:**
+  - JPEG output.
+  - Storing the original.
+  - `ImageField`: it reopens the file with Pillow on every validation.
+  - HEIC support (`pillow-heif`): iOS sends JPEG from a web form.

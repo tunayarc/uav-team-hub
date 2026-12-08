@@ -128,6 +128,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `docs/design/`: the design directions, the palette solver and the token generator.
 - `visual/`: the Playwright snapshot tests and their baselines.
 - `PRODUCT.md`: product context for design tools (points to `SPEC.md` and `docs/DESIGN.md`).
-- `var/`: local runtime data (database, uploads), not in git.
+- `var/`: local runtime data, not in git: the database, `var/media/` (uploaded photos; `MEDIA_ROOT` in `.env` moves it) and `var/tmp/` (large uploads while they arrive).
+- `core/images.py`: the photo pipeline. Every upload is checked and re-encoded as WebP with no metadata (EXIF, GPS); the original is never kept.
 - `core/dates.py`: how dates and times read (local time, Northern Cyprus: `Asia/Famagusta`).
 - `docs/design/fonts.py`: cuts the font files to the weights in use (design-time tool, see DESIGN.md §10).

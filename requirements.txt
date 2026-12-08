@@ -21,6 +21,7 @@ pycparser==3.12           # cffi dependency
 markdown-it-py==4.3.0     # Markdown in log entries, CommonMark (D56)
 mdurl==0.1.2              # markdown-it-py dependency
 nh3==0.3.8                # sanitises the rendered Markdown (D56)
+pillow==13.0.0            # re-encodes uploaded photos: strips EXIF/GPS, resizes (rule 7, D62)
 
 # --- Development: tests and lint ---
 pytest==9.2.0

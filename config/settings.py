@@ -120,6 +120,19 @@ STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = VAR_DIR / "staticfiles"
 
+# Uploaded photos (SPEC 9, rule 7, D62). Never under static/ and never served by
+# a URL of their own: the media view checks the role and looks the row up by id.
+# On a server MEDIA_ROOT lives outside the code checkout (docs: Milestone 7).
+MEDIA_ROOT = env.path("MEDIA_ROOT", default=VAR_DIR / "media")
+FILE_UPLOAD_TEMP_DIR = VAR_DIR / "tmp"  # uploads over 2.5 MB spool here, not to the shared /tmp
+FILE_UPLOAD_TEMP_DIR.mkdir(exist_ok=True)
+FILE_UPLOAD_PERMISSIONS = 0o640
+FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
+DATA_UPLOAD_MAX_NUMBER_FILES = 6  # files in one request
+IMAGE_MAX_BYTES = 15 * 1024 * 1024  # one photo, checked before it is decoded
+IMAGE_MAX_REQUEST_BYTES = 40 * 1024 * 1024  # all photos of one request
+IMAGE_MAX_PIXELS = 25_000_000  # width x height, checked before the pixels are decoded
+
 # Cache: shared by all server processes (allauth keeps its rate-limit counters
 # here). The table is created by `python manage.py createcachetable`.
 CACHES = {
