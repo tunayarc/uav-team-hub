@@ -558,8 +558,10 @@ def test_capability_chips_cycle_through_the_results(viewport, scene, browser, re
         page.goto("http://testserver/log/new/?type=test&capability=fs")
         chip = page.locator(".res-f.ctx .capchip")
         select = page.locator(".res-f.ctx select")
-        assert select.input_value() == "success" and chip.get_attribute("data-state") == "pass"
+        assert select.input_value() == "" and chip.get_attribute("data-state") == "todo"
         assert chip.bounding_box()["height"] >= 44
+        chip.click()
+        assert select.input_value() == "success" and chip.get_attribute("data-state") == "pass"
         chip.click()
         assert select.input_value() == "partial" and chip.get_attribute("data-state") == "partial"
         chip.focus()

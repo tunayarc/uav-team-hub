@@ -136,7 +136,9 @@ def test_delete_is_post_only(member_client, entry):
 
 
 def test_the_author_edits_their_entry(member_client, entry, new_events):
-    response = member_client.post(reverse("log-edit", args=[entry.pk]), form(type="test"))
+    response = member_client.post(
+        reverse("log-edit", args=[entry.pk]), form(type="test", result_fs="failed")
+    )
     assert response.status_code == 302
     entry.refresh_from_db()
     assert entry.title == "Use the 4S pack"
@@ -156,9 +158,11 @@ def test_another_member_cannot_open_edit_or_delete(entry, make_user):
 def test_an_admin_editing_anothers_entry_must_give_a_reason(admin_client_app, entry):
     url = reverse("log-edit", args=[entry.pk])
     assert "Reason" in admin_client_app.get(url).content.decode()
-    refused = admin_client_app.post(url, form(type="test"))
+    refused = admin_client_app.post(url, form(type="test", result_fs="failed"))
     assert refused.status_code == 400
-    ok = admin_client_app.post(url, form(type="test", reason="typo in the title"))
+    ok = admin_client_app.post(
+        url, form(type="test", result_fs="failed", reason="typo in the title")
+    )
     assert ok.status_code == 302
 
 
@@ -308,12 +312,17 @@ def test_capability_chip_names(label, short):
     assert short_label(label) == short
 
 
-def test_a_capability_from_the_context_starts_as_success_and_nothing_else_does(
-    member_client, imported
-):
+def test_a_capability_from_the_context_is_listed_but_unset(member_client, imported):
     page = member_client.get(reverse("log-new"), {"type": "test", "capability": "fs"})
     html = page.content.decode()
-    assert html.count("selected>Success") == 1
-    assert "data-full=" in html and 'id="results-live"' in html
-    plain = member_client.get(reverse("log-new")).content.decode()
-    assert "selected>Success" not in plain
+    assert "selected>Success" not in html and "selected>Partial" not in html
+    assert 'class="res-f ctx"' in html and 'name="result_fs"' in html
+
+
+def test_a_test_entry_needs_at_least_one_result(member_client, imported):
+    response = member_client.post(reverse("log-new"), form(type="test", title="No result"))
+    assert response.status_code == 400
+    assert "needs at least one result" in response.content.decode()
+    assert not LogEntry.objects.filter(title="No result").exists()
+    other = member_client.post(reverse("log-new"), form(type="issue", title="No result"))
+    assert other.status_code == 302

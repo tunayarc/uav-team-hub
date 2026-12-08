@@ -20,7 +20,7 @@
   <details class="test-fields" id="test-fields"{% if test_open %} open{% endif %}>
     <summary>Test results and measurements</summary>
     <div class="forms">
-      <p class="hint">Tap a capability to set its result: Success, Partial, Failed, then none. Leave it alone if it was not part of this test.</p>
+      <p class="hint">Tap a capability to set its result: Success, Partial, Failed, then none. Set at least one; leave the others alone if they were not part of this test.</p>
       <div class="results" id="results-grid">
         {% for capability, field in form.result_fields %}
         <div class="res-f{% if capability.key == focus_capability %} ctx{% endif %}">

@@ -121,6 +121,18 @@ class EntryForm(forms.Form):
         pk = self.cleaned_data.get("node")
         return Node.objects.live().filter(pk=pk).first() if pk else None
 
+    def clean(self):
+        data = super().clean()
+        if data.get("type") == EntryType.TEST and not any(
+            data.get(f"result_{c.key}") for c in self.capabilities
+        ):
+            self.add_error(
+                None,
+                "A test entry needs at least one result. Tap a capability to set Success, "
+                "Partial or Failed.",
+            )
+        return data
+
     def results(self) -> list:
         """[(Capability, result)] for the capabilities given a result."""
         out = []
