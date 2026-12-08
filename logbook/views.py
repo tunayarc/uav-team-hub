@@ -34,7 +34,7 @@ from .forms import (
     TypeForm,
     row_formset,
 )
-from .models import EntryType, LogEntry, MeasurementType
+from .models import EntryType, LogEntry, MeasurementType, Result
 from .timeline import entry_days
 
 PAGE_SIZE = 50
@@ -158,7 +158,7 @@ def _new_initial(request) -> dict:
         "node": defaults["node"].pk if defaults["node"] else "",
     }
     if defaults["capability"]:
-        initial[f"result_{defaults['capability'].key}"] = ""  # shown; the author picks the result
+        initial[f"result_{defaults['capability'].key}"] = Result.SUCCESS  # the author may change it
         initial["focus_capability"] = defaults["capability"].key
     return initial
 

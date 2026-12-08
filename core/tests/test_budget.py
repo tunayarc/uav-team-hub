@@ -77,3 +77,11 @@ def test_scripts_never_parse_html_into_the_page():
         code = path.read_text(encoding="utf-8")
         for sink in ("innerHTML", "outerHTML", "insertAdjacentHTML", "document.write", "eval("):
             assert sink not in code, f"{path.name} uses {sink}"
+
+
+def test_static_files_hold_no_control_characters():
+    # A CSS escape written in a Python string once put a NUL into site.css ("\00a0").
+    for path in [*CSS, *JS]:
+        text = path.read_text(encoding="utf-8")
+        bad = {hex(ord(c)) for c in text if ord(c) < 32 and c not in "\t\n\r"}
+        assert not bad, f"{path.name}: {bad}"

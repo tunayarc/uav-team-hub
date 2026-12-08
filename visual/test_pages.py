@@ -541,3 +541,36 @@ def test_a_failed_form_puts_focus_on_its_field_in_view(viewport, scene, browser,
         assert box[0] >= 0 and box[1] <= box[2], box
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_capability_chips_cycle_through_the_results(viewport, scene, browser, request):
+    """A tap cycles none -> success -> partial -> failed -> none on the real <select>, which is
+    what the form submits; the chip is 44 px tall and keyboard operable."""
+    request.getfixturevalue("model")
+    client = _client("member", scene)
+    landed = client.get("/log/new/?type=test&capability=fs")
+    width, height = VIEWPORTS[viewport]
+    context = browser.new_context(viewport={"width": width, "height": height})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(landed.content))
+        page.goto("http://testserver/log/new/?type=test&capability=fs")
+        chip = page.locator(".res-f.ctx .capchip")
+        select = page.locator(".res-f.ctx select")
+        assert select.input_value() == "success" and chip.get_attribute("data-state") == "pass"
+        assert chip.bounding_box()["height"] >= 44
+        chip.click()
+        assert select.input_value() == "partial" and chip.get_attribute("data-state") == "partial"
+        chip.focus()
+        page.keyboard.press("Enter")
+        assert select.input_value() == "failed"
+        chip.click()
+        assert select.input_value() == ""
+        assert "Failsafe" in chip.get_attribute("aria-label")
+        assert page.locator("#results-live").inner_text().endswith("Not tested")
+        grid = page.locator("#results-grid").bounding_box()
+        if viewport == "phone":
+            assert grid["height"] < height * 0.55, grid
+    finally:
+        context.close()

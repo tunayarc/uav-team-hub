@@ -12,8 +12,10 @@
     <label><span class="sr">Author</span>{{ form.author }}</label>
     <label><span class="sr">Language</span>{{ form.lang }}</label>
     <label><span class="sr">Capability</span>{{ form.capability }}</label>
-    <label><span class="fl">From</span>{{ form.date_from }}</label>
-    <label><span class="fl">To</span>{{ form.date_to }}</label>
+    <fieldset class="range"><legend class="sr">Date range</legend>
+      <label><span class="fl">From</span>{{ form.date_from }}</label>
+      <label><span class="fl">To</span>{{ form.date_to }}</label>
+    </fieldset>
     {% if node_filter %}<input type="hidden" name="node" value="{{ node_filter }}">{% endif %}
     <button class="btn sm apply" type="submit">Apply</button>
     <span id="clear-slot">{% if active_filters or node_filter %}<a class="clear" href="{% url 'log' %}">Clear</a>{% endif %}</span>

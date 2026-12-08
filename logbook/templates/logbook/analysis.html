@@ -43,7 +43,7 @@
   <form method="post" action="{% url 'analysis-rule' %}" class="lf forms">{% csrf_token %}
     <div class="row">
       <label>Successes in a row<input type="number" name="streak" min="1" max="20" value="{{ rules.verified_streak }}" required{% ferr_attrs "rule" %}></label>
-      <label>Reason<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The judges fly each task twice"></label>
+      <label>Reason<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. The judges fly each task twice…"></label>
     </div>
     {% ferr "rule" %}
     <div class="acts"><button class="btn sm" type="submit">Save rule</button></div>
@@ -86,7 +86,7 @@
   <form method="post" action="{% url 'analysis-type-add' %}" class="lf forms">{% csrf_token %}
     <div class="row">
       <label>Code<input name="code" maxlength="40" required pattern="[a-z][a-z0-9_]*" placeholder="descent_rate"{% ferr_attrs "type-add" %}></label>
-      <label>Name<input name="label" maxlength="60" required placeholder="Descent rate"></label>
+      <label>Name<input name="label" maxlength="60" required placeholder="e.g. Descent rate…"></label>
       <label>Unit<input name="unit" maxlength="20" required placeholder="m/s"></label>
       <label>Order<input type="number" name="order" value="0" min="0" max="1000" required></label>
     </div>

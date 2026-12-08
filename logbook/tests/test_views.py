@@ -261,3 +261,59 @@ def test_the_architecture_card_links_to_the_entries_of_an_element(
     assert "?node=det" in page and "New entry about this element" in page
     listing = member_client.get(reverse("log"), {"node": "det"}).content.decode()
     assert "Failsafe bench test" in listing
+
+
+def test_no_page_holds_control_characters_and_the_seed_author_line_reads_cleanly(
+    member_client, imported
+):
+    import json
+    from pathlib import Path
+
+    from django.conf import settings
+
+    from logbook import seed
+
+    data = json.loads(Path(settings.BASE_DIR, "data/seed_state.json").read_text("utf-8"))
+    seed.apply(data["log"])
+    for url in (
+        reverse("log"),
+        reverse("log") + "?open=1",
+        reverse("analysis"),
+        reverse("log-new"),
+    ):
+        html = member_client.get(url).content.decode()
+        bad = {hex(ord(c)) for c in html if ord(c) < 32 and c not in "\t\n\r"}
+        assert not bad, (url, bad)
+    css = Path(settings.BASE_DIR, "static/css/site.css").read_text("utf-8")
+    assert 'content:" ·"' in css
+    html = member_client.get(reverse("log")).content.decode()
+    assert "Claude (from chat)</span> <b>" in html
+
+
+@pytest.mark.parametrize(
+    "label,short",
+    [
+        ("Autonomous take-off", "Take-off"),
+        ("Target detection (squares; hex/tri rejection)", "Target detection"),
+        ("Drop on 4×4 target", "Drop 4×4"),
+        ("Failsafe (≤ 5 s)", "Failsafe"),
+        ("Setup ≤ 8 min", "Setup"),
+        ("Zero-intervention full mission", "Full mission"),
+        ("Live video on GCS", "Live video"),
+    ],
+)
+def test_capability_chip_names(label, short):
+    from logbook.forms import short_label
+
+    assert short_label(label) == short
+
+
+def test_a_capability_from_the_context_starts_as_success_and_nothing_else_does(
+    member_client, imported
+):
+    page = member_client.get(reverse("log-new"), {"type": "test", "capability": "fs"})
+    html = page.content.decode()
+    assert html.count("selected>Success") == 1
+    assert "data-full=" in html and 'id="results-live"' in html
+    plain = member_client.get(reverse("log-new")).content.decode()
+    assert "selected>Success" not in plain

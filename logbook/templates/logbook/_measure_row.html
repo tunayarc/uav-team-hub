@@ -1,5 +1,5 @@
 <div class="mrow">
   {% if row.errors %}<p class="ferr" role="alert">{{ row.type.errors|join:" " }} {{ row.value.errors|join:" " }}</p>{% endif %}
-  <label>{{ row.type.label }}{{ row.type }}</label>
-  <label>{{ row.value.label }}{{ row.value }}</label>
+  <label><span class="lab">{{ row.type.label }}</span>{{ row.type }}</label>
+  <label><span class="lab">{{ row.value.label }}</span>{{ row.value }}</label>
 </div>

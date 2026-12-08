@@ -20,12 +20,16 @@
   <details class="test-fields" id="test-fields"{% if test_open %} open{% endif %}>
     <summary>Test results and measurements</summary>
     <div class="forms">
-      <p class="hint">For test entries only. Leave a capability “Not tested” if it was not part of this test.</p>
-      <div class="row results">
+      <p class="hint">Tap a capability to set its result: Success, Partial, Failed, then none. Leave it alone if it was not part of this test.</p>
+      <div class="results" id="results-grid">
         {% for capability, field in form.result_fields %}
-        <div class="res-f{% if capability.key == focus_capability %} ctx{% endif %}">{% include "logbook/_field.html" with field=field %}</div>
+        <div class="res-f{% if capability.key == focus_capability %} ctx{% endif %}">
+          <label class="res-l">{{ field.label }}{{ field }}</label>
+          {% if field.errors %}<p class="ferr" id="{{ field.auto_id }}_error" role="alert">{{ field.errors|join:" " }}</p>{% endif %}
+        </div>
         {% endfor %}
       </div>
+      <p class="sr" id="results-live" aria-live="polite"></p>
       <label class="chk">{{ form.is_flight }} {{ form.is_flight.label }}</label>
       {% if form.is_flight.errors %}<p class="ferr" role="alert">{{ form.is_flight.errors|join:" " }}</p>{% endif %}
 

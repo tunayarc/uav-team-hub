@@ -42,6 +42,59 @@
     });
   });
 
+  // Capability results as chips: one tap cycles none -> Success -> Partial -> Failed -> none.
+  // The <select> stays in the form (same name, same values) and is what gets submitted; without
+  // this script the selects are shown as they are.
+  const STATES = [
+    ["", "todo", "Not tested"],
+    ["success", "pass", "Success"],
+    ["partial", "partial", "Partial"],
+    ["failed", "fail", "Failed"],
+  ];
+  const live = document.getElementById("results-live");
+  const icon = (name) => {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "i");
+    svg.setAttribute("aria-hidden", "true");
+    const use = document.createElementNS("http://www.w3.org/2000/svg", "use");
+    use.setAttribute("href", `#i-${name}`);
+    svg.append(use);
+    return svg;
+  };
+  form.querySelectorAll(".res-f").forEach((cell) => {
+    const select = cell.querySelector("select");
+    const label = cell.querySelector(".res-l");
+    if (!select || !label) return;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "capchip";
+    const name = document.createElement("span");
+    name.textContent = label.firstChild.textContent.trim();
+    const full = select.dataset.full || name.textContent;
+    const paint = (say) => {
+      const state = STATES.find((s) => s[0] === select.value) || STATES[0];
+      button.dataset.state = state[1];
+      button.replaceChildren(icon(state[1]), name);
+      button.setAttribute("aria-label", `${full}: ${state[2]}. Press to change.`);
+      if (say && live) live.textContent = `${full}: ${state[2]}`;
+    };
+    button.addEventListener("click", () => {
+      const at = STATES.findIndex((s) => s[0] === select.value);
+      select.value = STATES[(at + 1) % STATES.length][0];
+      paint(true);
+    });
+    label.hidden = true;
+    label.after(button);
+    paint(false);
+  });
+
+  // Warn before leaving with unsaved changes (not when saving).
+  let dirty = false;
+  form.addEventListener("input", () => { dirty = true; });
+  form.addEventListener("click", (e) => { if (e.target.closest(".capchip, .add-row")) dirty = true; });
+  form.addEventListener("submit", () => { dirty = false; });
+  window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
+
   const title = form.querySelector("[name=title]");
   if (title && matchMedia("(min-width: 761px)").matches) title.focus();
 })();

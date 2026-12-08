@@ -2,6 +2,7 @@
 `author`, `seed_key`, `search_text` and the detected language; nothing else is taken from
 the request, and the rows come in as plain forms, so there is no id to forge (D58)."""
 
+import re
 from decimal import Decimal, InvalidOperation
 
 from django import forms
@@ -26,6 +27,19 @@ from .models import (
 )
 from .services import SEARCH_LENGTH
 
+
+def short_label(label: str) -> str:
+    """A capability's name for a small chip: "Autonomous take-off" -> "Take-off",
+    "Failsafe (≤ 5 s)" -> "Failsafe", "Drop on 4×4 target" -> "Drop 4×4"."""
+    text = re.sub(r"\s*\(.*?\)", "", label)
+    text = re.sub(r"\s*≤.*$", "", text)
+    text = re.sub(r"^Drop on (.+) target$", r"Drop \1", text)
+    text = re.sub(r"^(Autonomous|Zero-intervention) ", "", text)
+    text = re.sub(r" on GCS$", "", text).strip() or label
+    return text[:1].upper() + text[1:]
+
+
+OFF = {"autocomplete": "off"}  # not a sign-in field: keep password managers out
 MEASUREMENT_ROWS = 3  # empty rows shown on a new entry
 INFO_ROWS = 2
 
@@ -48,12 +62,13 @@ class EntryForm(forms.Form):
         max_length=TITLE_MAX,
         strip=True,
         error_messages={"required": "Give the entry a title."},
+        widget=forms.TextInput(attrs=OFF),
     )
     text = forms.CharField(
         label="What happened, why, next step",
         required=False,
         max_length=TEXT_MAX,
-        widget=forms.Textarea(attrs={"rows": 6}),
+        widget=forms.Textarea(attrs={"rows": 6, **OFF}),
     )
     date = forms.DateField(label="Date", widget=forms.DateInput(attrs={"type": "date"}))
     is_flight = forms.BooleanField(label="Flown with the aircraft", required=False)
@@ -62,6 +77,7 @@ class EntryForm(forms.Form):
         required=False,
         max_length=CONFIG_MAX,
         help_text="For example “airframe Rev B, parameter set 3”.",
+        widget=forms.TextInput(attrs=OFF),
     )
     node = forms.ChoiceField(label="Element of the model", required=False)
     subteam = forms.ChoiceField(
@@ -80,9 +96,10 @@ class EntryForm(forms.Form):
         self.capabilities = list(Capability.objects.live())
         for capability in self.capabilities:
             self.fields[f"result_{capability.key}"] = forms.ChoiceField(
-                label=capability.label,
+                label=short_label(capability.label),
                 required=False,
                 choices=[("", "Not tested"), *Result.choices],
+                widget=forms.Select(attrs={"data-full": capability.label}),
             )
         self.needs_reason = needs_reason
         if needs_reason:
@@ -136,7 +153,12 @@ class MeasurementRowForm(forms.Form):
     type = forms.ModelChoiceField(
         label="Measurement", queryset=MeasurementType.objects.none(), required=False
     )
-    value = forms.CharField(label="Value", required=False, max_length=20)
+    value = forms.CharField(
+        label="Value",
+        required=False,
+        max_length=20,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", **OFF}),
+    )
 
     def __init__(self, *args, kinds=None, **kwargs):
         super().__init__(*args, **kwargs)
@@ -170,9 +192,15 @@ class MeasurementRowForm(forms.Form):
 
 
 class InfoRowForm(forms.Form):
-    key = forms.CharField(label="Name", required=False, max_length=INFO_KEY_MAX)
-    value = forms.CharField(label="Value", required=False, max_length=INFO_VALUE_MAX)
-    unit = forms.CharField(label="Unit", required=False, max_length=INFO_UNIT_MAX)
+    key = forms.CharField(
+        label="Name", required=False, max_length=INFO_KEY_MAX, widget=forms.TextInput(attrs=OFF)
+    )
+    value = forms.CharField(
+        label="Value", required=False, max_length=INFO_VALUE_MAX, widget=forms.TextInput(attrs=OFF)
+    )
+    unit = forms.CharField(
+        label="Unit", required=False, max_length=INFO_UNIT_MAX, widget=forms.TextInput(attrs=OFF)
+    )
 
     def clean(self):
         data = super().clean()
@@ -196,7 +224,12 @@ class DeleteEntryForm(forms.Form):
 class LogFilterForm(forms.Form):
     """The log's filters, read from the query string. Every value is checked here."""
 
-    q = forms.CharField(label="Search", required=False, max_length=SEARCH_LENGTH)
+    q = forms.CharField(
+        label="Search",
+        required=False,
+        max_length=SEARCH_LENGTH,
+        widget=forms.SearchInput(attrs={"placeholder": "Search the log…", **OFF}),
+    )
     type = forms.ChoiceField(
         label="Type", required=False, choices=[("", "All types"), *EntryType.choices]
     )
