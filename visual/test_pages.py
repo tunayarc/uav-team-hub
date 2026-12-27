@@ -218,7 +218,8 @@ def logged(model, scene, clock):
         "Added the wind to the title",
     )
     clock.at = _at(5, 11, 30)
-    gone = log.create_entry(deniz, data(5, "Logged twice", ""), [], [], [])
+    twice = {**data(5, "Logged twice"), "type": "decision"}  # a test would need a result (D61)
+    gone = log.create_entry(deniz, twice, [], [], [])
     log.delete_entry(deniz, gone.pk, "Duplicate of the failsafe test")
     clock.at = NOW
 
