@@ -40,6 +40,22 @@ def fold(text: str | None) -> str:
     return " ".join(stripped.casefold().split())
 
 
+def clean_line(text: str | None) -> str:
+    """One line of plain text: whitespace (line breaks too) collapsed, and control and
+    invisible characters removed. A right-to-left override can make a name read as another."""
+    line = " ".join((text or "").split())
+    return "".join(c for c in line if not unicodedata.category(c).startswith("C")).strip()
+
+
+def clean_lines(text: str | None) -> str:
+    """The same for text of several lines, which keeps its lines and inner spaces."""
+    lines = (text or "").strip().splitlines()
+    return "\n".join(
+        "".join(c for c in line if c == "\t" or not unicodedata.category(c).startswith("C"))
+        for line in lines
+    )
+
+
 _TURKISH_LETTERS = re.compile("[çğıöşüÇĞİÖŞÜ]")
 _TURKISH_WORDS = re.compile(
     r"\b(ve|bir|bu|için|ile|ama|çok|değil|oldu|yok|var|sonra|neden|gibi|kadar|daha"

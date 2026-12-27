@@ -49,3 +49,37 @@ The `backend-design:schema-reviewer` and `backend-design:security-reviewer` agen
 1. The bound direction (see schema 13).
 2. A payload hint under the mass bar.
 3. The TPM row matched by a constant key, with a test that fails when `data/model.json` loses it.
+
+## Step 2: migration review (2026-12-27)
+
+`inventory/migrations/0001_initial.py`, with `/backend-design:review-migration`; run on PostgreSQL 17.6 and SQLite.
+
+- **Tables touched:** five new, empty tables (`parttype`, `specrow`, `unit`, `partimage`, `partdocument`). Existing tables are only referenced by foreign keys (`accounts_user`, `arch_node`: tens of rows, a lock of milliseconds). `audit/0006` changes the choices only and emits no SQL.
+- **Blocking issues:** none. None of the six dangerous patterns applies: nothing is dropped or renamed, no data is written, and every index and check is made on an empty table.
+- **Should fix:** none. Every foreign key has an index. `on_delete` is PROTECT everywhere (Django enforces it; the database has a plain foreign key, which also refuses).
+- **Worth considering:** the index on `specrow.part_type_id` repeats the start of the unique `(part_type, order)`. Kept: it is Django's default and the table is tiny.
+- **Rollback:** `migrate inventory zero` was run on PostgreSQL and drops the five tables cleanly. Once the inventory holds data, rolling back loses it, and leaves the uploaded files and the audit events behind: take a backup first.
+- **Verdict:** safe to merge.
+
+**Constraints on PostgreSQL.** `inventory/tests/test_models.py` breaks each of the 31 constraints through the ORM, and a test fails if a new constraint is not in its list. All pass on both databases. Two differences between them were designed around:
+- `startswith` ignores case on SQLite, so the https check is a regex;
+- regexes use `[0-9]` and `\Z`, because Python's `\d` matches other digits and its `$` matches before a final newline.
+
+**Concurrency on PostgreSQL** (a one-off script): 8 uploads at once to one part gave 5 documents, 5 files and 3 clear refusals; the unique name, the unit numbers and the in-use rule held in the same way.
+
+**Found in existing code, not changed here:** `arch/services.py:59` (set an owner) and `logbook/services.py:263` (edit or delete a log entry) lock a row together with an optional related row. SQLite ignores the lock; PostgreSQL refuses the query, so both actions would fail on the server (40 of the existing tests fail there). The fix is `select_for_update(of=("self",))` in both places, as the inventory does.
+
+## Step 2: security review of the PDF upload and download rules (2026-12-27)
+
+The `backend-design:security-reviewer` agent read the code of step 2 and the plan's rules for steps 4 and 6. **No P0 and no P1.** Clean: the content check, the size check, path traversal, the download name, reaching a document through another part, the cap under concurrency, cleanup on failure, the audit payload, the read-only admin.
+
+| Severity | Finding | Outcome |
+|---|---|---|
+| P2 | Behind nginx's `X-Accel-Redirect`, Django's nosniff and `Vary` headers are dropped. | Plan changed (Milestone 7): the headers are repeated in nginx and checked with `curl -I`. |
+| P2 | Django reads a whole request body before the view checks the role, so a huge body can fill the disk. | Plan changed: nginx's body limit is required before the site is reachable from outside. Already true of every form of the app; locally only this laptop can reach it. |
+| P3 | The role is checked once, not again under the lock as the plan says. | Fixed, with a test for each write. |
+| P3 | A title can hold control characters and right-to-left overrides, which stay in the audit trail for good. | Fixed for every text field of the inventory (`core.text.clean_line`), with a test. |
+| P3 | Download: a sandbox policy, no 304, a missing file. | Plan changed (step 4). |
+| P3 | Files of deleted documents stay and do not count against the cap. | Rule 4. Disk monitoring is noted for Milestone 7. |
+| P3 | At the cap, the file is written and then removed. | Not taken: only wasted work, and the check under the lock is the one that counts. |
+| P3 | `con.pdf` and similar names pass. | Not taken: browsers handle them, and it is only a download name. |

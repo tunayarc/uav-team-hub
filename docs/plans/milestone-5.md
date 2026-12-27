@@ -122,7 +122,7 @@ No migration reads or writes existing rows. `import_seed` (a command, not a migr
 - **Index:** none beyond the FK. (A partial `(status, part_type)` index can come with 3b if its queries need it.)
 
 ### Images (`PartImage`; `LogImage` if **Q4**)
-Both share one abstract base (`core.images.StoredImage`):
+Both share one abstract base (`core.models.StoredImage`):
 
 | Field | Type | Rules |
 |---|---|---|
@@ -243,11 +243,15 @@ A datasheet PDF of a part type; several per part.
   - `role_required(Role.VIEWER)`, by id; 404 when the document or its part is deleted or unknown;
   - `safe_join` as above; the path never comes from the URL;
   - always `Content-Disposition: attachment` with the sanitised name (Django encodes it), `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-cache`, `Vary: Cookie`;
+  - `Content-Security-Policy: sandbox; default-src 'none'`, in case a program shows it anyway;
+  - no ETag and no 304, so a deleted document can never be confirmed from a cache;
+  - a live row whose file is missing on disk gives 404 and an error in the log;
   - never inline, never from a public URL. There is no switch for either.
 - **Server (Milestone 7):**
   - `MEDIA_ROOT` points outside the code checkout (e.g. `/srv/uav-hub/media`), is owned by the app user and is not world-readable;
-  - with `MEDIA_ACCEL_REDIRECT=/protected-media/` set, the view answers with `X-Accel-Redirect` and nginx serves the bytes from an `internal` location (`alias` with a trailing slash, no autoindex, no public `/media/`); Django still sets the content type and nosniff;
-  - nginx `client_max_body_size 40m`;
+  - with `MEDIA_ACCEL_REDIRECT=/protected-media/` set, the view answers with `X-Accel-Redirect` and nginx serves the bytes from an `internal` location (`alias` with a trailing slash, no autoindex, no public `/media/`); Django still sets the content type and the disposition. nginx keeps only a few of Django's headers on such a redirect, so nosniff, the sandbox policy, `Vary` and the site-wide security headers are repeated in the `internal` location, and the final headers are checked with `curl -I`;
+  - nginx `client_max_body_size 40m`. Required before the site is reachable from outside: Django receives a whole request body before it checks who sent it;
+  - watch the disk: files of deleted photos and documents stay (rule 4);
   - `backup` (§11 S) copies `MEDIA_ROOT`.
   - README and `docs/DEPLOY.md` get a paragraph on this.
 
@@ -380,7 +384,7 @@ These override the sections above where they differ; the body above already carr
    - Seeded units get a system `unit.create` with `source: "seed"`.
 5. **Image events target the owner** (the PartType or the LogEntry), with `{image_id, sha256, alt}` in the payload, so the existing `(target_type, target_id, at)` index serves the part's history.
 6. **Lock order:** `add_unit`, `update_unit`, `move_unit` and `update_part_type` lock the **PartType** row first, then the unit, so the Q6 rule holds under concurrency. Spare, ordered, faulty and retired units are allowed on a part that is not in use.
-7. ✓ The datasheet check uses `startswith`, which is portable (SQLite's `LIKE` ignores case). The service lowercases the scheme first, and a test uses `HTTPS://`.
+7. ✓ The datasheet check uses a regex (changed in step 2: `startswith` becomes `LIKE`, which ignores case on SQLite only). The service lowercases the scheme first, and a test uses `HTTPS://`.
 8. ✓ No redundant indexes.
 9. **One `rebuild_search_text(part)`** runs in the same transaction for every part, unit or spec write. A deleted unit's serial is no longer found. ✓ `TextField(blank, editable=False)`.
 10. **The seed looks up `seed_key` among all rows**, deleted ones too, and skips existing ones. `mass: ""` becomes NULL; `rev` becomes `revision` and `kind` becomes `make`. A unit's key is the part key plus its label (`i6#1`).
@@ -460,4 +464,4 @@ These override the sections above where they differ; the body above already carr
 - **Q5 is now B, yes:** datasheet PDFs are uploaded and downloaded in the app, and the link field stays (D63). The tables and services are in step 2, serving in step 4, the pages in steps 5 and 6.
 - **The seed's inventory** holds the parts as checked on the real items (D64): 8 part types, 10 units, no masses.
 
-Step 1 is done (2026-12-08). Next: step 2.
+Step 1 is done (2026-12-08), step 2 on 2026-12-27 (reviews in `milestone-5-review.md`). Next: step 3.

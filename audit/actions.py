@@ -34,6 +34,17 @@ class Action(models.TextChoices):
     MEASUREMENT_TYPE_RETIRE = "measurement_type.retire", "Retired a measurement type"
     MEASUREMENT_TYPE_RESTORE = "measurement_type.restore", "Restored a measurement type"
     ANALYSIS_RULE_CHANGE = "analysis.rule_change", "Changed the verified rule"
+    PART_TYPE_CREATE = "part_type.create", "Added a part"
+    PART_TYPE_EDIT = "part_type.edit", "Edited a part"
+    PART_TYPE_DELETE = "part_type.delete", "Deleted a part"
+    UNIT_CREATE = "unit.create", "Added a unit"
+    UNIT_EDIT = "unit.edit", "Edited a unit"
+    UNIT_MOVE = "unit.move", "Moved a unit"
+    UNIT_DELETE = "unit.delete", "Deleted a unit"
+    IMAGE_ADD = "image.add", "Added a photo"
+    IMAGE_DELETE = "image.delete", "Deleted a photo"
+    DOCUMENT_ADD = "document.add", "Added a document"
+    DOCUMENT_DELETE = "document.delete", "Deleted a document"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them
@@ -49,5 +60,9 @@ REASON_REQUIRED = frozenset(
         Action.PROGRESS_ITEM_DELETE,
         Action.LOG_DELETE,
         Action.ANALYSIS_RULE_CHANGE,
+        Action.PART_TYPE_DELETE,
+        Action.UNIT_DELETE,
+        Action.IMAGE_DELETE,
+        Action.DOCUMENT_DELETE,
     }
 )

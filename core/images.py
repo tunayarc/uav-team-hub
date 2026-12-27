@@ -20,7 +20,6 @@ no hook that runs on a rollback:
 
 import hashlib
 import io
-import secrets
 import struct
 import warnings
 from collections.abc import Iterable, Iterator
@@ -30,15 +29,14 @@ from dataclasses import dataclass
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
-from django.core.files.storage import default_storage
-from django.utils import timezone
 from PIL import Image, ImageCms, ImageOps, UnidentifiedImageError
+
+from .files import PHOTO_KINDS, discard_paths, new_stem, save
 
 LONG_SIDE = 1600
 THUMB_SIDE = 400
 QUALITY = 80
 FORMATS = ["JPEG", "PNG", "WEBP"]
-KINDS = ("parts", "log")  # the folders under MEDIA_ROOT; also the media view's URL kinds
 
 # What decoding a hostile or broken file can raise; all of it means "not a photo".
 _UNREADABLE = (
@@ -195,36 +193,22 @@ def _encode(img: Image.Image) -> ProcessedImage:
     )
 
 
-def _save(name: str, data: bytes) -> str:
-    saved = default_storage.save(name, ContentFile(data))
-    if saved != name:  # random names never collide; refuse rather than guess
-        default_storage.delete(saved)
-        raise RuntimeError("A stored photo name was taken.")
-    return saved
-
-
 def store(images: Iterable[ProcessedImage], kind: str) -> list[StoredFiles]:
     """Write photos and thumbnails under MEDIA_ROOT/<kind>/<yyyy>/<mm>/ with random names."""
-    if kind not in KINDS:
+    if kind not in PHOTO_KINDS:
         raise ValueError(f"Unknown photo kind {kind!r}.")
-    folder = f"{kind}/{timezone.now():%Y/%m}"
     stored: list[StoredFiles] = []
     written: list[str] = []
     try:
         for image in images:
-            stem = f"{folder}/{secrets.token_hex(16)}"
-            written.append(_save(f"{stem}.webp", image.data))
-            written.append(_save(f"{stem}_t.webp", image.thumb))
+            stem = new_stem(kind)
+            written.append(save(f"{stem}.webp", ContentFile(image.data)))
+            written.append(save(f"{stem}_t.webp", ContentFile(image.thumb)))
             stored.append(StoredFiles(file=written[-2], thumb=written[-1]))
     except BaseException:
         discard_paths(written)
         raise
     return stored
-
-
-def discard_paths(paths: Iterable[str]) -> None:
-    for path in paths:
-        default_storage.delete(path)
 
 
 def discard(stored: Iterable[StoredFiles]) -> None:
