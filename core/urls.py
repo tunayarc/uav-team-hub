@@ -10,5 +10,4 @@ urlpatterns = [
         views.photo,
         name="photo",
     ),
-    path("inventory/", views.inventory, name="inventory"),
 ]

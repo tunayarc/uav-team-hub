@@ -189,7 +189,7 @@ def test_the_list_takes_the_same_queries_for_any_number_of_parts(
     for n in range(4):
         make_unit(make_part("Cells: 6S", name=f"Part {n}", datasheet_url=""))
 
-    with django_assert_num_queries(4):  # parts, units, documents, specs
+    with django_assert_num_queries(5):  # parts, units, documents, photos, specs
         for part in services.filter_parts({}):
             services.to_verify(part)
             assert [u.label for u in part.units.all()] == ["#1"]

@@ -294,10 +294,29 @@ main{padding:0 48px 112px;width:100%;min-width:0}
 .pager{display:flex;gap:12px;align-items:center;margin-top:40px;flex-wrap:wrap}
 
 /* ---- pages ---------------------------------------------------------------------- */
-/* placeholder sections */
-.soon{display:flex;gap:16px;align-items:center;flex-wrap:wrap;max-width:var(--measure)}
-.soon .ms{font:800 var(--step-4)/1 var(--font-display);font-stretch:var(--display-stretch)}
-.soon p{color:var(--muted)}
+/* inventory: the mass budget bar (on-aircraft mass against the take-off limit) and part cards */
+.massbar{display:grid;gap:10px}
+.massbar h2{font-size:var(--step-2)}
+.mass-n{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 18px}
+.mass-n b{font:800 var(--step-3)/1.15 var(--font-display);font-stretch:var(--display-stretch);letter-spacing:-.02em}
+.mass-track{position:relative;height:14px;margin:4px 0}
+.mass-track::before,.mass-track i{content:"";position:absolute;left:0;top:2px;height:10px;border-radius:var(--radius-pill)}
+.mass-track::before{right:0;background:var(--line)}
+.mass-track i{width:var(--w);background:color-mix(in oklab,var(--ink) 55%,var(--raised))}
+.mass-track b{position:absolute;left:var(--lim);top:0;width:2px;height:14px;margin-left:-2px;background:var(--ink)}
+.massbar.over .mass-track i{background:var(--fail-fill)}
+.massbar.over .mass-n span{color:var(--fail);font-weight:600}
+.mass-un{font-size:var(--step-0);line-height:1.8}
+.parts{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));gap:12px}
+.part{display:grid;gap:8px;align-content:start;padding:20px;border-radius:var(--radius-lg);background:var(--raised);overflow-wrap:anywhere}
+.part h3{font:600 var(--step-2)/1.25 var(--font-text);font-stretch:100%}
+.part img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius)}
+.part .badge{white-space:normal;line-height:1.3}
+.part-meta,.part-units,.part-off{font-size:var(--step-0)}
+.part-meta,.part-off{color:var(--muted)}
+.part.off h3{color:var(--muted)}
+.part.off img{opacity:.65}
+.part:target{box-shadow:inset 0 0 0 2px var(--brand)}
 
 /* people: Team, search results */
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px 32px}

@@ -1,11 +1,9 @@
-"""Section landing pages. Until a section is built it shows a placeholder that
-says which milestone delivers it."""
+"""Pages that belong to no section: search, stored photos and robots.txt."""
 
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_GET, require_safe
-from django.views.generic import TemplateView
 
 from accounts.models import Role
 from accounts.permissions import role_required
@@ -19,24 +17,6 @@ from .media import photo_response
 def robots_txt(request):
     """The hub is private: no crawler may fetch any page (D40). Pages also say noindex."""
     return HttpResponse("User-agent: *\nDisallow: /\n", content_type="text/plain; charset=utf-8")
-
-
-class PlaceholderView(TemplateView):
-    template_name = "core/placeholder.html"
-
-
-def placeholder(title: str, lead: str, milestone: int, coming: str):
-    return PlaceholderView.as_view(
-        extra_context={"page_title": title, "lead": lead, "milestone": milestone, "coming": coming}
-    )
-
-
-inventory = placeholder(
-    "Inventory",
-    "Every part type and physical unit, with specs, datasheets, photos and mass.",
-    5,
-    "part types, units, mass budget against the 4000 g MTOW.",
-)
 
 
 @role_required(Role.VIEWER)

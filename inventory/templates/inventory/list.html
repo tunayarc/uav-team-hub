@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+{% if total %}{% include "inventory/_massbar.html" %}{% endif %}
+<h2 class="sect" id="parts-h">Parts <span class="n">{{ cards|length }}</span></h2>
+{% if total %}
+<form method="get" action="{% url 'inventory' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,#parts-h,#clear-slot" aria-label="Filter the parts">
+  <button class="btn sm filtbtn" type="button" aria-expanded="{% if active_filters %}true{% else %}false{% endif %}" aria-controls="filter-fields"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
+  <div class="ff" id="filter-fields">
+    <label><span class="sr">Search</span>{{ form.q }}</label>
+    <label><span class="sr">Category</span>{{ form.category }}</label>
+    <label><span class="sr">Unit status</span>{{ form.status }}</label>
+    <label><span class="sr">In use</span>{{ form.in_use }}</label>
+    <label><span class="sr">To verify</span>{{ form.to_verify }}</label>
+    <button class="btn sm apply" type="submit">Apply</button>
+    <span id="clear-slot">{% if active_filters %}<a class="clear" href="{% url 'inventory' %}">Clear</a>{% endif %}</span>
+  </div>
+</form>
+{% endif %}
+<div id="results" aria-live="polite">
+{% if cards %}
+<ul class="parts">
+  {% for card in cards %}{% include "inventory/_card.html" %}{% endfor %}
+</ul>
+{% elif total %}
+<div class="empty"><h2>No parts match these filters</h2><p>Use fewer words, or pick another category or unit status.</p><a class="btn sm" href="{% url 'inventory' %}">Clear filters</a></div>
+{% else %}
+<div class="empty"><h2>No parts yet</h2><p>Every part type and each physical unit of it belong here, with its mass, specs and datasheet. The team’s starting list comes in with <code>import_seed</code>.</p></div>
+{% endif %}
+</div>
+{% endblock %}

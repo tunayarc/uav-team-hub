@@ -239,6 +239,7 @@ MODEL_PAGES = {
     "log-new-test",
     "log-entry",
     "analysis",
+    "inventory",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.

@@ -9,6 +9,7 @@ requirements in 3, log entries in 4, parts in 5).
 from dataclasses import dataclass, field
 
 from django.contrib.auth import get_user_model
+from django.db.models import Prefetch
 from django.urls import reverse
 from django.utils.formats import date_format
 
@@ -109,10 +110,36 @@ def _log_entries(words: list[str]) -> Group:
     return Group("Log entries", results)
 
 
+def _parts(words: list[str]) -> Group:
+    from inventory.models import PartType, Unit
+
+    units = Prefetch("units", queryset=Unit.objects.live())
+    parts = _matching(PartType.objects.live().prefetch_related(units), words)
+    results = []
+    for part in parts[:LIMIT]:
+        count = len(part.units.all())
+        detail = (part.get_category_display(), part.manufacturer)
+        results.append(
+            Result(
+                title=str(part),
+                url=f"{reverse('inventory')}#part-{part.pk}",
+                detail=" · ".join(p for p in (*detail, f"{count} unit{'s' * (count != 1)}") if p),
+                layer="pa" if part.pa_node_id else "",
+            )
+        )
+    return Group("Parts", results)
+
+
 def search(query: str) -> list[Group]:
     """Groups with at least one result, for a query; empty for a blank query."""
     words = fold(query[:MAX_QUERY]).split()[:MAX_WORDS]
     if not words:
         return []
-    groups = (_people(words), _model_elements(words), _requirements(words), _log_entries(words))
+    groups = (
+        _people(words),
+        _model_elements(words),
+        _requirements(words),
+        _log_entries(words),
+        _parts(words),
+    )
     return [group for group in groups if group.results]

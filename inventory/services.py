@@ -833,6 +833,18 @@ def parts_to_verify(parts):
     )
 
 
+def grams(value: Decimal) -> str:
+    """ "1,840 g", or "1,840.5 g" when there is a decimal."""
+    return f"{value.quantize(Decimal('0.1')):,f}".removesuffix(".0") + " g"
+
+
+def unit_summary(units) -> str:
+    """ "2 on aircraft · 1 spare", in the order of the status codes."""
+    found = Counter(unit.status for unit in units)
+    parts = [f"{found[code]} {label.lower()}" for code, label in Status.choices if found[code]]
+    return " · ".join(parts) or "No units"
+
+
 @dataclass(frozen=True)
 class Unweighed:
     part_id: int
@@ -863,6 +875,37 @@ class MassBudget:
     @property
     def over(self) -> bool:
         return self.total_g > self.limit_g
+
+    @property
+    def mass_text(self) -> str:
+        if self.complete:
+            return f"{grams(self.total_g)} of {grams(self.limit_g)}"
+        return f"Mass: at least {grams(self.total_g)} of {grams(self.limit_g)}"
+
+    @property
+    def margin_text(self) -> str:
+        """The limit is an elimination rule, so while a part is not weighed this never
+        sounds better than it can be."""
+        if self.over:
+            over_by = grams(-self.margin_g)
+            if self.complete:
+                return f"Over the limit by {over_by}"
+            return f"Margin: over the limit by at least {over_by}"
+        if self.complete:
+            return f"Margin {grams(self.margin_g)}"
+        return f"Margin: at most {grams(self.margin_g)}"
+
+    def _percent(self, value: Decimal) -> str:
+        """Of the bar's length: the limit, or the mass when that is more."""
+        return f"{value * 100 / max(self.limit_g, self.total_g):.1f}%"
+
+    @property
+    def fill_percent(self) -> str:
+        return self._percent(self.total_g)
+
+    @property
+    def limit_percent(self) -> str:
+        return self._percent(self.limit_g)
 
 
 def mass_budget() -> MassBudget:
@@ -953,9 +996,13 @@ def components_csv(components: ComponentList) -> str:
     return "﻿" + out.getvalue()
 
 
+def _live_images() -> Prefetch:
+    return Prefetch("images", queryset=PartImage.objects.live())
+
+
 def filter_parts(data: dict):
-    """Live parts matching the cleaned filter `data`, with their live units, live documents
-    and specs loaded.
+    """Live parts matching the cleaned filter `data`, with their live units, documents and
+    photos and their specs loaded.
 
     Keys, all optional: category, status (a unit has it), in_use (True or False),
     to_verify (True), q."""
@@ -972,7 +1019,7 @@ def filter_parts(data: dict):
     for word in fold((data.get("q") or "")[:SEARCH_LENGTH]).split()[:SEARCH_WORDS]:
         parts = parts.filter(search_text__contains=word)
     return parts.select_related("pa_node").prefetch_related(
-        _live_units(), _live_documents(), "specs"
+        _live_units(), _live_documents(), _live_images(), "specs"
     )
 
 

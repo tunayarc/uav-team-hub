@@ -7,7 +7,7 @@
   <input id="bigq" name="q" type="search" value="{{ query }}" placeholder="A name, a part, a log entry…" {% if not query %}autofocus{% endif %} enterkeyhint="search">
   <button class="btn pri" type="submit">Search</button>
 </form>
-<p class="covers">Finds people, model elements and requirements; log entries arrive in Milestone 4, parts in 5. Turkish letters are optional: “arici” finds “Arıcı”.</p>
+<p class="covers">Finds people, model elements, requirements, log entries and parts. Turkish letters are optional: “arici” finds “Arıcı”.</p>
 {% if query %}
   {% for group in groups %}
   <h2 class="sect">{{ group.label }} <span class="n">{{ group.results|length }}</span></h2>
