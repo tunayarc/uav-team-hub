@@ -110,14 +110,14 @@ Part type also has **in use** (yes/no, with a note why when no): parts in use fo
 - **M** Mass budget: sum of mass × units **on aircraft** versus 4000 g MTOW, margin, list of on-aircraft parts not yet weighed. Shown on the inventory page and fed into the TPM table and the take-off mass rule check (§10b). Ground, spare and other units never count.
 - **M** **Component list** view: in-use part types grouped as **On aircraft** and **Ground equipment**, with unit counts and masses; CSV export.
 - **M** Search (Turkish-aware) and category filter.
-- **S** Uploaded datasheet PDFs stored privately (served only to logged-in users).
+- **S** Uploaded datasheet PDFs (Milestone 5, D63): up to 5 per part type, 20 MB each, with a title and a source (`official|compiled`). Stored as uploaded and privately; downloaded as an attachment by signed-in, approved users, never shown inline. A live document clears "To verify: datasheet", as a link does.
 - **S** Custom parts: revision history (Rev A → Rev B) with designed versus measured mass.
 - **C** Link units to log entries ("used in flight test 2026-12-20").
 
 ## 9. Images and files
 
 - **M** Images re-encoded with Pillow: EXIF/GPS removed, longest side ≤ 1600 px, quality ~80, plus a ≤ 400 px thumbnail. Original never kept.
-- **M** Content-type validated from the file bytes; max upload size 15 MB; reject non-images. Exception: the input and output files of analyses (§10d), up to 200 MB each (D45).
+- **M** Content-type validated from the file bytes; max upload size 15 MB; reject non-images. Exceptions: datasheet PDFs of part types (§8), up to 20 MB each (D63), and the input and output files of analyses (§10d), up to 200 MB each (D45).
 - **M** Media stored under `MEDIA_ROOT`, served only to logged-in users (no public URLs).
 
 ## 10. Export to GitHub (one-way mirror)
@@ -129,6 +129,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
   - `images/<entry-id>/…` copies of entry images;
   - `data/test-results.csv`, `data/inventory.csv`, `data/progress.csv`, `data/components.csv`;
   - `analyses/…` (§10d): each record's text and conditions, its CSV files and small images; large files listed by name, size and sha256, never copied;
+  - uploaded datasheet PDFs are left out: they are third-party documents (D63);
   - ASCII-only file names (Turkish letters transliterated).
 - **S** The command can then `git add/commit` in that directory (it must be a separate clone, e.g. `uav-team-log`), one commit per export run with a summary message. Pushing is a separate explicit flag.
 - **C** Scheduled export (cron on the server).

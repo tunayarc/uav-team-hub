@@ -1,6 +1,6 @@
 # Milestone 5: inventory and images (SPEC §8, §9; §4 M/S items that read the inventory)
 
-Status: **approved 2026-12-08** with the recommended answers to Q1–Q10 and three corrections (see "Decisions" at the end).
+Status: **approved 2026-12-08** with the recommended answers to Q1–Q10 and three corrections; **changed 2026-12-27**: datasheet PDFs are in (Q5 = B, D63) and the seed's inventory holds the checked parts (D64). See "Decisions" at the end.
 
 ## Context
 
@@ -11,7 +11,7 @@ Status: **approved 2026-12-08** with the recommended answers to Q1–Q10 and thr
 - a category filter and a folded search;
 - up to 3 photos per part.
 
-`data/seed_state.json` has 7 part types (`i1`–`i7`). None has a mass or a datasheet. Every unit is `#1` with status `stock`. Each part is linked to a PA node (`p_fc`, `p_gnss`, `p_jet`, `p_mot`, `p_esc`, `p_bat`×2).
+`data/seed_state.json` has 8 part types (`i1`–`i8`), updated on 2026-12-27 from a check of the real parts (D64). None has a mass: only weighed values go there, and the manufacturers' weights are spec lines ("Datasheet weight: …"). `i3` and `i6` have no datasheet link yet. `i4` and `i5` have two units, the others one, all with status `stock`. Each part is linked to a PA node (`p_fc`, `p_gnss`, `p_jet`, `p_mot`, `p_esc`, `p_bat`×2, `p_rx`).
 
 Milestone 4 left four slots for this milestone:
 - an empty `logbook/_images.html` (the place of the log gallery);
@@ -29,12 +29,12 @@ Milestone 4 left four slots for this milestone:
    - mass per unit in grams (measured; empty = not weighed);
    - the linked PA node;
    - specs as ordered key/value rows;
-   - a datasheet link (https only);
+   - a datasheet link (https only) and up to 5 uploaded datasheet PDFs (**Q5**, D63);
    - notes and photos;
    - **in use** (yes/no, with a note why when no).
 2. **Units** (§8): label, status (`on_aircraft|ground|spare|ordered|faulty|retired`), notes and an optional serial number. Each unit keeps its own history (the audit trail).
 3. CRUD for both: soft deletes with a reason, all audited (rules 3, 4).
-4. A **To verify** badge when the mass, the datasheet or the manufacturer is missing.
+4. A **To verify** badge when the mass, the datasheet or the manufacturer is missing. The datasheet counts as present with a link **or** a live uploaded document.
 5. The **mass budget**:
    - the sum of mass × units **on aircraft**, against 4000 g MTOW, with the margin;
    - the on-aircraft parts not weighed yet.
@@ -56,16 +56,16 @@ Milestone 4 left four slots for this milestone:
 **In (S items, recommended; see the questions):**
 - the TPM "Current" value for take-off mass (§4 S, **Q8**);
 - photos on log entries (§6 S, up to 6; **Q4**);
-- the battery cycle counter (**Q9**).
+- the battery cycle counter (**Q9**);
+- uploaded datasheet PDFs (§8 S; **Q5**, changed to yes on 2026-12-27).
 
 **Out of scope (and where it goes):**
-- Uploaded datasheet PDFs (§8 S): **Q5**, recommended for later.
 - Custom-part revision history with designed vs measured mass (§8 S): later. The revision stays one text field.
 - Links from units to log entries (§8 C): later.
 - The take-off-mass **rule check** and its banner (§10b): Milestone 3b. This milestone provides the number it will read (`services.on_aircraft_mass()`).
 - The score's "our values" (§10c): Milestone 3c.
 - Part changes for the technical-inspection check (§10e, D48): the check is 3b. This milestone records every status change as its own audit event (`unit.move`), with the old and new status and the part's category, so 3b can read them.
-- Export of `inventory.csv` and `components.csv` to the GitHub mirror (§10): Milestone 6. The component list CSV download here is the same writer.
+- Export of `inventory.csv` and `components.csv` to the GitHub mirror (§10): Milestone 6. The component list CSV download here is the same writer. The uploaded PDFs are **never** exported (third-party documents, D63).
 - A restore page for deleted parts, units and photos: later. Admins can restore with a management command (D52-style), audited.
 - Image editing (crop, rotate), captions in two languages, drag-to-reorder: not planned.
 - `X-Accel-Redirect`/nginx serving: Milestone 7. A setting switch is prepared, see "Images".
@@ -73,7 +73,7 @@ Milestone 4 left four slots for this milestone:
 ## Data model: new app `inventory`
 
 New tables only. Existing tables change in exactly two places, and neither is a data migration:
-- `audit.AuditEvent.action`: new choices, an `AlterField` that emits no SQL (as in `audit` 0002–0005);
+- `audit.AuditEvent.action`: new choices, an `AlterField` that emits no SQL (as in `audit` 0002–0005; one such migration here);
 - **only if Q4 = yes:** a new `logbook.LogImage` table (new rows only, nothing existing touched).
 
 No migration reads or writes existing rows. `import_seed` (a command, not a migration) inserts the seed's parts.
@@ -88,7 +88,7 @@ No migration reads or writes existing rows. `import_seed` (a command, not a migr
 | `revision` | CharField(20), blank | check: blank unless `make = custom` |
 | `mass_g` | DecimalField(8, 1), null | null = not weighed; check `> 0` and `< 100000` |
 | `pa_node` | FK `arch.Node`, null, PROTECT, `related_name="part_types"` | the service accepts live PA-layer nodes only (no cross-table check in SQL) |
-| `datasheet_url` | CharField(500), blank | one validator in the service (see review S8); DB check `Q(datasheet_url="") \| Q(datasheet_url__startswith="https://")` |
+| `datasheet_url` | CharField(500), blank | one validator in the service (see review S8); DB check: empty or matches `^https://` (a regex, because `startswith` ignores case on SQLite and not on PostgreSQL) |
 | `notes` | TextField, blank | ≤ 2000 (form and service) |
 | `in_use` | Bool, default True | |
 | `not_in_use_note` | CharField(200), blank | checks: `in_use OR trim(note) <> ''` and `NOT in_use OR note = ''` |
@@ -140,12 +140,31 @@ Both share one abstract base (`core.images.StoredImage`):
 - The image count is capped per owner in the service (**Q3**).
 - No `ImageField`: it would open the file with Pillow again on every model validation. The pipeline already checks everything.
 
+### `PartDocument` (Q5, D63)
+A datasheet PDF of a part type; several per part.
+
+| Field | Type | Rules |
+|---|---|---|
+| `part_type` | FK PartType, PROTECT, `related_name="documents"` | |
+| `title` | CharField(120) | trimmed, not blank (check) |
+| `source` | CharField(10), `official\|compiled` | check; shown as "Official" / "Compiled by the team" |
+| `file` | CharField(120), unique | `documents/2026/12/<32 hex>.pdf`; random name; check regex, like the photos |
+| `original_name` | CharField(120) | the uploader's file name, sanitised; used only as the download name; not blank (check) |
+| `bytes` | PositiveInteger | check `> 0` |
+| `sha256` | CharField(64) | check: 64 hex digits |
+| `uploaded_by`, `uploaded_at` | | |
+| soft delete fields | | the same complete-delete check; a deleted document is not served (404) |
+
+- At most 5 live documents per part, checked by the service under the part's lock (`MAX_DOCUMENTS_PER_PART`).
+- The bytes are kept exactly as uploaded: a PDF is not re-encoded. That is why it is only ever downloaded, never shown inline.
+
 ### Audit (new `Action` codes; `REASON_REQUIRED` for the deletes)
 - **Part types:** `part_type.create`, `part_type.edit` (only the changed fields; specs as before/after lists), `part_type.delete`.
 - **Units:**
   - `unit.create`, `unit.edit` (label, serial, notes, cycles), `unit.delete`;
   - `unit.move`: the status change, with an optional reason and `after.category`, read by the 3b part-change check.
 - **Images:** `image.add`, `image.delete`. Image events name the owner, and they appear in the part's and the entry's history.
+- **Documents:** `document.add`, `document.delete` (reason required). The target is the part type; the payload has the document's id, title, source, size and sha256, not the uploaded file name.
 - **Seed:** each seeded part type writes `part_type.create` by the system, with `after.source = "seed"`.
 
 `inventory/audit_display.py` registers describers for these codes, for example:
@@ -154,7 +173,7 @@ Both share one abstract base (`core.images.StoredImage`):
 
 ### Constants
 - `MTOW_G = 4000` in `inventory/services.py`, with a comment that the rulebook value moves to rules data in 3b (§10b).
-- `MAX_IMAGES_PER_PART` (**Q3**), `MAX_SPEC_ROWS = 30`.
+- `MAX_IMAGES_PER_PART` (**Q3**), `MAX_DOCUMENTS_PER_PART = 5`, `MAX_SPEC_ROWS = 30`. `DOCUMENT_MAX_BYTES` (20 MB) is a setting, next to the photo limits.
 
 ## Services (`inventory/services.py`, rule 10; each write is `atomic()`, re-checks the role after `select_for_update`, and calls `audit.record`)
 
@@ -169,7 +188,7 @@ Both share one abstract base (`core.images.StoredImage`):
 - **Consistency of "in use" and the unit status** (**Q6**, recommended): a unit can't be `on_aircraft` or `ground` while its part type is not in use, and a part type can't be set to "not in use" while it has such units. The error names the units.
 
 **Reads.**
-- `to_verify(part) -> ["mass", "datasheet", "manufacturer"]`.
+- `to_verify(part) -> ["mass", "datasheet", "manufacturer"]`. "datasheet" is listed only when the part has no link and no live document.
 - `mass_budget()`:
   - `total_g` (Decimal), `margin_g`, `units` (on-aircraft live units of live part types);
   - `unweighed` (part types among them with no mass), and `complete` (no unweighed on-aircraft part);
@@ -187,6 +206,12 @@ Both share one abstract base (`core.images.StoredImage`):
 - `filter_parts(data)`: category, status (any unit has it), in use, to verify, and `q`.
   - `q` is folded and capped at 100 characters and 8 words, matched with one `contains` per word on `search_text`, as `core.search` does.
 - `parts_for_node(node)` and `part_counts_by_node()` feed the PA details card and the diagram's count.
+
+**Documents: `core/documents.py` (Q5, D63).**
+- `check_pdf(file)`: the size first (20 MB, before reading), then the first five bytes must be `%PDF-`. The file name and the browser's content type are ignored. The sha256 is computed in chunks; the file is never read into memory whole.
+- `clean_file_name(name)`: the last path part only; control, format (e.g. right-to-left override) and reserved characters removed; at most 120 characters; always one `.pdf` at the end; "datasheet.pdf" when nothing is left.
+- `core/files.py` holds what photos and documents share: random names, writing under `MEDIA_ROOT`, and deleting the written files when the block that saves their rows fails.
+- `add_document(part, file, title, source)` and `delete_document(part, document, reason)` in `inventory/services.py`: member or admin; lock the part, check the cap, write the row and its audit event. A document is looked up by its part.
 
 **Images: `core/images.py` (also used by the log if Q4).**
 `process_upload(file) -> ProcessedImage | raises ValidationError`:
@@ -214,6 +239,11 @@ Both share one abstract base (`core.images.StoredImage`):
   - resolves the stored path with `safe_join(MEDIA_ROOT, …)` and checks it stays under `MEDIA_ROOT`;
   - returns a `FileResponse` with `Content-Type: image/webp`, `X-Content-Type-Options: nosniff`, `Content-Disposition: inline`, `Cache-Control: private, no-cache`, `Vary: Cookie` and an `ETag` from the sha256, wrapped in `condition(etag_func=…)` for 304s.
   - The path is never taken from the URL. Every viewer may see every photo (no per-owner check, by design).
+- **Downloading a document:** `GET /inventory/documents/<int:pk>/`, a view of its own:
+  - `role_required(Role.VIEWER)`, by id; 404 when the document or its part is deleted or unknown;
+  - `safe_join` as above; the path never comes from the URL;
+  - always `Content-Disposition: attachment` with the sanitised name (Django encodes it), `Content-Type: application/pdf`, `X-Content-Type-Options: nosniff`, `Cache-Control: private, no-cache`, `Vary: Cookie`;
+  - never inline, never from a public URL. There is no switch for either.
 - **Server (Milestone 7):**
   - `MEDIA_ROOT` points outside the code checkout (e.g. `/srv/uav-hub/media`), is owned by the app user and is not world-readable;
   - with `MEDIA_ACCEL_REDIRECT=/protected-media/` set, the view answers with `X-Accel-Redirect` and nginx serves the bytes from an `internal` location (`alias` with a trailing slash, no autoindex, no public `/media/`); Django still sets the content type and nosniff;
@@ -225,9 +255,9 @@ Both share one abstract base (`core.images.StoredImage`):
 
 | Action | viewer | member | admin |
 |---|---|---|---|
-| Read the inventory, part pages, component list, photos, the CSV | ✓ | ✓ | ✓ |
-| Add or edit part types and units, move units, upload photos | – | ✓ | ✓ |
-| Delete a part type, unit or photo (soft, with a reason) | – | **Q7** (recommended ✓) | ✓ |
+| Read the inventory, part pages, component list, photos, the CSV; download documents | ✓ | ✓ | ✓ |
+| Add or edit part types and units, move units, upload photos and documents | – | ✓ | ✓ |
+| Delete a part type, unit, photo or document (soft, with a reason) | – | **Q7** (recommended ✓) | ✓ |
 | Restore, hard-delete (management commands, audited) | – | – | superuser on the command line |
 
 Tests, one per changing view:
@@ -254,7 +284,7 @@ For media: anonymous → sign-in, never the bytes; a deleted image → 404; a pa
    - **Part cards (new component `.part`):**
      - category tag, name, manufacturer · mass, the first photo's thumbnail (400 px, `width`/`height` set, `loading="lazy"` after the first row);
      - the **To verify** badge (`.badge.pending`, the outlined neutral pill, text "To verify: mass, datasheet"; no new colour);
-     - a unit summary ("2 on aircraft · 1 spare");
+     - a unit summary ("2 on aircraft · 1 spare") and, when there are any, a small document count ("2 documents");
      - a part that is not in use is shown greyed (muted ink), with its note.
      - Grid: `repeat(auto-fill, minmax(18rem, 1fr))` on desktop, one column on a phone.
    - **Empty states:** no parts yet (with "Add the first part"), and no parts for these filters.
@@ -264,6 +294,7 @@ For media: anonymous → sign-in, never the bytes; a deleted image → 404; a pa
    - **Photo gallery (new component `.gallery`):** thumbnails link to the full image (no lightbox JS). "Add photos" is a `<input type="file" accept="image/jpeg,image/png,image/webp" multiple>` with a hint (sizes and formats). Each photo has a Delete disclosure.
    - **Facts (`dl.facts`):** manufacturer, mass per unit, PA node chip, datasheet (`rel="noopener noreferrer"`, opens in a new tab, marked as an external link), in use, notes.
    - **Specs:** a `.tbl` of key and value.
+   - **Documents:** a list with the title, Official or Compiled by the team, the size and a **Download** link; an **Add document** form (title, source, a PDF file field with a hint: "PDF, up to 20 MB"); a Delete disclosure with a reason. Targets are 44 px on the phone. Existing components and tokens only.
    - **Units (new component `.unit-row`):**
      - each row has the label, serial, status and notes;
      - a **Move** form (a status select and an optional reason, 44 px controls; a no-JS submit button);
@@ -304,12 +335,13 @@ For media: anonymous → sign-in, never the bytes; a deleted image → 404; a pa
      - the output has no `exif`, `icc_profile` or `xmp` and no GPS, for JPEG, PNG and WEBP input; a Display P3 JPEG comes out in sRGB;
      - random names;
      - rollback removes the files.
-2. **The `inventory` app: models, migrations, audit codes, services, describers, read-only admin.**
-   - Tests: every constraint, the services (permissions, events, the spec parser, the in-use consistency, the mass budget arithmetic in Decimal, the component grouping, the CSV with injection cases and a BOM, the search folding).
-3. **`import_seed` inventory.** Create-only by `seed_key`, everything validated first (unknown PA node, category or status aborts and writes nothing), with the D44 mapping. `later` becomes empty. Tests: idempotent rerun; an edited part is not overwritten.
-4. **The media view and `sweep_media`.** Viewer and up, by id, the headers and 304, 404 for a deleted row or owner. Tests.
-5. **The inventory list:** filters, the mass budget, cards, and the search group. Tests and snapshots.
-6. **The part page:** units, move, add, edit, delete, photo upload and delete, history. The add/edit form. Tests, including the full permission matrix, and snapshots.
+2. **The `inventory` app: models, migrations, audit codes, services, describers, read-only admin.** Includes `PartDocument`, `core/documents.py` and the document services (D63).
+   - Tests: every constraint, the services (permissions, events, the spec parser, the in-use consistency, the mass budget arithmetic in Decimal, the component grouping, the CSV with injection cases and a BOM, the search folding); for documents: a renamed non-PDF, an oversize file, the per-part limit, the name sanitising, the events, the cleanup on failure, and the to-verify rule.
+   - Before the commit: the migration review, every constraint checked on a real PostgreSQL, and the security review of the PDF upload and download rules.
+3. **`import_seed` inventory.** Create-only by `seed_key`, everything validated first (unknown PA node, category or status aborts and writes nothing), with the D44 mapping; the 8 checked parts (D64). `later` becomes empty. Tests: idempotent rerun; an edited part is not overwritten.
+4. **The media view, the document download and `sweep_media`.** Viewer and up, by id, the headers and 304, 404 for a deleted row or owner. `sweep_media` covers photos and documents. Tests: the headers (attachment, type, nosniff, cache) and the 404s of the download, for each role.
+5. **The inventory list:** filters, the mass budget, cards (with the document count), and the search group. Tests and snapshots.
+6. **The part page:** units, move, add, edit, delete, photo upload and delete, document upload, download and delete, history. The add/edit form. Tests, including the full permission matrix, and snapshots.
 7. **The component list and CSV;** the PA details card and the TPM current value. Tests and snapshots (`architecture` PA baselines change).
 8. **(Q4) Photos on log entries.** `LogImage`, the form slot and the gallery. Tests and snapshots.
 9. **Visual scene and the full design QA loop:**
@@ -412,7 +444,7 @@ These override the sections above where they differ; the body above already carr
   - Pillow 13.0.0 moves into `requirements.txt`.
   - Photos are stored as WebP, quality 80.
   - Up to 6 photos per part; log entry photos are in this milestone.
-  - Datasheet PDFs come later.
+  - Datasheet PDFs come later. *(Changed on 2026-12-27, see below.)*
   - "In use" vs unit status: refuse.
   - Members and admins delete, with a reason.
   - The TPM shows take-off mass only.
@@ -423,4 +455,9 @@ These override the sections above where they differ; the body above already carr
   2. The hint under the mass bar says payload items must be added as parts with On aircraft units to be counted, because the 4 kg limit includes the payloads.
   3. The TPM row is matched by a constant key, and a test fails if `data/model.json` loses the "Take-off mass (loaded)" row.
 
-Next: step 1.
+## Changes (Tunay, 2026-12-27)
+
+- **Q5 is now B, yes:** datasheet PDFs are uploaded and downloaded in the app, and the link field stays (D63). The tables and services are in step 2, serving in step 4, the pages in steps 5 and 6.
+- **The seed's inventory** holds the parts as checked on the real items (D64): 8 part types, 10 units, no masses.
+
+Step 1 is done (2026-12-08). Next: step 2.

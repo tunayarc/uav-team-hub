@@ -455,3 +455,29 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Storing the original.
   - `ImageField`: it reopens the file with Pillow on every validation.
   - HEIC support (`pillow-heif`): iOS sends JPEG from a web form.
+
+## D63. Datasheet PDFs are stored as uploaded and only downloaded (2026-12-27, PO decision; Milestone 5; changes Q5 of the plan)
+
+- **Decision:** a part type has up to 5 uploaded PDFs (`PartDocument`) beside its datasheet link.
+  - **Upload:** members and admins. At most 20 MB. The type comes from the content (`%PDF-` at the first byte), never from the name or the browser's content type.
+  - **Source:** each document says whether it is `official` (the manufacturer's) or `compiled` (put together by the team).
+  - **Storage:** the bytes are kept as they are, under `MEDIA_ROOT` with a random name. The uploader's file name is sanitised and used only as the download name.
+  - **Download:** approved viewers and up, by id, always `Content-Disposition: attachment` as `application/pdf` with `nosniff`. Never inline, never a public URL.
+  - **"To verify: datasheet"** clears with a link or a live document.
+  - The files are never committed to git and never exported to the GitHub mirror.
+- **Why:**
+  - Manufacturers' pages move or disappear, and some parts have no page at all; the paper needs the document that was used.
+  - A PDF can carry scripts and cannot be cleaned without a new dependency. As a download it opens in the reader's own program, not in this site's origin.
+  - The documents belong to third parties, so they are not republished in the mirror.
+- **Alternatives rejected:**
+  - Showing the PDF in the page.
+  - Re-writing PDFs with a library: a new dependency, and the file would no longer be the manufacturer's.
+  - Links only.
+
+## D64. The seed's inventory is the checked parts; datasheet weights are not masses (2026-12-27, PO decision; Milestone 5)
+
+- **Decision:** `data/seed_state.json` was edited in place from a check of the real parts (8 part types, 10 units). `mass` stays empty for all of them. The manufacturer's or retailer's weight is a spec line, "Datasheet weight: …".
+- **Why:**
+  - The inventory had never been imported, so no database needs a correction.
+  - The mass budget is compared with the 4 kg elimination limit, so it adds only weighed values. A datasheet weight can leave out cables or a carrier board.
+- **Alternatives rejected:** filling `mass` from the datasheets and marking it as unweighed: a second kind of mass in every sum.

@@ -111,9 +111,9 @@
    "rev": "",
    "pa": "p_fc",
    "mass": "",
-   "ds": "",
-   "specs": "Firmware: ArduPlane\nIMU and barometer: internal",
-   "notes": "Identified from team photos; verify the label.",
+   "ds": "https://www.cubepilot.org/#/cube/specs",
+   "specs": "Processor: STM32H757 + STM32F100\nIMUs: 3 (2 isolated, 1 fixed)\nBarometers: 2 x MS5611\nPWM: 8 MAIN (3.3/5 V), 6 AUX (3.3 V)\nSupply: 4.0-5.5 V\nDatasheet weight: 73 g (scope not stated)",
+   "notes": "Standard Set.",
    "units": [
     {
      "label": "#1",
@@ -125,15 +125,15 @@
   {
    "id": "i2",
    "cat": "sensor",
-   "name": "GNSS + compass module",
-   "mfr": "",
+   "name": "DroneCAN M8N GPS",
+   "mfr": "Holybro",
    "kind": "cots",
    "rev": "",
    "pa": "p_gnss",
    "mass": "",
-   "ds": "",
-   "specs": "",
-   "notes": "Model to be read from the label.",
+   "ds": "https://docs.holybro.com/gps-and-rtk-system/m8n-m9n-m10-gps/dronecan-m9n-m8n/overview",
+   "specs": "Receiver: u-blox NEO-M8N\nCompass: BMM150 or IST8310\nInterface: DroneCAN, JST-GH 4-pin\nSupply: 4.7-5.2 V\nDatasheet weight: 36 g",
+   "notes": "",
    "units": [
     {
      "label": "#1",
@@ -152,8 +152,8 @@
    "pa": "p_jet",
    "mass": "",
    "ds": "",
-   "specs": "Power modes: 7–25 W",
-   "notes": "Identified from team photos; verify which variant.",
+   "specs": "Input: 9-20 V DC\nPower modes (8 GB): 7, 15, 25 W\nOperating temperature (kit): 0-35 C\nDatasheet weight: 175 g",
+   "notes": "Confirm the 8 GB variant. A full 6S pack (25.2 V) must not feed it directly.",
    "units": [
     {
      "label": "#1",
@@ -165,18 +165,23 @@
   {
    "id": "i4",
    "cat": "motor",
-   "name": "SunnySky motor (model TBD)",
+   "name": "X3525-7 KV520",
    "mfr": "SunnySky",
    "kind": "cots",
    "rev": "",
    "pa": "p_mot",
    "mass": "",
-   "ds": "",
-   "specs": "",
-   "notes": "KV and model to be read from the motor. Thrust test planned.",
+   "ds": "https://en.rcsunnysky.com/x-fixedwingseries/1106.html",
+   "specs": "KV: 520\nPoles: 12N14P\nRated voltage: 6-8S\nMax: 1918 W, 76 A for 10 s\nRecommended ESC: 60-80 A\nShaft: 5 mm\nDatasheet weight: 243 g with wire",
+   "notes": "Thrust test planned.",
    "units": [
     {
      "label": "#1",
+     "status": "stock",
+     "notes": ""
+    },
+    {
+     "label": "#2",
      "status": "stock",
      "notes": ""
     }
@@ -185,18 +190,23 @@
   {
    "id": "i5",
    "cat": "esc",
-   "name": "Hobbywing ESC (model TBD)",
+   "name": "Skywalker 80A V2-UBEC",
    "mfr": "Hobbywing",
    "kind": "cots",
    "rev": "",
    "pa": "p_esc",
    "mass": "",
-   "ds": "",
-   "specs": "",
-   "notes": "Current rating to be verified.",
+   "ds": "https://www.hobbywing.com/en/index.php/products/skywalker-v2-series274",
+   "specs": "Continuous: 80 A\nPeak: 100 A\nInput: 3-6S\nBEC: 5 V, 7 A\nSize: 85 x 36 x 9 mm\nDatasheet weight: 79 g",
+   "notes": "",
    "units": [
     {
      "label": "#1",
+     "status": "stock",
+     "notes": ""
+    },
+    {
+     "label": "#2",
      "status": "stock",
      "notes": ""
     }
@@ -206,14 +216,14 @@
    "id": "i6",
    "cat": "battery",
    "name": "6S LiPo 10000 mAh 25C",
-   "mfr": "",
+   "mfr": "Leopard Power",
    "kind": "cots",
    "rev": "",
    "pa": "p_bat",
    "mass": "",
    "ds": "",
-   "specs": "Cells: 6S\nCapacity: 10000 mAh\nDischarge: 25C\nEnergy: 222 Wh (label)",
-   "notes": "Likely oversized for a 4 kg aircraft.",
+   "specs": "Pack: 6S1P, 22.2 V, 222 Wh\nCharge: 1-2C (max 5C)\nSize: 66 x 59 x 168 mm (retailer)\nDatasheet weight: about 1250 g (retailer)",
+   "notes": "Burnt-looking mark on the label; inspect the pack and measure the cells before use. Likely oversized for a 4 kg aircraft.",
    "units": [
     {
      "label": "#1",
@@ -225,15 +235,35 @@
   {
    "id": "i7",
    "cat": "battery",
-   "name": "LiPo 5800 mAh",
-   "mfr": "",
+   "name": "ERC 3S LiPo 5800 mAh",
+   "mfr": "SunPadow",
    "kind": "cots",
    "rev": "",
    "pa": "p_bat",
    "mass": "",
-   "ds": "",
-   "specs": "Capacity: 5800 mAh\nCells: TBD",
-   "notes": "Cell count to be read from the label.",
+   "ds": "https://www.sunpadow.com/sunpadow-erc-plus-lipo-battery-5800mah-11-1v-3s1p-100c_p94.html",
+   "specs": "Pack: 3S1P, 11.1 V, 64.38 Wh\nDischarge: 100C on the label, a retailer lists 50C continuous\nPlug: XT60\nSize: 135 x 44 x 31 mm\nDatasheet weight: 415 g",
+   "notes": "Not for the propulsion motor (6-8S).",
+   "units": [
+    {
+     "label": "#1",
+     "status": "stock",
+     "notes": ""
+    }
+   ]
+  },
+  {
+   "id": "i8",
+   "cat": "radio",
+   "name": "R9DS V2.1 receiver",
+   "mfr": "RadioLink",
+   "kind": "cots",
+   "rev": "",
+   "pa": "p_rx",
+   "mass": "",
+   "ds": "https://www.radiolink.com/r9ds",
+   "specs": "Channels: 9 PWM, or 10 with S.BUS\nSupply: 3.6-12 V (label)\nSize: 43 x 24 x 15 mm\nDatasheet weight: 9 g\nS.BUS output: CH9, to the Cube's RCIN",
+   "notes": "",
    "units": [
     {
      "label": "#1",
