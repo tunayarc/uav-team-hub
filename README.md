@@ -74,6 +74,17 @@ Edit `.env` before running: set `SECRET_KEY` to a random string. This command pr
 python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
 ```
 
+### Uploaded files
+
+Photos and datasheet PDFs are stored under `MEDIA_ROOT` with random names and have no public address: `/media/part/<id>/full|thumb/` and `/inventory/documents/<id>/` look the row up and need a signed-in, approved account. A PDF is always a download. A deleted photo or document is no longer served; its file stays.
+
+```bash
+python manage.py sweep_media           # report files no row names, and rows without a file
+python manage.py sweep_media --delete  # remove the orphan files (audited; --actor names the admin)
+```
+
+Files younger than an hour are never treated as orphans, because an upload writes its files before its rows are saved. Run it only with the database and `MEDIA_ROOT` that belong together.
+
 ## Accounts
 
 - **First admin:** `python manage.py createsuperuser`. It asks for an `@metu.edu.tr` email, first and last name, department code (e.g. `EEE`) and a password of at least 10 characters. This account is approved, has the `admin` role and can sign in straight away.

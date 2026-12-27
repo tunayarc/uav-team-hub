@@ -6,6 +6,7 @@ class InventoryConfig(AppConfig):
     name = "inventory"
 
     def ready(self):
-        from .audit_display import register
+        from . import audit_display, media
 
-        register()
+        audit_display.register()
+        media.register()

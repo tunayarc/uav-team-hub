@@ -15,8 +15,11 @@ class AuditUsageError(RuntimeError):
     """A programming error in how `record()` is called."""
 
 
-def target_ref(target: models.Model) -> tuple[str, str]:
-    """The (target_type, target_id) pair stored for a model instance."""
+def target_ref(target: models.Model | tuple[str, str]) -> tuple[str, str]:
+    """The (target_type, target_id) pair stored for a model instance. A change to something
+    that has no row (the stored files) gives the pair itself."""
+    if isinstance(target, tuple):
+        return target
     if target.pk is None:
         raise AuditUsageError("Save the target before auditing it.")
     return target._meta.label_lower, str(target.pk)
@@ -37,7 +40,7 @@ def record(
     *,
     actor,
     action: str,
-    target: models.Model,
+    target: models.Model | tuple[str, str],
     before: dict | None = None,
     after: dict | None = None,
     reason: str = "",

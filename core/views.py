@@ -4,13 +4,14 @@ says which milestone delivers it."""
 from django.contrib.auth.decorators import login_not_required
 from django.http import HttpResponse
 from django.shortcuts import render
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_safe
 from django.views.generic import TemplateView
 
 from accounts.models import Role
 from accounts.permissions import role_required
 
 from . import search as search_service
+from .media import photo_response
 
 
 @login_not_required
@@ -36,6 +37,12 @@ inventory = placeholder(
     5,
     "part types, units, mass budget against the 4000 g MTOW.",
 )
+
+
+@role_required(Role.VIEWER)
+@require_safe
+def photo(request, kind: str, pk: int, size: str):
+    return photo_response(request, kind, int(pk), size)
 
 
 @role_required(Role.VIEWER)

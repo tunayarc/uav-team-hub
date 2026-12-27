@@ -23,5 +23,6 @@ urlpatterns = [
     path("progress/", include("progress.urls")),
     path("", include("arch.urls")),
     path("", include("logbook.urls")),
+    path("inventory/", include("inventory.urls")),
     path("", include("core.urls")),
 ]

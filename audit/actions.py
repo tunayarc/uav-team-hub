@@ -45,6 +45,7 @@ class Action(models.TextChoices):
     IMAGE_DELETE = "image.delete", "Deleted a photo"
     DOCUMENT_ADD = "document.add", "Added a document"
     DOCUMENT_DELETE = "document.delete", "Deleted a document"
+    MEDIA_SWEEP = "media.sweep", "Removed orphan files"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them
