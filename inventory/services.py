@@ -265,6 +265,76 @@ def _check_name_free(name: str, revision: str, *, exclude: int | None = None) ->
         raise ValidationError({"name": NAME_TAKEN})
 
 
+# --- what the seed creates (inventory.seed) ----------------------------------------------
+
+
+@dataclass(frozen=True)
+class CheckedPart:
+    fields: dict
+    specs: list[tuple[str, str]]
+
+
+@dataclass(frozen=True)
+class CheckedUnit:
+    fields: dict  # label, serial, notes, cycles, status
+
+
+def check_new_part(data: dict, specs: str = "") -> CheckedPart:
+    """The same checks as `create_part_type`, without writing."""
+    return CheckedPart(_clean_part(data), parse_specs(specs))
+
+
+def check_new_unit(part: CheckedPart, label, status, notes="") -> CheckedUnit:
+    """A unit of a part that does not exist yet."""
+    unsaved = PartType(**part.fields)
+    _check_status(unsaved, status)
+    fields = _unit_texts(label, "", notes)
+    return CheckedUnit({**fields, "cycles": None, "status": Status(status).value})
+
+
+def seeding():
+    """The transaction around a whole seed run."""
+    return _write()
+
+
+def is_seeded(seed_key: str) -> bool:
+    """Deleted parts count: a part the team removed does not come back."""
+    return PartType.objects.filter(seed_key=seed_key).exists()
+
+
+def has_part_named(part: CheckedPart) -> bool:
+    try:
+        _check_name_free(part.fields["name"], part.fields["revision"])
+    except ValidationError:
+        return True
+    return False
+
+
+def create_seeded_part(seed_key: str, checked: CheckedPart, units: list[CheckedUnit]) -> PartType:
+    """A part and its units from the seed file. The actor is the system: no role to check.
+    Call inside `seeding()`."""
+    part = PartType.objects.create(seed_key=seed_key, **checked.fields)
+    _write_specs(part, checked.specs)
+    record(
+        actor=None,
+        action=Action.PART_TYPE_CREATE,
+        target=part,
+        after={**part_snapshot(part, checked.specs), "source": "seed"},
+    )
+    for one in units:
+        unit = Unit.objects.create(
+            part_type=part, seed_key=f"{seed_key}{one.fields['label']}", **one.fields
+        )
+        record(
+            actor=None,
+            action=Action.UNIT_CREATE,
+            target=unit,
+            after={**_unit_snapshot(unit, part), "source": "seed"},
+        )
+    rebuild_search_text(part)
+    return part
+
+
 # --- the shape of a part and a unit as audit sees them -----------------------------------
 
 
@@ -453,13 +523,16 @@ def next_unit_label(part: PartType) -> str:
     return f"#{max(numbers, default=0) + 1}"
 
 
-def _clean_unit(part: PartType, label, serial, notes, cycles, *, exclude=None) -> dict:
-    out = {
+def _unit_texts(label, serial, notes) -> dict:
+    return {
         "label": _text(label, LABEL_LENGTH, "label", "the label", required="Give a label."),
         "serial": _text(serial, SERIAL_LENGTH, "serial", "the serial number"),
         "notes": _text(notes, UNIT_NOTES_LENGTH, "notes", "the notes"),
-        "cycles": None,
     }
+
+
+def _clean_unit(part: PartType, label, serial, notes, cycles, *, exclude=None) -> dict:
+    out = {**_unit_texts(label, serial, notes), "cycles": None}
     if cycles not in (None, ""):
         if part.category != Category.BATTERY:
             raise ValidationError({"cycles": "Only a battery has a cycle count."})

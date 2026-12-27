@@ -3,8 +3,8 @@
 The prototype stored a tick as a date with no person, so a seeded tick has no
 `checked_by` and is shown as "imported" (D53). A tick is set only on an item that
 is not ticked yet, and the seed never unticks: running it again changes nothing.
-The log (`log`) is imported by `logbook.seed` (Milestone 4); the inventory (`inv`) arrives
-in Milestone 5.
+The log (`log`) is imported by `logbook.seed` and the inventory (`inv`) by
+`inventory.seed`; all of it in one transaction.
 """
 
 import json
@@ -17,6 +17,7 @@ from django.utils import timezone
 
 from audit.actions import Action
 from audit.services import record
+from inventory import seed as inventory_seed
 from logbook import seed as log_seed
 
 from .models import ITEM_TEXT_MAX, Item, Origin, Phase
@@ -36,7 +37,10 @@ class SeedResult:
     added: list[str] = field(default_factory=list)
     logged: list[str] = field(default_factory=list)
     log_existing: list[str] = field(default_factory=list)
-    later: list[str] = field(default_factory=list)
+    parts: list[str] = field(default_factory=list)
+    units: int = 0
+    parts_existing: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
 
 
 def load(path) -> dict:
@@ -58,8 +62,9 @@ def apply(data: dict, *, actor=None) -> SeedResult:
     if extra and actor is None:
         raise SeedFileError("The seed has extra items: give --actor, the admin who adds them.")
     log_entries = data.get("log", [])
-    log_seed.parse(log_entries)  # check the whole log before anything is written
-    result.later = [name for name in ("inv",) if data.get(name)]
+    log_seed.parse(log_entries)  # check the whole log and inventory before anything is written
+    parts = data.get("inv", [])
+    inventory_seed.parse(parts)
     with transaction.atomic():
         for key, day in sorted(checks.items()):
             try:
@@ -111,4 +116,7 @@ def apply(data: dict, *, actor=None) -> SeedResult:
             result.added.append(text)
         logged = log_seed.apply(log_entries)
         result.logged, result.log_existing = logged.created, logged.existing
+        stocked = inventory_seed.apply(parts)
+        result.parts, result.units = stocked.created, stocked.units
+        result.parts_existing, result.warnings = stocked.existing, stocked.warnings
     return result

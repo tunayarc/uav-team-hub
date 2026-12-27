@@ -23,7 +23,7 @@ def test_seed_ticks_the_thirteen_items_once(imported, new_events):
     assert events[0].after["source"] == "seed"
 
     call_command("import_seed", "data/seed_state.json")
-    assert len(new_events()) == 13 + 7  # the ticks, and the log's seven entries
+    assert len(new_events()) == 13 + 7 + 8 + 10  # ticks, log entries, parts and units: once
 
 
 def test_seed_never_unticks_or_overwrites(imported, member):

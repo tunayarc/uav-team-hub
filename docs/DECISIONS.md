@@ -481,3 +481,9 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The inventory had never been imported, so no database needs a correction.
   - The mass budget is compared with the 4 kg elimination limit, so it adds only weighed values. A datasheet weight can leave out cables or a carrier board.
 - **Alternatives rejected:** filling `mass` from the datasheets and marking it as unweighed: a second kind of mass in every sum.
+
+## D65. The inventory seed skips a part that is already there under its name (2026-12-28; Milestone 5)
+
+- **Decision:** `import_seed` creates a part and its units only when no part has its `seed_key` (deleted parts included) and no live part has its name and revision. The second case prints a warning and the rest of the seed is imported.
+- **Why:** the team may add a real part by hand before the seed is run. That must not block the ticks and the log, and must not make a second row.
+- **Alternatives rejected:** aborting the whole seed; merging the seed's units into the hand-made part (it would guess which physical pieces are the same).
