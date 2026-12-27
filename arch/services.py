@@ -56,7 +56,11 @@ def _check_owner(subteam: str, person) -> str:
 def _set_owner(actor, model, pk, subteam, person, action, *, request=None):
     _require_member(actor)
     with transaction.atomic():
-        obj = model.objects.select_for_update().select_related("layer", "owner_person").get(pk=pk)
+        obj = (
+            model.objects.select_for_update(of=("self",))
+            .select_related("layer", "owner_person")
+            .get(pk=pk)
+        )
         if not obj.can_have_owner:
             raise ValidationError("Only LA and PA elements and PA interfaces have owners.")
         if person is not None:

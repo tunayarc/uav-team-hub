@@ -260,7 +260,8 @@ def create_entry(actor, data: dict, results=(), measurements=(), info=(), *, req
 
 def _locked(pk) -> LogEntry:
     try:
-        return LogEntry.objects.live().select_for_update().select_related("node").get(pk=pk)
+        entries = LogEntry.objects.live().select_for_update(of=("self",))
+        return entries.select_related("node").get(pk=pk)
     except LogEntry.DoesNotExist:
         raise ValidationError("That entry no longer exists. Reload the page.") from None
 
