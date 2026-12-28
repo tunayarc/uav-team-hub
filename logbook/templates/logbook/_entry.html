@@ -14,7 +14,7 @@ Expects `item` (a LogEntry with `can_edit`, `open`, and for the open one `histor
         {% if item.node %}<div><dt>Element</dt><dd><a class="chip" href="{% url 'architecture' %}?layer={{ item.node.layer.key }}&amp;node={{ item.node.key }}#details"><span class="ly ly-{{ item.node.layer.key }}" aria-hidden="true">{{ item.node.layer.code }}</span>{{ item.node.label }}</a></dd></div>{% endif %}
         {% if item.configuration %}<div><dt>Configuration</dt><dd>{{ item.configuration }}</dd></div>{% endif %}
         {% for r in item.results.all %}{% if forloop.first %}<div class="wide"><dt>Results</dt><dd><ul class="plain">{% endif %}<li><span class="st st-{{ r.status }}"><svg class="i" aria-hidden="true"><use href="#i-{{ r.status }}"/></svg>{{ r.get_result_display }}</span> {{ r.capability.label }}</li>{% if forloop.last %}</ul></dd></div>{% endif %}{% endfor %}
-        {% for m in item.measurements.all %}{% if forloop.first %}<div class="wide"><dt>Measured</dt><dd><ul class="plain">{% endif %}<li>{{ m.type.label }}: <b>{{ m.value|floatformat:"-3" }}</b> {{ m.type.unit }}</li>{% if forloop.last %}</ul></dd></div>{% endif %}{% endfor %}
+        {% for m in item.measurements.all %}{% if forloop.first %}<div class="wide"><dt>Measured</dt><dd><ul class="plain">{% endif %}<li>{{ m.type.label }}: <b>{{ m.value|measured }}</b> {{ m.type.unit }}</li>{% if forloop.last %}</ul></dd></div>{% endif %}{% endfor %}
         {% for i in item.info_rows.all %}{% if forloop.first %}<div class="wide"><dt>Other values</dt><dd><ul class="plain">{% endif %}<li>{{ i.key }}: {{ i.value }}{% if i.unit %} {{ i.unit }}{% endif %}</li>{% if forloop.last %}</ul></dd></div>{% endif %}{% endfor %}
         <div><dt>By</dt><dd>{% if item.author %}<a href="{% url 'person' item.author.pk %}">{{ item.author.credit }}</a>{% else %}{{ item.author_label }} <span class="muted">(imported)</span>{% endif %}</dd></div>
         <div><dt>Added</dt><dd>{{ item.created_at|human }}</dd></div>
@@ -23,7 +23,7 @@ Expects `item` (a LogEntry with `can_edit`, `open`, and for the open one `histor
       </dl>
       {% if item.history %}
       <div>
-        <h4 class="tl-rh">History</h4>
+        <h3 class="tl-rh">History</h3>
         <ul class="plain hist">{% for e in item.history %}<li><a href="{% url 'activity-event' e.pk %}">{{ e.get_action_display }}</a> · {{ e.actor.full_name|default:"System" }} · {{ e.at|human }}{% if e.reason %} <span class="tl-reason">“{{ e.reason }}”</span>{% endif %}</li>{% endfor %}</ul>
       </div>
       {% endif %}

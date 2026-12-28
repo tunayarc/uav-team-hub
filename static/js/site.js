@@ -81,6 +81,11 @@
       const open = form.classList.toggle("open");
       button.setAttribute("aria-expanded", String(open));
     });
+    // Say how many are left; the list itself would be read out whole.
+    const said = document.createElement("p");
+    said.className = "sr";
+    said.setAttribute("role", "status");
+    form.append(said);
     let pending;
     form.addEventListener("change", async () => {
       const query = new URLSearchParams([...new FormData(form)].filter(([, v]) => v !== ""));
@@ -97,11 +102,20 @@
           if (fresh && old) old.replaceWith(fresh);
         }
         history.replaceState(null, "", url);
+        said.textContent = document.getElementById("results")?.dataset.status || "";
         document.dispatchEvent(new CustomEvent("hub:swapped", { detail: { parts } }));
       } catch (error) {
         if (error.name !== "AbortError") window.location.assign(url);
       }
     });
+  });
+
+  // Warn before leaving a long form with unsaved changes (not when saving).
+  document.querySelectorAll("form[data-guard]").forEach((form) => {
+    let dirty = false;
+    form.addEventListener("input", () => { dirty = true; });
+    form.addEventListener("submit", () => { dirty = false; });
+    window.addEventListener("beforeunload", (e) => { if (dirty) e.preventDefault(); });
   });
 
   // A form that failed shows its error inside itself (D55). Put focus on the field it is

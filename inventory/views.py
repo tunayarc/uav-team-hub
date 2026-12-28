@@ -213,7 +213,7 @@ def _initial(part: PartType) -> dict:
         "mass_g": (
             ""
             if part.mass_g is None
-            else services.grams(part.mass_g).removesuffix(" g").replace(",", "")
+            else services.grams(part.mass_g).removesuffix("\u00a0g").replace(",", "")
         ),
         "pa_node": part.pa_node_id or "",
         "specs": "\n".join(f"{row.key}: {row.value}" for row in part.specs.all()),

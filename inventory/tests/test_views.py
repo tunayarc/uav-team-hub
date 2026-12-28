@@ -12,7 +12,7 @@ from inventory.services import MassBudget, Unweighed
 def page(client, **query) -> str:
     response = client.get(reverse("inventory"), query)
     assert response.status_code == 200
-    return response.content.decode()
+    return response.content.decode().replace("\u00a0", " ")
 
 
 def names(client, **query) -> list[str]:
@@ -38,7 +38,9 @@ def test_the_mass_is_never_described_as_better_than_it_is(total, weighed, mass, 
     missing = [] if weighed else [Unweighed(1, "ESC", 1)]
     budget = MassBudget(Decimal(total), 1, missing)
 
-    assert (budget.mass_text, budget.margin_text) == (mass, margin)
+    texts = (budget.mass_text, budget.margin_text)
+    assert tuple(text.replace("\u00a0", " ") for text in texts) == (mass, margin)
+    assert not any(" g" in text for text in texts), "a number and its unit stay on one line"
     assert "at least" not in margin or budget.over
 
 

@@ -176,7 +176,7 @@ def test_the_part_page_shows_everything(member_client, scene):
 
     for text in (
         "6S LiPo 10000 mAh",
-        "1,250 g",
+        "1,250\u00a0g",
         "Datasheet · example.com ↗",
         'rel="noopener noreferrer"',
         "Store at 3.8 V per cell.",
@@ -353,3 +353,14 @@ def test_the_part_page_queries_do_not_grow_with_its_units_and_files(
         services.add_document(member, scene.part.pk, pdf(), f"Extra {n}", "official")
 
     assert queries() == one
+
+
+def test_the_history_says_a_repeated_action_once(viewer_client, member, make_part, photo, pdf):
+    part = make_part()
+    services.add_photos(member, part.pk, [photo(), photo()])
+    services.add_document(member, part.pk, pdf(), "Manual", "official")
+    services.add_document(member, part.pk, pdf(), "Test sheet", "compiled")
+
+    html = viewer_client.get(url("part", part.pk)).content.decode()
+
+    assert ", then added a photo ×2 and added a document ×2</span>" in html

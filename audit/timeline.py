@@ -8,6 +8,7 @@ keeps every record, so nothing in the audit trail is hidden. A fixed number of
 queries per page, whatever the number of events.
 """
 
+from collections import Counter
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta
 
@@ -95,12 +96,14 @@ class Item:
 
     @property
     def extras(self) -> list[str]:
+        """What else was done, in order; the same thing twice is said once, with "×2"."""
         takes = self.lead.takes_qualifiers
-        return [
+        said = Counter(
             r.phrase.short or r.phrase.verb
             for r in self.records[1:]
             if not (takes and r.phrase.qualifier)
-        ]
+        )
+        return [f"{text} ×{n}" if n > 1 else text for text, n in said.items()]
 
     @property
     def changes(self) -> list:

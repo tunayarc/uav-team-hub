@@ -836,8 +836,8 @@ def parts_to_verify(parts):
 
 
 def grams(value: Decimal) -> str:
-    """ "1,840 g", or "1,840.5 g" when there is a decimal."""
-    return f"{value.quantize(Decimal('0.1')):,f}".removesuffix(".0") + " g"
+    """ "1,840 g", or "1,840.5 g" when there is a decimal. The space never breaks."""
+    return f"{value.quantize(Decimal('0.1')):,f}".removesuffix(".0") + "\u00a0g"
 
 
 def kilograms(value: Decimal) -> str:

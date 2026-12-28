@@ -7,6 +7,7 @@ When the change is intended, update the baselines with
 `pytest visual --update-snapshots`, look at every updated image, and commit them.
 """
 
+import re
 import sys
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
@@ -28,6 +29,7 @@ from audit.models import AuditEvent  # noqa: E402
 from deadlines import services as calendar  # noqa: E402
 from deadlines.models import Deadline, Kind  # noqa: E402
 
+from . import photos  # noqa: E402
 from .conftest import NOW  # noqa: E402
 
 VIEWPORTS = {"phone": (390, 844), "desktop": (1440, 900)}
@@ -173,9 +175,9 @@ def model(scene, clock):
 
 
 @pytest.fixture
-def logged(model, scene, clock):
-    """Four test entries on top of the seed log: results, a measurement, a Turkish text, one
-    edited by an admin with a reason, one deleted."""
+def logged(model, scene, clock, media):
+    """Four test entries on top of the seed log: results, a measurement, photos, a Turkish text,
+    one edited by an admin with a reason, one deleted."""
     from arch.models import Capability
     from logbook import services as log
     from logbook.models import MeasurementType
@@ -195,6 +197,7 @@ def logged(model, scene, clock):
         [(cap["fs"], "success")],
         [(kind["failsafe_reaction"], "3.2")],
         [("Battery", "4S 5200", "mAh")],
+        photos=[photos.upload(photos.field), photos.upload(photos.flight_controller)],
     )
     clock.at = _at(4, 9, 30)
     log.create_entry(
@@ -224,7 +227,101 @@ def logged(model, scene, clock):
     clock.at = NOW
 
 
-LOGGED_PAGES = {"log", "log-filtered", "log-entry", "analysis"}
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = tmp_path
+
+
+@pytest.fixture
+def equipped(model, scene, clock, media):
+    """The seed's parts put to work: a weighed battery with three units in different places,
+    photos and documents; a part on the aircraft nobody weighed yet; an own design; a part
+    that is not in use."""
+    from arch.models import Node
+    from inventory import services as inventory
+    from inventory.models import PartType
+
+    deniz = User.objects.get(pk=scene.deniz.pk)
+
+    def part(key):
+        return PartType.objects.get(seed_key=key)
+
+    def weigh(key, mass, **extra):
+        row = part(key)
+        names = ["category", "name", "manufacturer", "make", "revision", "pa_node"]
+        names += ["datasheet_url", "notes", "in_use"]
+        data = {name: getattr(row, name) for name in names}
+        specs = "\n".join(f"{s.key}: {s.value}" for s in row.specs.all())
+        inventory.update_part_type(deniz, row.pk, {**data, "mass_g": mass, **extra}, specs)
+
+    def move(key, label, status, reason=""):
+        row = part(key)
+        inventory.move_unit(deniz, row.pk, row.units.get(label=label).pk, status, reason)
+
+    clock.at = _at(3, 9, 20)
+    for key, mass in [("i1", "73"), ("i3", "176.5"), ("i4", "243"), ("i5", "79"), ("i6", "1248")]:
+        weigh(key, mass)
+    move("i1", "#1", "on_aircraft")
+    move("i2", "#1", "on_aircraft")
+    move("i4", "#1", "on_aircraft")
+    move("i5", "#1", "on_aircraft")
+    move("i8", "#1", "ground", "Bench receiver for the failsafe tests")
+
+    clock.at = _at(3, 15, 5)
+    battery = part("i6")
+    first = battery.units.get(label="#1")
+    inventory.update_unit(
+        deniz, battery.pk, first.pk, "#1", "LP-2611-0043", "Burnt-looking mark on the label", "31"
+    )
+    move("i6", "#1", "faulty", "One cell 0.3 V below the others after charging")
+    inventory.add_unit(deniz, battery.pk, "", "on_aircraft", "LP-2611-0044", "", "12")
+    inventory.add_unit(deniz, battery.pk, "", "spare", "", "Kapasite testi yapılacak", "0")
+
+    clock.at = _at(4, 11, 45)
+    shots = [photos.battery, photos.battery_label]
+    inventory.add_photos(deniz, battery.pk, [photos.upload(shot) for shot in shots])
+    inventory.add_photos(deniz, part("i4").pk, [photos.upload(photos.motor)])
+    inventory.add_photos(deniz, part("i1").pk, [photos.upload(photos.flight_controller)])
+    for name, title, source, size in [
+        ("leopard-6s-10000.pdf", "Leopard Power 6S 10000 mAh, retailer sheet", "official", 412),
+        ("6s-capacity-test.pdf", "Kapasite ve iç direnç ölçümleri", "compiled", 1290),
+    ]:
+        document = photos.pdf(name, title, size)
+        inventory.add_document(deniz, battery.pk, document, title, source)
+
+    clock.at = _at(5, 13, 10)
+    airframe = {"category": "airframe", "name": "Centre wing segment", "make": "custom"}
+    wing = inventory.create_part_type(
+        deniz,
+        {**airframe, "revision": "B", "mass_g": "612.5", "manufacturer": "Our team"},
+        "Span: 800 mm\nSpar: carbon tube, 16 mm",
+    )
+    inventory.add_unit(deniz, wing.pk, "", "on_aircraft")
+    old = {"category": "fc", "name": "Pixhawk 2.4.8", "mass_g": "38", "in_use": False}
+    inventory.create_part_type(
+        deniz,
+        {
+            **old,
+            "not_in_use_note": "Replaced by the Cube Orange+",
+            "pa_node": Node.objects.get(key="p_fc"),
+        },
+    )
+    clock.at = NOW
+
+
+LOGGED_PAGES = {"log", "log-filtered", "log-entry", "log-photos", "analysis"}
+
+# Pages that show parts at work: photos, documents, units in every kind of place.
+EQUIPPED_PAGES = {
+    "architecture-sa",
+    "architecture-pa",
+    "inventory",
+    "inventory-filtered",
+    "inventory-over",
+    "inventory-part",
+    "inventory-edit",
+    "components",
+}
 
 # Pages that show the system model: their scene imports it.
 MODEL_PAGES = {
@@ -239,10 +336,14 @@ MODEL_PAGES = {
     "log-new",
     "log-new-test",
     "log-entry",
+    "log-photos",
     "analysis",
     "inventory",
+    "inventory-filtered",
+    "inventory-over",
     "inventory-part",
     "inventory-new",
+    "inventory-edit",
     "components",
 }
 
@@ -256,13 +357,17 @@ PAGES = {
     "log": ("admin", "/log/"),
     "log-filtered": ("admin", "/log/?lang=tr"),
     "log-entry": ("admin", lambda s: f"/log/?open={_seed_entry_pk()}"),
+    "log-photos": ("admin", lambda s: f"/log/?open={_photo_entry_pk()}"),
     "log-new": ("admin", "/log/new/"),
     "log-new-test": ("admin", "/log/new/?type=test&capability=fs"),
     "analysis": ("admin", "/analysis/"),
     "inventory": ("admin", "/inventory/"),
+    "inventory-filtered": ("admin", "/inventory/?category=battery"),
+    "inventory-over": ("admin", lambda s: _overweight(s, "/inventory/?status=on_aircraft")),
     "inventory-part": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/"),
     "inventory-new": ("admin", "/inventory/new/"),
-    "components": ("admin", lambda s: _equipped("/inventory/components/")),
+    "inventory-edit": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/edit/"),
+    "components": ("admin", "/inventory/components/"),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -286,22 +391,26 @@ def _seed_entry_pk() -> int:
     return LogEntry.objects.get(seed_key="l1").pk
 
 
+def _photo_entry_pk() -> int:
+    from logbook.models import LogEntry
+
+    return LogEntry.objects.get(title="Failsafe bench test").pk
+
+
 def _seed_part_pk() -> int:
     from inventory.models import PartType
 
-    return PartType.objects.get(seed_key="i4").pk
+    return PartType.objects.get(seed_key="i6").pk
 
 
-def _equipped(path: str) -> str:
-    """The seed has nothing fitted yet; put some units to work so the lists have rows."""
-    from inventory.models import PartType, Unit
+def _overweight(scene: Scene, path: str) -> str:
+    """One heavy part more, so the mass on the aircraft passes the limit."""
+    from inventory import services as inventory
 
-    weighed = PartType.objects.get(seed_key="i4")
-    weighed.mass_g = 243
-    weighed.save(update_fields=["mass_g"])
-    units = Unit.objects.live()
-    units.filter(part_type__seed_key__in=["i1", "i4"]).update(status="on_aircraft")
-    units.filter(part_type__seed_key="i2").update(status="ground")
+    data = {"category": "airframe", "name": "Fuselage segment", "make": "custom"}
+    data |= {"revision": "A", "mass_g": "2140"}
+    part = inventory.create_part_type(scene.admin, data)
+    inventory.add_unit(scene.admin, part.pk, "", "on_aircraft")
     return path
 
 
@@ -314,8 +423,43 @@ def _client(who: str | None, scene: Scene) -> Client:
     return client
 
 
-def _serve(html: bytes):
-    """Answer the browser: the page Django rendered, and static files from disk.
+def _response(name: str, scene: Scene, request):
+    """The scene the page needs, then the page: (its path, the client, the response)."""
+    who, path = PAGES[name]
+    if name in MODEL_PAGES:
+        request.getfixturevalue("model")
+    if name in LOGGED_PAGES:
+        request.getfixturevalue("logged")
+    if name in EQUIPPED_PAGES:
+        request.getfixturevalue("equipped")
+    if callable(path):
+        path = path(scene)
+    client = _client(who, scene)
+    response = client.get(path)
+    assert response.status_code == 200, f"{path} answered {response.status_code}"
+    return path, client, response
+
+
+PHOTO_SRC = re.compile(r'src="(/media/[^"]+)"')
+
+
+def _photos(client: Client, html: bytes) -> dict[str, bytes]:
+    """The photos the page shows, through the app's own view with the viewer's session."""
+    found = {}
+    for path in PHOTO_SRC.findall(html.decode()):
+        answer = client.get(path)
+        assert answer.status_code == 200, f"{path} answered {answer.status_code}"
+        found[path] = b"".join(answer.streaming_content)
+    return found
+
+
+# Every photo in an open part of the page has arrived (a lazy one in a closed entry never does).
+PHOTOS_SHOWN = """[...document.images].every(
+  i => !i.checkVisibility() || (i.complete && i.naturalWidth > 0))"""
+
+
+def _serve(html: bytes, media: dict[str, bytes] | None = None):
+    """Answer the browser: the page Django rendered, its photos, and static files from disk.
 
     The page is rendered before the browser opens: Playwright calls this handler
     in another greenlet, which would get its own database connection and not see
@@ -323,6 +467,13 @@ def _serve(html: bytes):
 
     def handle(route):
         path = urlsplit(route.request.url).path
+        if path.startswith("/media/"):
+            body = (media or {}).get(path)
+            if body is None:
+                route.fulfill(status=404, body="")
+            else:
+                route.fulfill(status=200, content_type="image/webp", body=body)
+            return
         if not path.startswith(settings.STATIC_URL):
             route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
             return
@@ -347,15 +498,8 @@ def test_wide_page(name, size, theme, scene, browser, assert_snapshot, request):
 
 
 def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, request):
-    who, path = PAGES[name]
-    if name in MODEL_PAGES:
-        request.getfixturevalue("model")
-    if name in LOGGED_PAGES:
-        request.getfixturevalue("logged")
-    if callable(path):
-        path = path(scene)
-    response = _client(who, scene).get(path)
-    assert response.status_code == 200, f"{path} answered {response.status_code}"
+    path, client, response = _response(name, scene, request)
+    media = _photos(client, response.content)
 
     width, height = size
     context = browser.new_context(
@@ -365,7 +509,7 @@ def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, requ
     )
     try:
         page = context.new_page()
-        page.route("http://testserver/**", _serve(response.content))
+        page.route("http://testserver/**", _serve(response.content, media))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.fonts.ready")
         # A screen as tall as the page: fixed and sticky parts (top bar, tab bar,
@@ -376,6 +520,7 @@ def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, requ
                 break
             page.set_viewport_size({"width": width, "height": tall})
         page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_function(PHOTOS_SHOWN)
         assert_snapshot(
             page.screenshot(animations="disabled", caret="hide"),
             name=f"{name}-{viewport}-{theme}-{sys.platform}.png",
@@ -426,6 +571,16 @@ SMALL_TARGETS = r"""() => {
         + ` ${Math.round(box.width)}x${Math.round(box.height)}`);
     }
   }
+  // The parts of an item's summary line, and the buttons beside a heading, keep apart.
+  for (const row of document.querySelectorAll('.tl-i > details > summary, .secthead, .list-acts')) {
+    const boxes = [...row.children].map(c => c.getBoundingClientRect()).filter(r => r.width);
+    boxes.forEach((p, i) => boxes.slice(i + 1).forEach((q) => {
+      const apart = p.left >= q.right - 1 || q.left >= p.right - 1
+        || p.top >= q.bottom - 1 || q.top >= p.bottom - 1;
+      if (!apart)
+        out.push(`overlap in: ${row.textContent.trim().replace(/\s+/g, ' ').slice(0, 60)}`);
+    }));
+  }
   return out;
 }"""
 
@@ -433,18 +588,14 @@ SMALL_TARGETS = r"""() => {
 @pytest.mark.parametrize("width", [320, 390])
 @pytest.mark.parametrize("name", PAGES)
 def test_phone_rules(name, width, scene, browser, request):
-    who, path = PAGES[name]
-    if name in MODEL_PAGES:
-        request.getfixturevalue("model")
-    if callable(path):
-        path = path(scene)
-    response = _client(who, scene).get(path)
+    path, client, response = _response(name, scene, request)
+    media = _photos(client, response.content)
     context = browser.new_context(
         viewport={"width": width, "height": 800}, is_mobile=True, has_touch=True
     )
     try:
         page = context.new_page()
-        page.route("http://testserver/**", _serve(response.content))
+        page.route("http://testserver/**", _serve(response.content, media))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
@@ -479,16 +630,12 @@ FILL = """() => {
 @pytest.mark.parametrize("name", PAGES)
 def test_desktop_fills_the_window(name, width, scene, browser, request):
     """DESIGN.md §4: no empty band at any desktop width; the title block meets the right padding."""
-    who, path = PAGES[name]
-    if name in MODEL_PAGES:
-        request.getfixturevalue("model")
-    if callable(path):
-        path = path(scene)
-    response = _client(who, scene).get(path)
+    path, client, response = _response(name, scene, request)
+    media = _photos(client, response.content)
     context = browser.new_context(viewport={"width": width, "height": 900})
     try:
         page = context.new_page()
-        page.route("http://testserver/**", _serve(response.content))
+        page.route("http://testserver/**", _serve(response.content, media))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.fonts.ready")
         got = page.evaluate(FILL)
@@ -601,5 +748,27 @@ def test_capability_chips_cycle_through_the_results(viewport, scene, browser, re
         grid = page.locator("#results-grid").bounding_box()
         if viewport == "phone":
             assert grid["height"] < height * 0.55, grid
+    finally:
+        context.close()
+
+
+def test_filtering_tells_a_screen_reader_how_many_are_left(scene, browser, request):
+    """WCAG 4.1.3: the count is announced, not the whole list."""
+    request.getfixturevalue("equipped")
+    client = _client("admin", scene)
+    everything = client.get("/inventory/").content
+    batteries = client.get("/inventory/?category=battery").content
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(everything))
+        page.route("http://testserver/inventory/?*", _serve(batteries))
+        page.goto("http://testserver/inventory/")
+        status = page.locator("form.filters [role=status]")
+        assert status.inner_text() == ""
+        page.locator("select[name=category]").select_option("battery")
+        page.wait_for_function("document.querySelector('form.filters [role=status]').textContent")
+        assert status.inner_text() == "2 parts"
+        assert page.locator(".parts > .part").count() == 2
     finally:
         context.close()

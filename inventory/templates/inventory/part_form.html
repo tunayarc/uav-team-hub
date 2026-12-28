@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<form method="post" class="lf partform"{% if not part %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
+<form method="post" class="lf partform" data-guard{% if not part %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
   {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
   {% include "logbook/_field.html" with field=form.category %}
   {% include "logbook/_field.html" with field=form.name %}

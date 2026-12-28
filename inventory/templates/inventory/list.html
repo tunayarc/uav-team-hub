@@ -19,7 +19,7 @@
   </div>
 </form>
 {% endif %}
-<div id="results" aria-live="polite">
+<div id="results" data-status="{{ cards|length }} part{{ cards|length|pluralize }}">
 {% if cards %}
 <ul class="parts">
   {% for card in cards %}{% include "inventory/_card.html" %}{% endfor %}

@@ -326,3 +326,13 @@ def test_a_test_entry_needs_at_least_one_result(member_client, imported):
     assert not LogEntry.objects.filter(title="No result").exists()
     other = member_client.post(reverse("log-new"), form(type="issue", title="No result"))
     assert other.status_code == 302
+
+
+def test_a_measured_value_reads_as_it_was_entered():
+    from decimal import Decimal
+
+    from logbook.templatetags.logbook_ui import measured
+
+    assert measured(Decimal("3.200")) == "3.2"
+    assert measured(Decimal("1200.000")) == "1200"
+    assert measured(Decimal("0.000")) == "0"

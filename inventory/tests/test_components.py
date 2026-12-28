@@ -37,6 +37,7 @@ def rows(client) -> list[list[str]]:
 
 def test_the_list_groups_the_parts_in_use(viewer_client, fleet):
     html = viewer_client.get(reverse("inventory-components")).content.decode()
+    html = html.replace("\u00a0", " ")
 
     aircraft, ground = html.split('id="ground-h"')
     assert "=Pil Ş" in aircraft and "2 on aircraft" in aircraft and "2,500 g" in aircraft

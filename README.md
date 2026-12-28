@@ -14,7 +14,9 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 1 (skeleton): done.
 - Milestone 2 (users and audit): sign-up and sign-in (email + password for @metu.edu.tr addresses, or Google), admin approval, roles, the Team page and the Activity page.
 - Design pass (before Milestone 3): the design system in `docs/DESIGN.md`; the Calendar page with the countdowns and phase bar; global search (people for now); light/dark per account. Then the minimal pass: rounder and quieter, the one-line phase bar, Activity as a day-grouped timeline with an address per event (`/activity/<id>/`), local time in Cyprus, and a performance budget checked by the tests.
-- Milestone 3 (model and progress): the system model imported from `data/model.json`; the Architecture page (V-model, the four layers, the diagram, element details with traceability, owners on LA/PA elements and PA interfaces, the owner filter); the progress rail with ticks, unticks, added and deleted steps, every change audited; the Glossary. Search also finds model elements and requirements. Log, Tests and Inventory are still placeholders.
+- Milestone 3 (model and progress): the system model imported from `data/model.json`; the Architecture page (V-model, the four layers, the diagram, element details with traceability, owners on LA/PA elements and PA interfaces, the owner filter); the progress rail with ticks, unticks, added and deleted steps, every change audited; the Glossary. Search also finds model elements and requirements.
+- Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
+- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page. Next: export and backup (Milestone 6).
 
 ## Run it locally
 

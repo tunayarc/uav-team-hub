@@ -190,7 +190,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Timeline | `audit/_timeline.html` (`.tl`), built by `audit/timeline.py` | See below. Used by Activity and person pages; the Project log will use it. |
 | Dimension line | `p.dim` | A hairline with end ticks and a muted label in the middle, like a dimension on a drawing. Under each timeline day header, for its count. |
 | Changes | `audit/_changes.html` (`dl.chg`) | Field label, then before (muted) → after, human values. A created record shows only the values. |
-| Filters | `form.filters[data-auto]` | One compact row of round controls that applies itself on change (`site.js` swaps the parts named in `data-swap`). Without script an Apply button shows. On a phone: a "Filters" button with the count of active filters. |
+| Filters | `form.filters[data-auto]` | One compact row of round controls that applies itself on change (`site.js` swaps the parts named in `data-swap`). Without script an Apply button shows. After a change a `role="status"` line says how many are left ("2 parts"), read from `data-status` on `#results`; the results themselves are never a live region. On a phone: a "Filters" button with the count of active filters. |
 | Tooltip | `.tip` inside a phase dot | Inverted (ink background), `--radius`, opens on hover, focus or tap, and towards the page when the dot is near an edge (`data-edge`). |
 | "This week" cards | `.week` | Tests this week, passed, partial, failed, issues this week. On the log page and the overview from Milestone 4, built from real log data; hidden until the log exists. A card lights (`.lit`, top rule in its status colour) only when its number needs attention. |
 | Tick | `.tick` | A step on the progress rail: one tap ticks it, with no confirmation (§7); the check draws itself in 180 ms (`.just`); while the tap is being saved the check shows faintly (the hover look) and the cursor says progress. A ticked step shows its date and person ("imported" for the prototype's ticks); unticking asks why. 26 px, 44 px on a phone. |
@@ -206,8 +206,10 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Part card | `.parts > .part` (`inventory/_card.html`) | One raised card per part type: category badge, name, manufacturer and mass, the first photo (4:3 box, lazy after the third), "To verify: …" as `.badge.pending`, units by place, the document count. A part that is not in use has a muted name and says why. |
 | Unit row | `.units > .unit-row` (`inventory/_unit.html`) | One raised row per physical unit: label and place, serial, cycles and notes, then the move form (place, an optional why, **Move**; it works without script) and **Edit** and **Delete** disclosures, each with its own errors (D55). On a phone the parts stack. |
 | Photo gallery and upload | `.gallery`, `.lf.upload` | Used on the part page and in an open log entry. Thumbnails in a 4:3 grid, each linking to the full photo (no lightbox), with a **Delete** disclosure. The upload is a plain file field with a hint naming the formats and limits. |
+| File field | `.lf input[type=file]` | The browser's own picker in the field's box, its button drawn as a small outline button (`::file-selector-button`). |
+| Unsaved changes | `form[data-guard]` | A long form (Add part, Edit part) asks before the page is left with changes in it (`site.js`). |
 | Part count | `.dia .ptag`, `.parts-n` | How many inventory part types a physical element has: a small neutral tag on the bottom edge of its box (the progress tag has the top edge) and the same words in the element list. Nothing is shown for none. |
-| Component list | `.tbl.comp` | The parts in use, one table for On aircraft and one for Ground equipment, with a Download CSV button. Labelled blocks on a phone, like other `.tbl` tables. |
+| Component list | `.tbl.comp` | The parts in use, one table for On aircraft and one for Ground equipment, with a Download CSV button. On a phone each part is a labelled block in two columns. |
 | Icons | `templates/_icons.html` | 24 px grid, 1.8 px strokes, `currentColor`. Use `<svg class="i"><use href="#i-name"/></svg>` with `aria-hidden="true"` next to a visible word. |
 
 The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#date-3`) with a light brand wash that fades in. After a change, redirect to the changed item's anchor, so the person sees what they just changed.
@@ -331,7 +333,7 @@ Checked on every test run by `core/tests/test_budget.py` (D39). A change that br
 | Rule | Limit | Now |
 |---|---|---|
 | JavaScript | No framework, no build step: `static/js/site.js` on every page, `static/js/arch.js` on the Architecture page only | 2 files |
-| CSS + JS, gzipped | under 100 KB | about 20 KB on the Architecture page, 15 KB elsewhere |
+| CSS + JS, gzipped | under 100 KB | about 22 KB on the Architecture page, 18 to 20 KB elsewhere |
 | Fonts | at most 2 families; latin and latin-ext subsets; only the weights and widths used; under 160 KB for all files | 2 families, 4 files, 147 KB (the latin-ext files load only when the page has such letters) |
 | Font loading | the latin files and Atkinson's latin-ext file (Turkish letters in body text) preloaded in `base.html`; `font-display: swap`; a metric-matched Arial fallback per family | yes |
 | Layout shift on load | none: no box may size itself to text that changes when the fonts arrive (fixed widths for the logo, countdowns, "Next" label, title block) | CLS 0 in most cold loads, at most 0.003 |

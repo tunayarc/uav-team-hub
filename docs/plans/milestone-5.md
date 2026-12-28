@@ -464,4 +464,4 @@ These override the sections above where they differ; the body above already carr
 - **Q5 is now B, yes:** datasheet PDFs are uploaded and downloaded in the app, and the link field stays (D63). The tables and services are in step 2, serving in step 4, the pages in steps 5 and 6.
 - **The seed's inventory** holds the parts as checked on the real items (D64): 8 part types, 10 units, no masses.
 
-Step 1 is done (2026-12-08), step 2 on 2026-12-27 (reviews in `milestone-5-review.md`). Steps 3 to 8 are done (2026-12-28). Next: step 9.
+Step 1 is done (2026-12-08), step 2 on 2026-12-27 (reviews in `milestone-5-review.md`). Steps 3 to 9 are done (2026-12-28; design QA in `docs/design/qa/2026-12-28-milestone-5.md`). Left: Tunay's review in the browser.

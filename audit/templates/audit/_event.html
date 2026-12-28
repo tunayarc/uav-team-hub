@@ -2,7 +2,7 @@
 <li class="tl-i" id="event-{{ item.pk }}">
       <details{% if item.open %} open{% endif %}>
         <summary{% if item.open %} autofocus{% endif %}>
-          <span class="tl-s"><span class="tl-who">{% if item.actor %}<i class="dot-s sub-{{ item.actor.subteam|default:'none' }}" aria-hidden="true"></i>{{ item.actor.full_name }}{% else %}System{% endif %}</span> {{ item.verb }}{% if item.show_target %} <b>{{ item.target.name }}</b>{% endif %}{% if item.after %} {{ item.after }}{% endif %}{% for q in item.qualifiers %} · {{ q }}{% endfor %}{% for x in item.extras %}{% if forloop.first %}, then {% else %} and {% endif %}{{ x }}{% endfor %}</span>
+          <span class="tl-s"><span class="tl-who">{% if item.actor %}<i class="dot-s sub-{{ item.actor.subteam|default:'none' }}" aria-hidden="true"></i>{{ item.actor.full_name }}{% else %}System{% endif %}</span> {{ item.verb }}{% if item.show_target %} <b>{{ item.target.name }}</b>{% endif %}{% if item.after %} {{ item.after }}{% endif %}{% for q in item.qualifiers %} · {{ q }}{% endfor %}{% for x in item.extras %}{% if forloop.first %}, then {% elif forloop.last %} and {% else %}, {% endif %}{{ x }}{% endfor %}</span>
           <span class="tl-tag">{{ item.lead.tag }}</span>
           <time class="tl-t" datetime="{{ item.at|date:'c' }}">{{ item.at|time:"H:i" }}</time>
           {% if item.reasons %}<span class="tl-why">{{ item.reasons|join:" · " }}</span>{% endif %}

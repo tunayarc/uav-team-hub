@@ -21,7 +21,7 @@
     <span id="clear-slot">{% if active_filters or node_filter %}<a class="clear" href="{% url 'log' %}">Clear</a>{% endif %}</span>
   </div>
 </form>
-<div id="results" aria-live="polite">
+<div id="results" data-status="{{ page.paginator.count }} entr{{ page.paginator.count|pluralize:"y,ies" }}">
 {% if form.errors %}<ul class="msgs">{% for error in form.non_field_errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ error }}</li>{% endfor %}{% for field in form %}{% for error in field.errors %}<li class="msg error"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
 {% if days %}{% include "audit/_timeline.html" with item_template="logbook/_entry.html" %}
 {% elif active_filters or node_filter %}
