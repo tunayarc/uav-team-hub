@@ -112,9 +112,10 @@ def _log_entries(words: list[str]) -> Group:
 
 def _parts(words: list[str]) -> Group:
     from inventory.models import PartType, Unit
+    from inventory.services import match_words
 
     units = Prefetch("units", queryset=Unit.objects.live())
-    parts = _matching(PartType.objects.live().prefetch_related(units), words)
+    parts = match_words(PartType.objects.live().prefetch_related(units), words)
     results = []
     for part in parts[:LIMIT]:
         count = len(part.units.all())

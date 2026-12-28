@@ -9,6 +9,7 @@ import pytest
 
 from audit.models import AuditEvent
 from audit.targets import describe, describe_changes, describe_phrases
+from core.search import search
 from inventory import services
 from inventory.models import PartType
 
@@ -46,6 +47,7 @@ def test_the_to_verify_filter_and_the_badge_agree(member, make_part, pdf):
     make_part(name="no datasheet", datasheet_url="")
     with_file = make_part(name="with a document", datasheet_url="")
     services.add_document(member, with_file.pk, pdf(), "Datasheet", "official")
+    make_part(name="not in use", mass_g="", in_use=False, not_in_use_note="Cracked")
     deleted_file = make_part(name="document deleted", datasheet_url="")
     gone = services.add_document(member, deleted_file.pk, pdf(), "Datasheet", "official")
     services.delete_document(member, deleted_file.pk, gone.pk, "Wrong part")
@@ -53,7 +55,24 @@ def test_the_to_verify_filter_and_the_badge_agree(member, make_part, pdf):
     found = names(services.filter_parts({"to_verify": True}))
 
     assert found == {"no mass", "no manufacturer", "no datasheet", "document deleted"}
-    assert found == {p.name for p in PartType.objects.live() if services.to_verify(p)}
+    in_use = PartType.objects.live().filter(in_use=True)
+    assert found == {p.name for p in in_use if services.to_verify(p)}
+    off = PartType.objects.get(name="not in use")
+    assert services.to_verify(off) == ["mass"], "its own page still says what is missing"
+
+
+def test_a_revision_is_shown_as_rev_and_stored_as_typed(make_part, make_unit, new_events):
+    part = make_part(name="Wing", make="custom", revision="B", mass_g="")
+    make_unit(part, "on_aircraft")
+
+    assert str(part) == "Wing Rev B" and part.revision == "B"
+    assert str(make_part(name="Tail", make="custom", revision="Rev C")) == "Tail Rev C"
+    assert [item.name for item in services.mass_budget().unweighed] == ["Wing Rev B"]
+    unit_added = [e for e in new_events() if e.action == "unit.create"]
+    assert unit_added[0].after["part_name"] == "Wing B", "audit records keep their form"
+    assert names(services.filter_parts({"q": "wing rev b"})) == {"Wing"}
+    found = [r.title for group in search("Wing Rev B") for r in group.results]
+    assert found == ["Wing Rev B"]
 
 
 # --- the mass budget -------------------------------------------------------------------------

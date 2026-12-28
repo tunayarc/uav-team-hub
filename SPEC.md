@@ -106,7 +106,7 @@ Unit: label, location/status (`on_aircraft|ground|spare|ordered|faulty|retired`)
 Part type also has **in use** (yes/no, with a note why when no): parts in use form the project's component list (bill of materials); parts not in use stay in the inventory, greyed out (added 2026-12-06, PO decision; Milestone 5).
 
 - **M** CRUD for part types and units; deletes soft with reason; all audited.
-- **M** "To verify" badge when mass, datasheet or manufacturer is missing.
+- **M** "To verify" badge when mass, datasheet or manufacturer is missing. A part that is not in use is not counted or listed as "To verify"; its own page still shows what is missing (D68).
 - **M** Mass budget: sum of mass × units **on aircraft** versus 4000 g MTOW, margin, list of on-aircraft parts not yet weighed. Shown on the inventory page and fed into the TPM table and the take-off mass rule check (§10b). Ground, spare and other units never count.
 - **M** **Component list** view: in-use part types grouped as **On aircraft** and **Ground equipment**, with unit counts and masses; CSV export.
 - **M** Search (Turkish-aware) and category filter.

@@ -585,6 +585,13 @@ SMALL_TARGETS = r"""() => {
 }"""
 
 
+# Section headings whose content does not fit them. A heading is a flex row, so its count
+# can be squeezed narrower than its digits and stick out into the page margin.
+HEADINGS_SQUEEZED = """() => [...document.querySelectorAll('.sect')]
+  .filter((el) => el.scrollWidth > el.clientWidth)
+  .map((el) => `${el.textContent.trim()}: ${el.scrollWidth - el.clientWidth}`)"""
+
+
 @pytest.mark.parametrize("width", [320, 390])
 @pytest.mark.parametrize("name", PAGES)
 def test_phone_rules(name, width, scene, browser, request):
@@ -600,6 +607,8 @@ def test_phone_rules(name, width, scene, browser, request):
         page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
         assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
         assert page.evaluate(SMALL_TARGETS) == []
+        page.evaluate("document.fonts.ready")  # the fallback font is narrower
+        assert page.evaluate(HEADINGS_SQUEEZED) == []
     finally:
         context.close()
 

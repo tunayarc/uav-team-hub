@@ -34,7 +34,7 @@ def _card(part: PartType) -> dict:
     return {
         "part": part,
         "mass": "Not weighed" if part.mass_g is None else services.grams(part.mass_g),
-        "missing": services.to_verify(part),
+        "missing": services.to_verify(part) if part.in_use else [],
         "units": services.unit_summary(part.units.all()),
         "documents": len(part.documents.all()),
         "image": images[0] if images else None,

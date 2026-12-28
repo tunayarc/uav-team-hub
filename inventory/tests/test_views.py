@@ -60,7 +60,9 @@ def test_the_list_shows_each_part_its_units_and_what_to_verify(
     make_unit(battery, "spare")
     esc = make_part(name="ESC 80A", category="esc", mass_g="", manufacturer="")
     make_unit(esc, "on_aircraft")
-    make_part(name="Old servo", category="servo", in_use=False, not_in_use_note="Stripped gear")
+    make_part(
+        name="Old servo", category="servo", mass_g="", in_use=False, not_in_use_note="Stripped gear"
+    )
     [image] = services.add_photos(member, battery.pk, [photo()])
 
     html = page(viewer_client)
@@ -71,6 +73,7 @@ def test_the_list_shows_each_part_its_units_and_what_to_verify(
     assert "1 on aircraft · 1 spare" in html
     assert "To verify: datasheet" in html and "To verify: mass, manufacturer" in html
     assert "Not in use: Stripped gear" in html
+    assert html.count("To verify:") == 2, "a part that is not in use has no badge"
     assert reverse("photo", kwargs={"kind": "part", "pk": image.pk, "size": "thumb"}) in html
     assert "<dd>≥ 1,250 g</dd>" in html
 

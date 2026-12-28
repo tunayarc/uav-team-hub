@@ -55,6 +55,7 @@ from .models import (
     SpecRow,
     Status,
     Unit,
+    revision_label,
 )
 
 # The take-off mass limit. It becomes rulebook data in Milestone 3b (SPEC §10b).
@@ -373,7 +374,7 @@ def _identity(unit: Unit, part: PartType) -> dict:
         "label": unit.label,
         "category": part.category,
         "part_type_id": part.pk,
-        "part_name": str(part),
+        "part_name": f"{part.name} {part.revision}".strip(),
     }
 
 
@@ -828,9 +829,10 @@ def to_verify(part: PartType) -> list[str]:
 
 
 def parts_to_verify(parts):
-    """The parts for which `to_verify` names something."""
+    """The parts in use for which `to_verify` names something. A part that is not in use
+    is not counted or listed; its own page still says what is missing."""
     documents = PartDocument.objects.live().filter(part_type=OuterRef("pk"))
-    return parts.filter(
+    return parts.filter(in_use=True).filter(
         Q(mass_g__isnull=True) | Q(manufacturer="") | (Q(datasheet_url="") & ~Exists(documents))
     )
 
@@ -936,13 +938,13 @@ def mass_budget() -> MassBudget:
         Unit.objects.live()
         .filter(status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True)
         .order_by("part_type__name", "part_type_id")
-        .values_list("part_type_id", "part_type__name", "part_type__mass_g")
+        .values_list("part_type_id", "part_type__name", "part_type__revision", "part_type__mass_g")
     )
     total, count, missing = Decimal(0), 0, Counter()
-    for part_id, name, mass in rows:
+    for part_id, name, revision, mass in rows:
         count += 1
         if mass is None:
-            missing[(part_id, name)] += 1
+            missing[(part_id, f"{name} {revision_label(revision)}".strip())] += 1
         else:
             total += mass
     unweighed = [Unweighed(part_id, name, n) for (part_id, name), n in missing.items()]
@@ -1036,6 +1038,17 @@ def _live_images() -> Prefetch:
     return Prefetch("images", queryset=PartImage.objects.live())
 
 
+def match_words(parts, words: list[str]):
+    """The parts that every folded word finds. "Rev B" is how a revision is shown but
+    only "B" is stored, so "rev" also finds any part that has a revision."""
+    for word in words:
+        found = Q(search_text__contains=word)
+        if word == "rev":
+            found |= ~Q(revision="")
+        parts = parts.filter(found)
+    return parts
+
+
 def filter_parts(data: dict):
     """Live parts matching the cleaned filter `data`, with their live units, documents and
     photos and their specs loaded.
@@ -1052,8 +1065,7 @@ def filter_parts(data: dict):
         parts = parts.filter(in_use=data["in_use"])
     if data.get("to_verify"):
         parts = parts_to_verify(parts)
-    for word in fold((data.get("q") or "")[:SEARCH_LENGTH]).split()[:SEARCH_WORDS]:
-        parts = parts.filter(search_text__contains=word)
+    parts = match_words(parts, fold((data.get("q") or "")[:SEARCH_LENGTH]).split()[:SEARCH_WORDS])
     return parts.select_related("pa_node").prefetch_related(
         _live_units(), _live_documents(), _live_images(), "specs"
     )

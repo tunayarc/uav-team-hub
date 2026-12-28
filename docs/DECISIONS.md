@@ -499,3 +499,11 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** the architecture page shows the inventory's mass on the technical performance measure whose key is "Take-off mass (loaded)". A test fails if `data/model.json` renames it.
 - **Why:** it is the only measure the inventory knows. A column for it would need a model change and an import rule for one row.
 - **Alternatives rejected:** a `source` field on `Tpm`.
+
+## D68. A part that is not in use does not count as "To verify"; a revision reads "Rev B" (2026-12-28, PO decision)
+
+- **Decision:**
+  - The "To verify" count, filter and card badge are about parts in use. A part that is not in use shows what is missing on its own page only.
+  - An own design's revision is stored as typed ("B") and shown as "Rev B". Audit events, the CSV's Revision column and the edit form keep the stored value. A search for "rev" also finds any part with a revision, because the stored search text has only "B".
+- **Why:** nobody will weigh a part that is no longer used, and "Centre wing segment B" reads as part of the name.
+- **Alternatives rejected:** storing "Rev B" (changes stored data and past records).

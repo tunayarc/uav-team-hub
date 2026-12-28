@@ -228,7 +228,7 @@ main{padding:0 48px 112px;width:100%;min-width:0}
 
 /* a section heading with its count beside it */
 .sect{display:flex;align-items:baseline;gap:12px;margin:56px 0 20px;font-size:var(--step-3);font-stretch:115%}
-.sect .n{font:800 var(--step-3)/1 var(--font-display);font-stretch:var(--display-stretch);color:var(--muted)}
+.sect .n{flex:none;font:800 var(--step-3)/1 var(--font-display);font-stretch:var(--display-stretch);color:var(--muted)}
 
 /* the changed or linked item is marked when the page opens on it (#id):
    a light brand wash that fades in (opacity only) */

@@ -3,7 +3,7 @@
 {% block lead %}
 <p class="part-head">
   <span class="badge">{{ part.get_category_display }}</span>
-  {% if part.make == "custom" %}<span class="badge">Own design{% if part.revision %} · Rev {{ part.revision }}{% endif %}</span>{% endif %}
+  {% if part.make == "custom" %}<span class="badge">Own design{% if part.revision %} · {{ part.revision_label }}{% endif %}</span>{% endif %}
   {% if missing %}<span class="badge pending">To verify: {{ missing|join:", " }}</span>{% endif %}
   {% if not part.in_use %}<span class="badge">Not in use</span>{% endif %}
 </p>

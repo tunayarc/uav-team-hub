@@ -72,6 +72,13 @@ class Source(models.TextChoices):
     COMPILED = "compiled", "Compiled by the team"
 
 
+def revision_label(revision: str) -> str:
+    """ "Rev B" for the stored "B". One typed with its "Rev" is left as it is."""
+    if not revision or revision.lower().startswith("rev"):
+        return revision
+    return f"Rev {revision}"
+
+
 class PartType(SoftDeletable):
     category = models.CharField(max_length=12, choices=Category.choices)
     name = models.CharField(max_length=NAME_LENGTH)
@@ -152,8 +159,12 @@ class PartType(SoftDeletable):
             ),
         ]
 
+    @property
+    def revision_label(self) -> str:
+        return revision_label(self.revision)
+
     def __str__(self):
-        return f"{self.name} {self.revision}".strip()
+        return f"{self.name} {self.revision_label}".strip()
 
 
 class SpecRow(models.Model):

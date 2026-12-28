@@ -6,7 +6,7 @@ from django.urls import reverse
 from audit.actions import Action
 from audit.targets import Phrase, Target
 
-from .models import Category, Make, PartType, Source, Status, Unit
+from .models import Category, Make, PartType, Source, Status, Unit, revision_label
 
 PART_LABELS = {
     "category": "Category",
@@ -77,6 +77,8 @@ def _value(field, value) -> str:
         return CODES[field](value).label if value in CODES[field].values else str(value)
     if field == "in_use":
         return "Yes" if value else "No"
+    if field == "revision":
+        return revision_label(str(value))
     if field == "mass_g":
         return f"{value} g"
     if field == "bytes":
