@@ -19,6 +19,7 @@ FIELD_LABELS = {
     "status": "Date is",
     "note": "Note",
     "order": "Order",
+    "is_inspection": "Technical inspection",
 }
 
 
@@ -32,6 +33,8 @@ def describe_deadlines(ids, viewer):
 
 
 def _text(field, value) -> str:
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
     if value in (None, ""):
         return "–"
     if field == "kind":
@@ -53,6 +56,8 @@ def describe_deadline_changes(events):
         event.pk: [
             (FIELD_LABELS.get(field, field), _text(field, old), _text(field, new))
             for field, old, new in event.changes()
+            # A new date says so only when it is the inspection.
+            if not (event.before is None and new is False)
         ]
         for event in events
     }
@@ -68,6 +73,7 @@ FIELD_WORDS = {
     "status": "status",
     "note": "note",
     "order": "order",
+    "is_inspection": "inspection mark",
 }
 
 

@@ -6,7 +6,17 @@ from .models import Deadline
 class DeadlineForm(forms.ModelForm):
     class Meta:
         model = Deadline
-        fields = ["name", "kind", "start_date", "end_date", "time", "status", "note", "order"]
+        fields = [
+            "name",
+            "kind",
+            "start_date",
+            "end_date",
+            "time",
+            "status",
+            "note",
+            "order",
+            "is_inspection",
+        ]
         labels = {
             "start_date": "Date (or first day)",
             "end_date": "Last day",
@@ -14,12 +24,15 @@ class DeadlineForm(forms.ModelForm):
             "status": "Date is",
             "order": "Order on the same day",
             "time": "Time (optional)",
+            "is_inspection": "Technical inspection of the aircraft",
         }
         help_texts = {
             "end_date": "Only for a range, such as a submission week.",
             "time": "Competition stages: Turkish time. Team milestones: local time.",
             "order": "",
             "start_date": "",
+            "is_inspection": "One team milestone, on a single day. The rules compare the motor, "
+            "propeller and ESC with this day.",
         }
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),

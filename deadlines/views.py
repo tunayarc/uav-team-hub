@@ -79,7 +79,10 @@ def add(request):
 @role_required(Role.ADMIN)
 @require_POST
 def edit(request, pk):
-    form = DeadlineForm(request.POST, auto_id=_edit_ids(pk))
+    # The row itself, so that it does not count as "another" inspection. The service
+    # reads it again under a lock.
+    row = Deadline.objects.live().filter(pk=pk).first()
+    form = DeadlineForm(request.POST, instance=row, auto_id=_edit_ids(pk))
     if not form.is_valid():
         return _page(request, edit_pk=pk, edit_form=form, status=400)
     try:

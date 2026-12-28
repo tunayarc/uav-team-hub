@@ -13,6 +13,11 @@ from django.db.models.lookups import GreaterThan
 COMPETITION_TIME_ZONE = "Europe/Istanbul"
 
 
+INSPECTION_TAKEN = (
+    "Another date is already marked as the technical inspection. Remove that mark first."
+)
+
+
 class Kind(models.TextChoices):
     OFFICIAL = "official", "Competition stage"
     TEAM = "team", "Team milestone"
@@ -48,6 +53,10 @@ class Deadline(models.Model):
     order = models.PositiveSmallIntegerField(
         default=0, help_text="Breaks ties between dates on the same day; lower comes first."
     )
+    is_inspection = models.BooleanField(
+        default=False,
+        help_text="The team's technical inspection: the rule checks compare the aircraft with it.",
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     deleted_at = models.DateTimeField(null=True, blank=True)
@@ -82,6 +91,18 @@ class Deadline(models.Model):
             models.CheckConstraint(
                 condition=Q(deleted_at__isnull=True) | ~Q(delete_reason=""),
                 name="deadline_delete_has_reason",
+            ),
+            models.CheckConstraint(
+                condition=Q(is_inspection=False) | Q(kind=Kind.TEAM, end_date__isnull=True),
+                name="deadline_inspection_is_a_team_day",
+                violation_error_message="Only a team milestone on a single day can be the "
+                "technical inspection.",
+            ),
+            models.UniqueConstraint(
+                fields=["is_inspection"],
+                condition=Q(is_inspection=True, deleted_at__isnull=True),
+                name="deadline_one_inspection",
+                violation_error_message=INSPECTION_TAKEN,
             ),
         ]
 

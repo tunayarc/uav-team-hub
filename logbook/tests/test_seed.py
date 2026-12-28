@@ -192,3 +192,11 @@ def test_a_historic_test_entry_without_results_is_imported_with_a_warning(import
 
     assert result.created == ["l90"] and len(result.warnings) == 1
     assert "l90" in caplog.text
+
+
+def test_a_seed_entry_cannot_happen_in_the_future(imported):
+    from logbook import seed
+
+    entry = {"id": "l91", "d": "2199-01-01", "type": "issue", "title": "Later", "by": "Someone"}
+    with pytest.raises(seed.LogSeedError, match="in the future"):
+        seed.apply([entry])

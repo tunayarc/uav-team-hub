@@ -155,8 +155,10 @@ def model(scene, clock):
     clock.at = _at(2, 10, 0)
     data, sha = importer.load(MODEL_FILE)
     importer.apply(data, actor=scene.admin, file_sha256=sha)
-    seed.apply(seed.load(SEED_FILE))
-    clock.at = _at(5, 11, 0)
+    state = seed.load(SEED_FILE)
+    seed.apply({**state, "log": []})
+    clock.at = _at(5, 11, 0)  # the seed's log has entries of this day, and none may be later
+    seed.apply({"log": state["log"]})
     emre = User.objects.get(first_name="Emre")
     deniz = User.objects.get(pk=scene.deniz.pk)  # the scene's copy predates approval
     owners = [

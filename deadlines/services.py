@@ -1,15 +1,41 @@
 """Calendar changes: admin only, each audited in the same transaction (CLAUDE.md 3, 5, 10)."""
 
+from contextlib import contextmanager
+
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from audit.actions import Action
 from audit.services import record
 
-from .models import Deadline
+from .models import INSPECTION_TAKEN, Deadline
 
-FIELDS = ("name", "kind", "start_date", "end_date", "time", "status", "note", "order")
+FIELDS = (
+    "name",
+    "kind",
+    "start_date",
+    "end_date",
+    "time",
+    "status",
+    "note",
+    "order",
+    "is_inspection",
+)
+
+
+@contextmanager
+def _write():
+    """One transaction. Two admins marking the inspection at once: the second gets the same
+    message as if the first mark had been there already."""
+    try:
+        with transaction.atomic():
+            yield
+    except IntegrityError as error:
+        # PostgreSQL names the constraint, SQLite the column.
+        if "deadline_one_inspection" in str(error) or "is_inspection" in str(error):
+            raise ValidationError(INSPECTION_TAKEN) from None
+        raise
 
 
 def snapshot(deadline: Deadline) -> dict:
@@ -46,7 +72,7 @@ def create_deadline(actor, data: dict, *, request=None) -> Deadline:
     _require_admin(actor)
     deadline = Deadline()
     _apply(deadline, data)
-    with transaction.atomic():
+    with _write():
         deadline.save()
         record(
             actor=actor,
@@ -60,7 +86,7 @@ def create_deadline(actor, data: dict, *, request=None) -> Deadline:
 
 def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
     _require_admin(actor)
-    with transaction.atomic():
+    with _write():
         deadline = _locked(pk)
         before = snapshot(deadline)
         _apply(deadline, data)

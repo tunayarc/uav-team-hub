@@ -5,6 +5,7 @@ from datetime import date, time
 
 import pytest
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.db import IntegrityError, transaction
 from django.urls import reverse
 
 from audit.models import AuditEvent
@@ -176,3 +177,98 @@ def test_calendar_forms_have_unique_ids(admin_client_app):
     html = admin_client_app.get(reverse("calendar")).content.decode()
     ids = re.findall(r'\sid="([^"]+)"', html)
     assert ids and len(ids) == len(set(ids)), sorted(i for i in ids if ids.count(i) > 1)
+
+
+# --- the technical inspection (SPEC §10e, D48) ------------------------------------------------
+
+INSPECTION = {**GOOD, "name": "Technical inspection", "is_inspection": "on"}
+TAKEN = "Another date is already marked as the technical inspection"
+
+
+@pytest.fixture
+def inspection(admin_user):
+    return services.create_deadline(
+        admin_user,
+        {
+            "name": "Technical inspection",
+            "kind": "team",
+            "start_date": date(2027, 9, 7),
+            "is_inspection": True,
+        },
+    )
+
+
+def test_admin_marks_the_inspection(admin_client_app, admin_user, new_events):
+    admin_client_app.post(reverse("calendar-add"), INSPECTION)
+
+    added = Deadline.objects.get(is_inspection=True)
+    [event] = new_events()
+    assert event.after["is_inspection"] is True
+    page = admin_client_app.get(URL).content.decode()
+    assert '<span class="badge">Technical inspection</span>' in page
+
+    # Saving it again keeps the mark: it is not "another" inspection.
+    edit = reverse("calendar-edit", args=[added.pk])
+    assert admin_client_app.post(edit, {**INSPECTION, "note": "Bring the box"}).status_code == 302
+    added.refresh_from_db()
+    assert added.is_inspection and added.note == "Bring the box"
+
+    # Without the tick the mark is gone, and the history says so.
+    admin_client_app.post(edit, {**GOOD, "name": added.name, "note": added.note})
+    added.refresh_from_db()
+    event = new_events()[-1]
+    assert not added.is_inspection
+    assert (event.before, event.after) == ({"is_inspection": True}, {"is_inspection": False})
+    html = admin_client_app.get(reverse("activity-event", args=[event.pk])).content.decode()
+    assert "changed inspection mark" in html
+    assert '<dt>Technical inspection</dt><dd><span class="old">Yes</span>' in html
+
+
+@pytest.mark.parametrize(
+    "change", [{"kind": "official"}, {"end_date": "2027-02-11"}], ids=["competition", "range"]
+)
+def test_the_inspection_is_one_day_of_our_team(admin_client_app, change):
+    response = admin_client_app.post(reverse("calendar-add"), {**INSPECTION, **change})
+
+    assert response.status_code == 400
+    assert "Only a team milestone on a single day" in response.content.decode()
+    assert not Deadline.objects.filter(is_inspection=True).exists()
+
+
+def test_there_is_one_inspection_at_a_time(admin_client_app, admin_user, inspection):
+    response = admin_client_app.post(reverse("calendar-add"), {**INSPECTION, "name": "Second"})
+    assert response.status_code == 400 and TAKEN in response.content.decode()
+
+    services.delete_deadline(admin_user, inspection.pk, "Moved")
+    assert admin_client_app.post(reverse("calendar-add"), INSPECTION).status_code == 302
+
+
+def test_a_second_mark_at_the_same_moment_gets_the_same_message(
+    admin_user, inspection, monkeypatch
+):
+    """The other admin's mark arrives after the check and before the save."""
+    monkeypatch.setattr(Deadline, "full_clean", lambda self, **kwargs: None)
+    with pytest.raises(ValidationError, match=TAKEN):
+        services.create_deadline(
+            admin_user,
+            {
+                "name": "Second",
+                "kind": "team",
+                "start_date": date(2027, 9, 6),
+                "is_inspection": True,
+            },
+        )
+    assert Deadline.objects.live().filter(is_inspection=True).get() == inspection
+
+
+@pytest.mark.parametrize("change", [{"kind": "official"}, {"end_date": date(2027, 9, 9)}])
+def test_the_database_refuses_another_kind_of_inspection(inspection, change):
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Deadline.objects.filter(pk=inspection.pk).update(**change)
+
+
+def test_a_new_date_that_is_no_inspection_does_not_mention_it(admin_client_app, new_events):
+    admin_client_app.post(reverse("calendar-add"), GOOD)
+    [event] = new_events()
+    html = admin_client_app.get(reverse("activity-event", args=[event.pk])).content.decode()
+    assert "<dt>Technical inspection</dt>" not in html

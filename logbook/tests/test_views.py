@@ -336,3 +336,11 @@ def test_a_measured_value_reads_as_it_was_entered():
     assert measured(Decimal("3.200")) == "3.2"
     assert measured(Decimal("1200.000")) == "1200"
     assert measured(Decimal("0.000")) == "0"
+
+
+def test_a_future_date_is_said_next_to_the_field(member_client, imported):
+    response = member_client.post(reverse("log-new"), form(date="2199-01-01"))
+    assert response.status_code == 400
+    html = response.content.decode()
+    assert "This date is in the future. Enter the date it happened." in html
+    assert "2199-01-01" in html  # what was typed is kept

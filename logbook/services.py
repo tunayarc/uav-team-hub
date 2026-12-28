@@ -55,7 +55,8 @@ SEARCH_LENGTH = 100
 NEEDS_A_RESULT = (
     "A test entry needs at least one result. Tap a capability to set Success, Partial or Failed."
 )
-
+# Such an entry would stay "the latest" for the rule checks until that day (D72).
+FUTURE_DATE = "This date is in the future. Enter the date it happened."
 
 MAX_IMAGES_PER_ENTRY = 6
 
@@ -202,6 +203,8 @@ def _clean_entry(data: dict) -> dict:
         raise ValidationError({"type": "Choose the kind of entry."})
     if not isinstance(out.get("date"), date):
         raise ValidationError({"date": "Enter the date it happened."})
+    if out["date"] > timezone.localdate():
+        raise ValidationError({"date": FUTURE_DATE})
     if out.get("node") is not None and (
         not isinstance(out["node"], Node) or out["node"].retired_at
     ):

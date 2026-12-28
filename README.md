@@ -98,7 +98,7 @@ Files younger than an hour are never treated as orphans, because an upload write
 - **Department and subteam lists** are `TEAM_DEPARTMENTS` and `TEAM_SUBTEAMS` in `config/settings.py`. Add entries there; no migration is needed. Never change or remove a code that is in use.
 - **Promote an existing account** to superuser admin (approved, role admin, email verified; audited): `python manage.py promote_admin <email> --reason "..."`.
 - **Django admin** (`/admin/`, or `ADMIN_URL`) is for superusers only and is read-only for users and audit events.
-- **Calendar:** `migrate` fills it with the competition's stages, estimated from the 2026 dates. Admins add team milestones and mark dates Official on the **Calendar** page; the countdowns and the phase bar follow.
+- **Calendar:** `migrate` fills it with the competition's stages, estimated from the 2026 dates. Admins add team milestones and mark dates Official on the **Calendar** page; the countdowns and the phase bar follow. One team milestone can carry the mark "Technical inspection": the rule checks compare the aircraft with that day.
 - **Light or dark:** the site follows the device until you pick one in the account menu (top right; More on a phone).
 
 `PYTHONUTF8=1` makes Python read and write UTF-8 (Turkish text) whatever the Windows code page is. Set it in every terminal you use for this project.

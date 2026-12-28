@@ -97,6 +97,8 @@ def parse(entries) -> list[Parsed]:
             day = date.fromisoformat(entry.get("d"))
         except (TypeError, ValueError):
             raise LogSeedError(f"{where}: `d` is not a date.") from None
+        if day > timezone.localdate():
+            raise LogSeedError(f"{where}: `d` is in the future.")
         kind = entry.get("type")
         if kind not in EntryType.values:
             raise LogSeedError(f"{where}: `type` {kind!r} is not one of {EntryType.values}.")

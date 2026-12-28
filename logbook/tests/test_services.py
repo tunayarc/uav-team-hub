@@ -1,7 +1,7 @@
 """Writing and reading the log: who may change what, what the audit trail records, and
 the numbers the analysis page shows (SPEC §6, §7)."""
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
 import pytest
@@ -669,3 +669,27 @@ def test_an_update_cannot_leave_a_test_entry_without_results(member, entry_data,
     # turning it into another type is how results go away
     services.update_entry(member, entry.pk, entry_data(type="decision"))
     assert not entry.results.exists()
+
+
+def test_an_entry_cannot_happen_in_the_future(member, entry_data, new_events):
+    """It would stay "the latest" for the rule checks until that day (D72)."""
+    today = timezone.localdate()
+    entry = services.create_entry(member, entry_data(date=today))
+    start = len(new_events())
+
+    with pytest.raises(ValidationError, match="in the future"):
+        services.create_entry(member, entry_data(date=today + timedelta(days=1)))
+    with pytest.raises(ValidationError, match="in the future"):
+        services.update_entry(member, entry.pk, entry_data(date=today + timedelta(days=1)))
+
+    entry.refresh_from_db()
+    assert entry.date == today and len(new_events()) == start
+
+
+def test_today_is_the_day_in_cyprus(member, entry_data, monkeypatch):
+    """Half past midnight there is still yesterday in UTC."""
+    at = datetime(2026, 12, 28, 22, 30, tzinfo=UTC)
+    monkeypatch.setattr(timezone, "now", lambda: at)
+    services.create_entry(member, entry_data(date=date(2026, 12, 29)))
+    with pytest.raises(ValidationError, match="in the future"):
+        services.create_entry(member, entry_data(date=date(2026, 12, 30)))
