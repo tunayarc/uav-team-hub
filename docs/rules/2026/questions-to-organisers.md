@@ -1,6 +1,6 @@
 # Questions to the organisers (2026 rulebook, V7)
 
-Status: drafted 2026-12-28, not sent. Check the e-mail address in the rulebook's contact section, and write the team's name before sending. The e-mail is the text between the two lines. Write each answer below its question, with its date.
+Status: drafted 2026-12-28, not sent. Send to iha@tubitak.gov.tr (V7, p. 81), with the team's name filled in. The e-mail is the text between the two lines. Write each answer below its question, with its date.
 
 ---
 
