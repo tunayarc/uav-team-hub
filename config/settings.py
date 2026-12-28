@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     "progress",
     "logbook",
     "inventory",
+    "rules",
 ]
 
 MIDDLEWARE = [

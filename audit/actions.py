@@ -45,6 +45,18 @@ class Action(models.TextChoices):
     IMAGE_DELETE = "image.delete", "Deleted a photo"
     DOCUMENT_ADD = "document.add", "Added a document"
     DOCUMENT_DELETE = "document.delete", "Deleted a document"
+    RULEBOOK_CREATE = "rulebook.create", "Added a rulebook version"
+    RULEBOOK_ACTIVATE = "rulebook.activate", "Activated a rulebook version"
+    RULEBOOK_ARCHIVE = "rulebook.archive", "Archived a rulebook version"
+    RULEBOOK_DELETE = "rulebook.delete", "Discarded a rulebook draft"
+    RULE_CREATE = "rule.create", "Added a rule"
+    RULE_UPDATE = "rule.update", "Edited a rule"
+    RULE_DELETE = "rule.delete", "Removed a rule"
+    RULE_CONFIRM = "rule.confirm", "Confirmed a rule"
+    RULE_WITHDRAW = "rule.withdraw", "Withdrew a confirmation"
+    ALERT_RAISE = "alert.raise", "Raised a rule alert"
+    ALERT_CLEAR = "alert.clear", "Cleared a rule alert"
+    CHECK_ERROR = "check.error", "A rule check could not run"
     MEDIA_SWEEP = "media.sweep", "Removed orphan files"
 
 
@@ -65,5 +77,9 @@ REASON_REQUIRED = frozenset(
         Action.UNIT_DELETE,
         Action.IMAGE_DELETE,
         Action.DOCUMENT_DELETE,
+        Action.RULEBOOK_ACTIVATE,
+        Action.RULEBOOK_DELETE,
+        Action.RULE_DELETE,
+        Action.RULE_WITHDRAW,
     }
 )

@@ -45,6 +45,7 @@ class Category(models.TextChoices):
     POWER = "power", "Power / PCB"
     AIRFRAME = "airframe", "Airframe segment"
     MECHANISM = "mech", "Mechanism"
+    PAYLOAD = "payload", "Payload"
     GROUND = "gcs", "Ground equipment"
     OTHER = "other", "Other"
 

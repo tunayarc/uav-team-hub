@@ -29,7 +29,7 @@ def refused(**fields):
         entry(**fields)
 
 
-def test_the_six_types_and_the_rule_exist_after_migrating(db):
+def test_the_types_and_the_rule_exist_after_migrating(db):
     codes = set(MeasurementType.objects.values_list("code", flat=True))
 
     assert codes == {
@@ -39,6 +39,13 @@ def test_the_six_types_and_the_rule_exist_after_migrating(db):
         "drop_error_2x2",
         "drop_error_4x4",
         "takeoff_mass",
+        # added by the rules app, for its checks
+        "takeoff_mass_unloaded",
+        "prep_time",
+        "task1_time",
+        "task2_time",
+        "power_cut_time",
+        "max_altitude",
     }
     assert TestRules.objects.get(pk=1).verified_streak == 3
 
@@ -48,7 +55,7 @@ def test_the_first_types_were_recorded_as_made_by_the_system(db):
 
     events = AuditEvent.objects.filter(action="measurement_type.create")
 
-    assert events.count() == 6
+    assert events.count() == 12
     assert all(e.actor_id is None for e in events)
 
 
