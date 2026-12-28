@@ -13,7 +13,7 @@ from inventory import services as inventory
 from logbook import services as log
 from logbook.models import LogEntry, MeasurementType
 from rules import checks
-from rules.models import CheckState, CheckType
+from rules.models import CheckState, CheckType, RuleCheck
 
 
 def look(check):
@@ -377,3 +377,12 @@ def test_every_type_has_a_function_and_every_reason_fits_its_column():
     assert set(checks._TYPES) == set(CheckType)
     longest = CheckState._meta.get_field("reason").max_length
     assert all(len(code) <= longest for code in checks.Reason.values)
+
+
+def test_a_mass_limit_in_another_unit_is_never_met(active_check, site):
+    check = active_check("mass_max")
+    site.on("battery", mass="3000")
+    RuleCheck.objects.filter(pk=check.pk).update(unit="kg")
+    check.refresh_from_db()
+    found = checks.run(check, timezone.localdate())
+    assert (found.status, found.reason) == ("not_checked", "other_unit")

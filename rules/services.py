@@ -151,7 +151,7 @@ def _run(types: set, cause: AuditEvent | None) -> Result:
             with transaction.atomic():
                 found = checks.run(check, today)
                 if alert is not None:
-                    found = _not_by_moving_the_date(check, alert, found, today)
+                    found = _really_met(check, alert, found, today)
         except (OperationalError, InterfaceError):
             raise  # a deadlock or a lost connection: the save fails too, as anywhere else
         except Exception:
@@ -277,14 +277,20 @@ def _clear(alert: Alert, check: RuleCheck, reason: str, cause, value=None) -> Al
     return alert
 
 
-def _not_by_moving_the_date(check: RuleCheck, alert: Alert, found: Found, today: date) -> Found:
-    """An alert about a changed part does not close because the inspection got a later date:
-    the parts must also match those of the day it was raised for (D72)."""
-    if check.type != CheckType.UNCHANGED or found.status_on(today) != Compliance.COMPLIANT:
+def _really_met(check: RuleCheck, alert: Alert, found: Found, today: date) -> Found:
+    """An alert does not close because the record was changed instead of the aircraft (D72):
+    a part filed under another category, or the inspection moved to a later date."""
+    if found.status_on(today) != Compliance.COMPLIANT:
+        return found
+    if check.type not in (CheckType.UNIT_COUNT, CheckType.MASS_MAX, CheckType.UNCHANGED):
         return found
     raised = AuditEvent.objects.filter(
         action=Action.ALERT_RAISE, target_type=Alert._meta.label_lower, target_id=str(alert.pk)
     ).first()
+    if check.type != CheckType.UNCHANGED:
+        refiled = checks.refiled_since(check, raised.pk) if raised else None
+        return replace(refiled, value=found.value) if refiled else found
+    # The parts must also match those of the day the alert was raised for.
     day = date.fromisoformat(raised.after["inspection"]) if raised else None
     if day is None or day >= found.applies_from:
         return found
@@ -346,6 +352,7 @@ def activate_version(actor, pk, reason: str, *, request=None) -> Result:
             raise ValidationError(f"{version} is already the active version.")
         if not Rule.objects.live().filter(version=version).exists():
             raise ValidationError(f"{version} has no rules.")
+        _refuse_unreadable_types(version)
         old = active_version()
         if old is not None:
             _archive(actor, old, request)
@@ -363,6 +370,25 @@ def activate_version(actor, pk, reason: str, *, request=None) -> Result:
             request=request,
         )
         return recheck("rules", event)
+
+
+def _refuse_unreadable_types(version: RulebookVersion) -> None:
+    """A retired type takes no new values, so an old good one would stand for good; and once
+    the version is active, neither the type nor its unit can be put right (D72)."""
+    rows = RuleCheck.objects.live().filter(
+        rule__version=version, rule__deleted_at__isnull=True, measurement_type__isnull=False
+    )
+    for check in rows.select_related("rule", "measurement_type").order_by("rule__order", "pk"):
+        kind = check.measurement_type
+        if kind.retired_at is not None:
+            raise ValidationError(
+                f"{check.rule.code} reads {kind.label}, which is retired. Restore it first."
+            )
+        if kind.unit != check.unit:
+            raise ValidationError(
+                f"{check.rule.code} has its limit in {check.unit}, but {kind.label} is "
+                f"measured in {kind.unit}."
+            )
 
 
 def _archive(actor, version: RulebookVersion, request) -> None:

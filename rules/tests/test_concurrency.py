@@ -210,3 +210,21 @@ def test_retiring_a_type_and_activating_a_version_that_reads_it(weight):
         lambda: services.activate_version(weight.admin, version.pk, "The season starts"), retire
     )
     assert len(seen) == 1 and "cannot be retired" in seen[0][0]
+
+
+def test_activating_a_version_whose_type_is_being_retired(weight):
+    version = weight.version()
+    check = weight.weight_check(version)
+    seen = []
+
+    def activate():
+        try:
+            services.activate_version(weight.admin, version.pk, "The season starts")
+        except ValidationError as error:
+            seen.append(error.messages)
+
+    one_after_the_other(
+        lambda: log.retire_measurement_type(weight.admin, check.measurement_type_id), activate
+    )
+    assert len(seen) == 1 and "is retired" in seen[0][0]
+    assert services.active_version() is None

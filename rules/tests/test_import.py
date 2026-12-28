@@ -219,6 +219,23 @@ def test_a_bad_check_writes_nothing(admin_user, few, check, message):
     assert not RulebookVersion.objects.exists()
 
 
+def test_the_mass_limit_is_in_grams(admin_user, few, mtype):
+    """The masses of the parts are; "4000 kg" would never be over."""
+    type(mtype("takeoff_mass")).objects.filter(code="takeoff_mass").update(unit="kg")
+    few["rules"][0]["checks"] = [
+        {
+            "type": "mass_max",
+            "measurement_type": "takeoff_mass",
+            "unit": "kg",
+            "limit": "4",
+            "category": "payload",
+            "units": 2,
+        }
+    ]
+    with pytest.raises(RulesFileError, match="must be in g"):
+        run(admin_user, few)
+
+
 def test_the_same_check_twice_is_refused(admin_user, few):
     rule = rule_of(few, "failsafe-time")
     rule["checks"].append(rule["checks"][0])

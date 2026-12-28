@@ -37,6 +37,7 @@ from .models import (
     QUESTION_LENGTH,
     QUOTE_LENGTH,
     SUMMARY_LENGTH,
+    CheckType,
     Outcome,
     Rule,
     RulebookVersion,
@@ -217,6 +218,8 @@ class _Checker:
         if "limit" in needed:
             out["limit"] = self.limit(where, row)
             out["unit"] = self.text(where, row, "unit", 20)
+            if kind == CheckType.MASS_MAX and out["unit"] not in ("g", None):
+                self.fail(where, "the mass limit must be in g, like the masses of the parts")
         if "category" in needed:
             out["category"] = self.choice(where, row, "category", Category.values)
         if "units" in needed:

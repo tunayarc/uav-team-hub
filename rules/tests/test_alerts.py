@@ -366,6 +366,73 @@ def test_activating_a_version_checks_the_site_anew(
     assert services.active_version() == old and open_alerts() == 1
 
 
+def test_filing_a_second_camera_elsewhere_does_not_close_the_alert(active_check, site):
+    check = active_check("unit_count")
+    site.on("camera")
+    second = site.on("camera")
+    assert open_alerts() == 1
+    site.edit(second.part_type, category="sensor")
+    assert (state(check).status, state(check).reason) == ("not_checked", "refiled")
+    assert state(check).evidence == [["unit", second.pk]]
+    # Nor does any later save.
+    site.on("motor")
+    recheck()
+    assert open_alerts() == 1
+    site.move(second, "ground")
+    assert open_alerts() == 0 and state(check).status == "compliant"
+
+
+def test_filed_elsewhere_while_still_over(active_check, site):
+    active_check("unit_count")
+    _, second, third = (site.on("camera") for _ in range(3))
+    site.edit(second.part_type, category="sensor")
+    site.move(third, "spare")
+    assert open_alerts() == 1
+    second.part_type.refresh_from_db()
+    site.edit(second.part_type, category="camera")
+    site.move(second, "spare")
+    assert open_alerts() == 0
+
+
+def test_filing_the_heavier_payload_elsewhere_does_not_close_the_alert(active_check, site):
+    check = active_check("mass_max")
+    site.on("battery", mass="3300")
+    site.on("payload", mass="200")
+    heavy = site.on("payload", mass="600")
+    assert open_alerts() == 1
+    site.on("payload", mass="200")
+    site.move(heavy, "ground")
+    site.test(measured=[("takeoff_mass", "3700")])
+    assert state(check).reason == "heavier_payload"
+    site.edit(heavy.part_type, category="other")
+    assert state(check).reason == "refiled" and open_alerts() == 1
+    site.move(heavy, "retired")
+    assert open_alerts() == 0
+
+
+def test_a_check_must_be_readable_to_activate(rows, site, mtype):
+    draft = rows.version()
+    kind = mtype("lap_time")
+    check = rows.check(
+        rows.rule(draft),
+        type="measurement_max",
+        limit=5,
+        unit=kind.unit,
+        measurement_type=kind,
+    )
+    log.retire_measurement_type(site.admin, kind.pk)
+    with pytest.raises(ValidationError, match="which is retired"):
+        services.activate_version(site.admin, draft.pk, "Now")
+    log.restore_measurement_type(site.admin, kind.pk)
+    log.edit_measurement_type(site.admin, kind.pk, kind.label, "h")
+    with pytest.raises(ValidationError, match="is measured in h"):
+        services.activate_version(site.admin, draft.pk, "Now")
+    assert services.active_version() is None
+    log.edit_measurement_type(site.admin, kind.pk, kind.label, check.unit)
+    services.activate_version(site.admin, draft.pk, "Now")
+    assert services.active_version() == draft
+
+
 def test_who_and_what_can_be_activated(rows, site, make_user, new_events):
     empty = rows.version()
     draft = rows.version()

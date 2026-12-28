@@ -2,12 +2,14 @@
 
 from contextlib import contextmanager
 
+from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from audit.actions import Action
 from audit.services import record
+from core.text import clean_line, clean_lines
 from rules import services as rules
 
 from .models import INSPECTION_TAKEN, Deadline
@@ -23,6 +25,8 @@ FIELDS = (
     "order",
     "is_inspection",
 )
+MAX_REASON = 500
+MAX_NOTE = 2000
 
 
 @contextmanager
@@ -52,18 +56,32 @@ def _require_admin(actor) -> None:
         raise PermissionDenied("Only admins can change the calendar.")
 
 
-def _locked(pk) -> Deadline:
+def _still_admin(actor) -> None:
+    """The role read again inside the transaction: it may have changed since the request."""
+    _require_admin(get_user_model().objects.filter(pk=actor.pk).first())
+
+
+def _locked(actor, pk) -> Deadline:
     try:
-        return Deadline.objects.live().select_for_update().get(pk=pk)
+        deadline = Deadline.objects.live().select_for_update().get(pk=pk)
     except Deadline.DoesNotExist:
         raise ValidationError("That date no longer exists. Reload the calendar.") from None
+    _still_admin(actor)
+    return deadline
 
 
 def _apply(deadline: Deadline, data: dict) -> None:
+    """Text is cleaned before it can reach the audit trail, where nothing can be corrected.
+    A note that was not touched stays as it is stored."""
+    old_note = deadline.note
     for field in FIELDS:
         if field in data:
             setattr(deadline, field, data[field])
-    deadline.name = (deadline.name or "").strip()
+    deadline.name = clean_line(deadline.name)
+    if deadline.note != old_note:
+        deadline.note = clean_lines(deadline.note)
+        if len(deadline.note) > MAX_NOTE:
+            raise ValidationError({"note": f"Keep the note to {MAX_NOTE} characters."})
     if deadline.end_date == deadline.start_date:
         deadline.end_date = None
     deadline.full_clean(exclude=["deleted_by"])
@@ -74,6 +92,7 @@ def create_deadline(actor, data: dict, *, request=None) -> Deadline:
     deadline = Deadline()
     _apply(deadline, data)
     with _write():
+        _still_admin(actor)
         deadline.save()
         event = record(
             actor=actor,
@@ -90,7 +109,7 @@ def create_deadline(actor, data: dict, *, request=None) -> Deadline:
 def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
     _require_admin(actor)
     with _write():
-        deadline = _locked(pk)
+        deadline = _locked(actor, pk)
         before = snapshot(deadline)
         _apply(deadline, data)
         after = snapshot(deadline)
@@ -114,11 +133,13 @@ def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
 def delete_deadline(actor, pk, reason: str, *, request=None) -> Deadline:
     """Soft delete: the row stays, hidden from the calendar (CLAUDE.md rule 4)."""
     _require_admin(actor)
-    reason = (reason or "").strip()
+    reason = clean_line(reason)
     if not reason:
         raise ValidationError("Say why this date is being deleted.")
+    if len(reason) > MAX_REASON:
+        raise ValidationError(f"Keep the reason to {MAX_REASON} characters.")
     with transaction.atomic():
-        deadline = _locked(pk)
+        deadline = _locked(actor, pk)
         deadline.deleted_at = timezone.now()
         deadline.deleted_by = actor
         deadline.delete_reason = reason

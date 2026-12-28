@@ -12,6 +12,7 @@ from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.db import models
+from django.db.models import Q
 from django.utils import timezone
 
 from audit.actions import Action
@@ -51,6 +52,7 @@ class Reason(models.TextChoices):
     CHANGED_BACK = "changed_back", "A different part was fitted and taken off again"
     PART_OFF = "part_off", "An inspected part is off the aircraft"
     DATE_MOVED = "date_moved", "The inspection date was moved past the change"
+    REFILED = "refiled", "A part was filed under another category since the alert"
 
 
 @dataclass(frozen=True)
@@ -91,12 +93,14 @@ def _latest_measurement(type_id: int, today: date) -> Measurement | None:
 # --- the take-off mass -------------------------------------------------------------------
 
 
-def _heavier_payloads(category: str) -> list[int]:
+def _heavier_payloads(category: str, also=()) -> list[int]:
     """Parts on the ground or in the spares that would make the aircraft heavier, or could:
-    a payload that is not weighed, or weighs more than one that is on (D69)."""
+    a payload that is not weighed, or weighs more than one that is on (D69). `also`: parts
+    to count as payloads whatever their category is now."""
     rows = list(
         Unit.objects.live()
-        .filter(part_type__category=category, part_type__deleted_at__isnull=True)
+        .filter(Q(part_type__category=category) | Q(part_type__in=also))
+        .filter(part_type__deleted_at__isnull=True)
         .filter(status__in=[Status.ON_AIRCRAFT, Status.GROUND, Status.SPARE])
         .values_list("status", "part_type_id", "part_type__mass_g")
     )
@@ -107,6 +111,8 @@ def _heavier_payloads(category: str) -> list[int]:
 
 
 def _mass_max(check: RuleCheck, today: date) -> Found:
+    if check.unit != "g":  # the masses of the parts are in grams
+        return _unknown(Reason.OTHER_UNIT)
     parts = aircraft_mass()
     weighing = _latest_measurement(check.measurement_type_id, today)
     same_unit = check.measurement_type.unit == check.unit
@@ -153,6 +159,36 @@ def _unit_count(check: RuleCheck, today: date) -> Found:
     if len(units) < check.units:
         return _unknown(Reason.TOO_FEW, **found)
     return _ok(**found)
+
+
+def refiled_since(check: RuleCheck, event_pk: int) -> Found | None:
+    """Filing a part under another category does not take it off the aircraft (D72). What a
+    count or a mass check no longer sees for that reason alone, since the audit event
+    `event_pk`; None if there is nothing."""
+    edits = AuditEvent.objects.filter(
+        pk__gt=event_pk,
+        action=Action.PART_TYPE_EDIT,
+        target_type=PartType._meta.label_lower,
+        before__has_key="category",
+    ).order_by("pk")
+    first: dict[int, str] = {}  # the category each part had at that event
+    for target_id, before in edits.values_list("target_id", "before"):
+        first.setdefault(int(target_id), before["category"])
+    was = [pk for pk, category in first.items() if category == check.category]
+    parts = list(
+        PartType.objects.live()
+        .filter(pk__in=was)
+        .exclude(category=check.category)
+        .values_list("pk", flat=True)
+    )
+    if not parts:
+        return None
+    if check.type == CheckType.UNIT_COUNT:
+        units = Unit.objects.live().filter(status=Status.ON_AIRCRAFT, part_type__in=parts)
+        evidence = [["unit", pk] for pk in units.order_by("pk").values_list("pk", flat=True)]
+    else:
+        evidence = [["part", pk] for pk in _heavier_payloads(check.category, also=parts)]
+    return _unknown(Reason.REFILED, evidence=evidence) if evidence else None
 
 
 def _measurement_max(check: RuleCheck, today: date) -> Found:

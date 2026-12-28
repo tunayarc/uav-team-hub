@@ -272,3 +272,30 @@ def test_a_new_date_that_is_no_inspection_does_not_mention_it(admin_client_app, 
     [event] = new_events()
     html = admin_client_app.get(reverse("activity-event", args=[event.pk])).content.decode()
     assert "<dt>Technical inspection</dt>" not in html
+
+
+def test_a_role_taken_away_during_the_request_counts(admin_user, inspection, new_events):
+    start = len(new_events())
+    type(admin_user).objects.filter(pk=admin_user.pk).update(role="member")
+    assert admin_user.is_app_admin  # as the request still has it
+    data = {"name": "Late", "kind": "team", "start_date": date(2027, 9, 1)}
+    for work in (
+        lambda: services.create_deadline(admin_user, data),
+        lambda: services.update_deadline(admin_user, inspection.pk, {"name": "Late"}),
+        lambda: services.delete_deadline(admin_user, inspection.pk, "Late"),
+    ):
+        with pytest.raises(PermissionDenied):
+            work()
+    assert new_events()[start:] == []
+
+
+def test_text_is_cleaned_before_it_reaches_the_audit_trail(admin_user, new_events):
+    data = {"name": "Test\u202e day", "kind": "team", "start_date": date(2027, 9, 1)}
+    row = services.create_deadline(admin_user, {**data, "note": "One\x00\r\nTwo\u200b"})
+    assert (row.name, row.note) == ("Test day", "One\nTwo")
+    with pytest.raises(ValidationError, match="Keep the note"):
+        services.update_deadline(admin_user, row.pk, {"note": "x" * 2001})
+    with pytest.raises(ValidationError, match="500 characters"):
+        services.delete_deadline(admin_user, row.pk, "x" * 501)
+    services.delete_deadline(admin_user, row.pk, "Twice\u202e\n over")
+    assert new_events()[-1].reason == "Twice over"

@@ -321,6 +321,8 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 - "Make" covers both the maker and bought or own design. Writing down a maker that was unknown is not a change. An inspected part that is off the aircraft is "not checked" until it is back.
 - The inspection check starts from what is fitted now and undoes the later events. "The day" is the team's local day.
 - Limit of `unit_count`: a camera filed under "Other" is not counted. The rule's page says what it counts.
+- While an alert is open, a unit that was counted and is then filed under another category keeps it open until the unit leaves the aircraft. The same holds for a heavier payload filed elsewhere. The audit trail says which parts these are.
+- The mass limit is always in g, like the masses of the parts.
 
 **If a check fails with a program error**, the member's save still goes through:
 - Each check runs in its own savepoint, because on PostgreSQL a database error would otherwise break the whole save. A lost connection or a deadlock is passed on as usual.
@@ -415,7 +417,7 @@ The inventory's bar, the component list and the architecture measure read the li
 2. **Edit the draft:** add, change or remove rules. The draft affects nothing else: no alerts, no counts. Only admins see drafts. A draft can be discarded with a reason.
 3. **Diff** `/rules/versions/<a>/<b>/`: rules added, removed and changed, matched by `code`, with old and new text side by side for each field, the limits included. A rule where only the page moved is listed apart. Everyone can read it for active and archived versions; with a draft, only admins.
 4. **Activate** (admin, with a reason). The page first shows the diff's totals, the open alerts that will close, and everything that gets weaker: elimination rules removed or lowered, checks removed, limits raised. If there is any, the admin must tick that they have read the list. It also says: "0 of 91 confirmations carry over."
-   - A version without rules cannot be activated. If the draft changed since the page was opened, the page must be read again.
+   - A version without rules cannot be activated, nor one with a check that reads a retired measurement type or one with another unit. If the draft changed since the page was opened, the page must be read again.
    - One transaction, under the guard: the old version is archived first, its alerts are closed with the reason `version`, the new one becomes active, and every check runs. What is still broken is raised again at once.
    - The active version can only be replaced, never just switched off.
 5. **Confirmations never carry over.** Each belongs to a rule of one version. The new rule starts as "not checked" and shows: "Confirmed under 2026 V7 by A. Yılmaz on 12 May. The text has changed since" (or "is the same"). A member confirms each one again. There is no "confirm all".
