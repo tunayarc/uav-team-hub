@@ -91,6 +91,7 @@ python manage.py migrate
 python manage.py createcachetable             # rate-limit counters (database cache); idempotent
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json
+python manage.py import_rules data/rules/2026-v7.json --actor <admin email>   # after createsuperuser; a draft, --dry-run to preview
 python manage.py createsuperuser
 python manage.py runserver
 pytest

@@ -1,0 +1,1192 @@
+{
+ "year": 2026,
+ "revision": "V7",
+ "published_on": "2026-09-06",
+ "source": "docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf",
+ "rules": [
+  {
+   "code": "team-one-team",
+   "section": "team",
+   "page": 11,
+   "quote_tr": "yalnızca bir (1) takımda yer alabilir. Aksinin tespiti halinde kişinin bulunduğu takımlar yarışmadan elenir",
+   "summary_en": "A person may be in only one team across both competitions; otherwise all of that person's teams are out.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "team-no-relation",
+   "section": "team",
+   "page": 11,
+   "other_pages": "79",
+   "quote_tr": "birinci derece yakınlık ve çıkar ilişkisi/çatışması olarak kabul edilen bir ilişkinin olmaması gerekir. Tespiti durumunda takım yarışmadan elenir",
+   "summary_en": "No close family tie or conflict of interest between students and the advisor.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "team-students",
+   "section": "team",
+   "page": 12,
+   "quote_tr": "öğrenci olması zorunludur. Aksinin tespiti durumunda takım yarışmadan elenir",
+   "summary_en": "Every member except the advisor is a student on the application date.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "team-true-documents",
+   "section": "team",
+   "page": 61,
+   "quote_tr": "resmi belgelerde gerçeğe aykırı veya yanıltıcı beyanda bulunduğu tespit edilen takımlar yarışmadan elenir",
+   "summary_en": "No false or misleading statement in team details, licences, permits or official documents.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "team-size",
+   "section": "team",
+   "page": 11,
+   "quote_tr": "en az beş (5), en fazla on (10) üyeden oluşur",
+   "summary_en": "5 to 10 people, team leader and advisor included.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "team-leader",
+   "section": "team",
+   "page": 12,
+   "quote_tr": "bir (1) “Takım Sorumlusu” bulunması zorunludur",
+   "summary_en": "One team leader, who is a university student.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "team-advisor-registered",
+   "section": "team",
+   "page": 12,
+   "quote_tr": "Varsa Danışman kaydının başvuru esnasında yapılması zorunludur",
+   "summary_en": "An advisor, if any, is registered with the application.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "team-members-fixed",
+   "section": "team",
+   "page": 14,
+   "quote_tr": "5 Haziran 2026 tarihinden sonra üye değişikliği yapılamaz",
+   "summary_en": "No member changes after the published date.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "team-pilot-one-team",
+   "section": "team",
+   "page": 12,
+   "quote_tr": "farklı bir takıma pilotluk yapamaz",
+   "summary_en": "Nobody pilots for another team in competition week.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "report-threshold",
+   "section": "report",
+   "page": 13,
+   "quote_tr": "Baraj puanının altında kalan takımlar ise yarışmadan elenir",
+   "summary_en": "The report must reach the threshold score.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "report-original",
+   "section": "report",
+   "page": 15,
+   "quote_tr": "yapay zekâ kullanımı durumunda rapor değerlendirmeye alınmaz ve takım yarışmadan elenir",
+   "summary_en": "Nothing copied from other teams, and no use of AI. No appeal.",
+   "outcome": "eliminated",
+   "open_question": "What counts as use of AI: also translation and spell-checking? Until answered: a total ban."
+  },
+  {
+   "code": "report-length",
+   "section": "report",
+   "page": 15,
+   "quote_tr": "on yedi (17) sayfadan fazla olan raporlar T3KYS sistemi tarafından kabul edilmez",
+   "summary_en": "At most 17 pages with covers and appendices; the system refuses more.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "report-video-turkish",
+   "section": "report",
+   "page": 14,
+   "other_pages": "18",
+   "quote_tr": "Yurt içinden katılan takımların raporu Türkçe hazırlaması gerekir",
+   "summary_en": "Teams from within Türkiye write the report, and make the video, in Turkish.",
+   "outcome": "mandatory",
+   "open_question": "Does this rule for teams from within Türkiye apply to a KKTC team? Until answered: yes."
+  },
+  {
+   "code": "video-submitted",
+   "section": "video",
+   "page": 18,
+   "other_pages": "13",
+   "quote_tr": "Video linkini sisteme eklemeyen takımlar yarışmadan elenir",
+   "summary_en": "The link to a public video is entered in the system within the dates.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "video-flight-complete",
+   "section": "video",
+   "page": 16,
+   "other_pages": "17",
+   "quote_tr": "veya inişte kaza meydana gelmesi halinde kalan bölümler puanlanmaksızın takım başarısız sayılır",
+   "summary_en": "The filmed flight completes the figure-eight, is stable, lands without a crash, and shows take-off, manoeuvre and landing clearly.",
+   "outcome": "eliminated",
+   "open_question": "Must the video show both tasks? Page 16 asks for the figure-eight and also for the mission as at the competition. Until answered: film both."
+  },
+  {
+   "code": "video-no-cuts",
+   "section": "video",
+   "page": 16,
+   "other_pages": "19",
+   "quote_tr": "bölümünde videoda kesme ve kırpma yapılamaz",
+   "summary_en": "No cutting or trimming in the flight part.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "video-three-views",
+   "section": "video",
+   "page": 17,
+   "other_pages": "19",
+   "quote_tr": "Videosu istenen şekilde olmayan takımların videosu değerlendirilmeye alınmaz",
+   "summary_en": "Three views at once: aircraft, pilot in a wide shot, and a screen recording of the ground station.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "video-by-the-rules",
+   "section": "video",
+   "page": 19,
+   "other_pages": "18",
+   "quote_tr": "Kurallar doğrultusunda hazırlanmamış videolar başarısız kabul edilir ve takım yarışmadan elenir",
+   "summary_en": "HD, mp4, good light, no music, a student narrates; a video not made by the rules fails.",
+   "outcome": "eliminated",
+   "open_question": "The video guide adds limits that V7 does not have: at most 15 % design change, the same mechanism, two laps. Do they bind us?"
+  },
+  {
+   "code": "video-original",
+   "section": "video",
+   "page": 19,
+   "quote_tr": "yapay zekâ kullanımı durumunda video değerlendirmeye alınmaz ve takım yarışmadan elenir",
+   "summary_en": "Nothing copied and no use of AI in the video. No appeal.",
+   "outcome": "eliminated",
+   "open_question": "What counts as use of AI: also translation and spell-checking? Until answered: a total ban."
+  },
+  {
+   "code": "video-length",
+   "section": "video",
+   "page": 16,
+   "other_pages": "17",
+   "quote_tr": "Videonun belirtilen süreyi aşan kısımları değerlendirilmeye alınmaz",
+   "summary_en": "At most 20 min: flight 5, preparation 15. What is over is not scored.",
+   "outcome": "score_loss"
+  },
+  {
+   "code": "video-explains-changes",
+   "section": "video",
+   "page": 18,
+   "quote_tr": "Bu değişikliklerin neden yapıldığının videoda açıklanması beklenir",
+   "summary_en": "Changes since the report are explained in the video.",
+   "outcome": "mandatory",
+   "open_question": "The video guide adds limits that V7 does not have: at most 15 % design change, the same mechanism, two laps. Do they bind us?"
+  },
+  {
+   "code": "video-shows-switch",
+   "section": "video",
+   "page": 35,
+   "quote_tr": "anahtarının İHA’yla entegrasyonu Hazırlık ve Görev Videosunda anlatılmalıdır",
+   "summary_en": "The video explains how the power switch is built in.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "video-shows-funded-parts",
+   "section": "video",
+   "page": 18,
+   "quote_tr": "malzemeleri bu bölümde araç üzerinde göstermek ve kullanımını kanıtlamakla yükümlüdür",
+   "summary_en": "Only with TÜBİTAK funding: show the funded parts on the aircraft.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "aircraft-compliant",
+   "section": "aircraft",
+   "page": 61,
+   "quote_tr": "Şartnameye uymayan hava aracıyla yarışmaya katılan",
+   "summary_en": "Competing with an aircraft that breaks the rulebook. This sentence gives the unnamed technical limits their consequence.",
+   "outcome": "eliminated",
+   "open_question": "The page states no consequence. Page 61 eliminates a team that competes with a non-compliant aircraft: is it eliminated at once, or may it fix the fault and be inspected again?"
+  },
+  {
+   "code": "mass-limit",
+   "section": "aircraft",
+   "page": 34,
+   "other_pages": "26, 61",
+   "quote_tr": "İHA’nın toplam kalkış ağırlığı 4 kg’ı geçemez",
+   "summary_en": "Take-off mass with payloads is at most 4 kg, whichever declared payload set is on; exactly 4000 g is allowed.",
+   "outcome": "eliminated",
+   "outcome_inferred": true,
+   "open_question": "The page states no consequence. Page 61 eliminates a team that competes with a non-compliant aircraft: is it eliminated at once, or may it fix the fault and be inspected again?",
+   "requirements": [
+    "R01"
+   ],
+   "checks": [
+    {
+     "type": "mass_max",
+     "limit": "4000",
+     "unit": "g",
+     "category": "payload",
+     "units": 2,
+     "measurement_type": "takeoff_mass"
+    }
+   ]
+  },
+  {
+   "code": "own-design",
+   "section": "aircraft",
+   "page": 26,
+   "other_pages": "34",
+   "quote_tr": "kopya tasarımlarla yarışmaya katılan takımlar yarışmadan elenir",
+   "summary_en": "The team designs, sizes and builds the aircraft itself; no bought or copied aircraft.",
+   "outcome": "eliminated",
+   "requirements": [
+    "R02"
+   ]
+  },
+  {
+   "code": "fixed-wing-only",
+   "section": "aircraft",
+   "page": 33,
+   "other_pages": "26",
+   "quote_tr": "yalnızca sabit kanat İHA’lar yarışabilir",
+   "summary_en": "Fixed wing only; a VTOL cannot enter this category.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "single-camera",
+   "section": "aircraft",
+   "page": 39,
+   "other_pages": "61",
+   "quote_tr": "alanı görüntülemek amacıyla ikinci bir kamera kullanılmasına kesinlikle izin verilmez",
+   "summary_en": "One camera, integrated with the companion computer, for image processing; a second camera to view the field is forbidden.",
+   "outcome": "eliminated",
+   "outcome_inferred": true,
+   "open_question": "The page states no consequence. Page 61 eliminates a team that competes with a non-compliant aircraft: is it eliminated at once, or may it fix the fault and be inspected again? Does the ban on a second camera include an FPV camera or an optical-flow sensor? Until answered: every camera counts, a flow sensor does not.",
+   "requirements": [
+    "R09"
+   ],
+   "checks": [
+    {
+     "type": "unit_count",
+     "category": "camera",
+     "units": 1
+    }
+   ]
+  },
+  {
+   "code": "rc-encrypted",
+   "section": "aircraft",
+   "page": 34,
+   "other_pages": "32",
+   "quote_tr": "radyo kontrol sisteminin uçtan uca şifrelemeye sahip olması zorunludur",
+   "summary_en": "The RC link is end-to-end encrypted; it is also an item of the safety check.",
+   "outcome": "cannot_fly",
+   "requirements": [
+    "R04"
+   ]
+  },
+  {
+   "code": "failsafe-time",
+   "section": "aircraft",
+   "page": 34,
+   "other_pages": "31, 32",
+   "quote_tr": "fazla beş (5) saniye içinde) arıza emniyeti sistemi (fail-safe) moduna geçebilir",
+   "summary_en": "Failsafe starts by itself within 5 s of losing the RC signal; an aircraft that fails the failsafe check does not fly.",
+   "outcome": "cannot_fly",
+   "requirements": [
+    "R04"
+   ],
+   "capabilities": [
+    "fs"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "failsafe_reaction",
+     "limit": "5",
+     "unit": "s"
+    },
+    {
+     "type": "capability",
+     "capability": "fs"
+    }
+   ]
+  },
+  {
+   "code": "failsafe-surfaces",
+   "section": "aircraft",
+   "page": 33,
+   "quote_tr": "fonksiyonunu gerçekleştirebildiğine kanaat getirmesi gerekir. Aksi halde İHA uçuş yapamaz",
+   "summary_en": "In failsafe: throttle cut, full up elevator, full right rudder, full right aileron, flaps fully down. If the aircraft lacks one of these, the inspection referee must be convinced that its failsafe works, or it does not fly.",
+   "outcome": "cannot_fly",
+   "open_question": "What does the referee accept from an aircraft without one of these surfaces, such as a V-tail or elevons? Write the mixing and the ground test in the note.",
+   "requirements": [
+    "R08"
+   ],
+   "capabilities": [
+    "fs"
+   ]
+  },
+  {
+   "code": "power-switch-time",
+   "section": "aircraft",
+   "page": 34,
+   "other_pages": "35",
+   "quote_tr": "Anahtarın gücü en fazla iki (2) saniye içinde kesmesi gerekir. Aksi hâlde İHA’nın uçuş yapmasına izin verilmez",
+   "summary_en": "The switch cuts the power within 2 s, shown at inspection.",
+   "outcome": "cannot_fly",
+   "requirements": [
+    "R06"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "power_cut_time",
+     "limit": "2",
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "code": "power-switch-built-in",
+   "section": "aircraft",
+   "page": 34,
+   "quote_tr": "harici bir akım kesici kullanılmaksızın sisteme güç veren ve gücün kesilmesini sağlayan entegre bir Power On/Off anahtarı bulunmalıdır",
+   "summary_en": "A built-in on/off switch in easy reach, without an external breaker.",
+   "outcome": "mandatory",
+   "open_question": "Is a fuse or the plug itself an \"external breaker\"? Until answered: one built-in switch and nothing else to pull.",
+   "requirements": [
+    "R06"
+   ]
+  },
+  {
+   "code": "stick-arming",
+   "section": "aircraft",
+   "page": 32,
+   "other_pages": "33",
+   "quote_tr": "Motorların arm/disarm işlemlerinin kumanda üzerindeki stick hareketleriyle gerçekleştirilmesi gerekir",
+   "summary_en": "Motors are armed and disarmed with the transmitter sticks.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R07"
+   ]
+  },
+  {
+   "code": "telemetry-encrypted",
+   "section": "aircraft",
+   "page": 35,
+   "quote_tr": "uçtan uca şifrelemeye sahip telemetri kullanımı zorunludur",
+   "summary_en": "Telemetry is end-to-end encrypted.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R05"
+   ]
+  },
+  {
+   "code": "links-tested-before",
+   "section": "aircraft",
+   "page": 35,
+   "quote_tr": "ön testleri mutlaka yarışma alanına gelmeden önce yapılmalıdır",
+   "summary_en": "Telemetry and video links are tested before coming to the site.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R05"
+   ]
+  },
+  {
+   "code": "no-interference",
+   "section": "aircraft",
+   "page": 34,
+   "quote_tr": "frekans müdahalesi yapan takım, durum tespit edildiği anda yarışmadan elenir",
+   "summary_en": "No emission, jamming or spoofing that disturbs another aircraft.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "altitude-limit",
+   "section": "aircraft",
+   "page": 23,
+   "other_pages": "27",
+   "quote_tr": "Yarışmalarda uçuş yüksekliği en fazla 120 metredir",
+   "summary_en": "At most 120 m above ground. No lower limit, but no touching the ground.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R17"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "max_altitude",
+     "limit": "120",
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "code": "two-payloads",
+   "section": "payloads",
+   "page": 27,
+   "other_pages": "39",
+   "quote_tr": "ikinci görevde iki (2) adet yük taşımak zorundadır",
+   "summary_en": "Two payloads in Task 2.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R13"
+   ],
+   "checks": [
+    {
+     "type": "unit_count",
+     "category": "payload",
+     "units": 2
+    }
+   ]
+  },
+  {
+   "code": "payloads-identical",
+   "section": "payloads",
+   "page": 27,
+   "quote_tr": "ağırlık ve diğer özellikler bakımından (renk hariç) birbiriyle aynı olmak zorundadır",
+   "summary_en": "The two are the same in mass and everything else but colour.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R13"
+   ]
+  },
+  {
+   "code": "payload-colours",
+   "section": "payloads",
+   "page": 39,
+   "other_pages": "9",
+   "quote_tr": "4 x 4 metrelik mavi renkli hedefe dışı kırmızıya boyanmış yük, 2 x 2 metrelik kırmızı renkli hedefe dışı maviye boyanmış yük bırakılır",
+   "summary_en": "Red payload on the blue 4×4 m target, blue payload on the red 2×2 m target.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "payload-unmarked",
+   "section": "payloads",
+   "page": 27,
+   "quote_tr": "yüklere işaret, şerit, karekod gibi herhangi bir unsur eklenemez",
+   "summary_en": "No marks, tape or codes on a payload.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R13"
+   ]
+  },
+  {
+   "code": "payload-no-electronics",
+   "section": "payloads",
+   "page": 27,
+   "quote_tr": "hiçbir elektronik bileşen eklenemez",
+   "summary_en": "No electronics on a payload, active or not.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R13"
+   ]
+  },
+  {
+   "code": "payload-parachute-colour",
+   "section": "payloads",
+   "page": 27,
+   "quote_tr": "bu tür sistemlerin yük ile aynı renkte olması zorunludur",
+   "summary_en": "A parachute is allowed only in the payload's own colour.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "payload-survives",
+   "section": "payloads",
+   "page": 27,
+   "quote_tr": "hedef isabet puanları değerlendirmeye alınmaz",
+   "summary_en": "A payload that breaks is not measured: no accuracy points.",
+   "outcome": "score_loss",
+   "requirements": [
+    "R13"
+   ]
+  },
+  {
+   "code": "payload-declared",
+   "section": "payloads",
+   "page": 40,
+   "other_pages": "27",
+   "quote_tr": "Teknik kontrolde beyan edilmeyen yüklerle yapılan uçuşlar geçersiz sayılır",
+   "summary_en": "Both payload sets and their masses are declared at inspection; a flight with others is invalid.",
+   "outcome": "flight_failed",
+   "open_question": "The rulebook's own word is not one of our outcomes (\"yarışamaz\", \"geçersiz\", \"iptal\"); this is the closest one."
+  },
+  {
+   "code": "drop-within-20-m",
+   "section": "payloads",
+   "page": 28,
+   "other_pages": "39",
+   "quote_tr": "Bu mesafelerin dışına düşen yükler için mesafe ölçümü yapılmaz ve takımlar ilgili görevde bu puanlama kriterinden sıfır (0) puan alır",
+   "summary_en": "A payload resting more than 20 m from the target's centre scores 0 for that target.",
+   "outcome": "score_loss",
+   "requirements": [
+    "R21"
+   ],
+   "capabilities": [
+    "drop2",
+    "drop4"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "drop_error_2x2",
+     "limit": "20",
+     "unit": "m"
+    },
+    {
+     "type": "measurement_max",
+     "measurement_type": "drop_error_4x4",
+     "limit": "20",
+     "unit": "m"
+    }
+   ]
+  },
+  {
+   "code": "box-cylinder",
+   "section": "box",
+   "page": 28,
+   "quote_tr": "silindirik olması gerekir. Silindirin kesiti daire olmalı, elips şeklinde olmamalıdır",
+   "summary_en": "The box is a cylinder with a circular section.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R16"
+   ]
+  },
+  {
+   "code": "box-closed-one-person",
+   "section": "box",
+   "page": 28,
+   "quote_tr": "tamamen kapalı şekilde tasarlanmalı ve bir (1) kişi tarafından taşınabilecek boyut ve ağırlıkta olmalıdır",
+   "summary_en": "Fully closed, sturdy, and one person can carry it.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R16"
+   ]
+  },
+  {
+   "code": "box-holds-everything",
+   "section": "box",
+   "page": 28,
+   "other_pages": "29, 63",
+   "quote_tr": "toplam puan üzerinden 0 ila 5 puan arasında cezai puan uygulanır",
+   "summary_en": "Everything but the ground station and transmitter is in the box, payloads included; a part added later costs points.",
+   "outcome": "penalty",
+   "open_question": "Is the penalty 0 to 5 points in total or for each part? Page 63 reads as a total.",
+   "requirements": [
+    "R16"
+   ]
+  },
+  {
+   "code": "box-nothing-outside",
+   "section": "box",
+   "page": 29,
+   "quote_tr": "Kutudan dışarı sarkan veya taşan herhangi bir bileşen bulunmamalıdır",
+   "summary_en": "Nothing sticks out of the box; handles are allowed.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "box-arrives-packed",
+   "section": "box",
+   "page": 26,
+   "quote_tr": "montajsız şekilde ve muhafaza kutusuna yerleştirilmiş halde getirilmesi gerekir",
+   "summary_en": "The aircraft comes to the field unassembled, in the box.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "box-power-off",
+   "section": "box",
+   "page": 29,
+   "other_pages": "37, 39",
+   "quote_tr": "herhangi bir güç sistemi önceden faal durumda olmamalıdır",
+   "summary_en": "No power system is on inside the box.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R10"
+   ]
+  },
+  {
+   "code": "site-registration",
+   "section": "site",
+   "page": 22,
+   "quote_tr": "Aksi takdirde takım, yarışma alanında yarışamaz",
+   "summary_en": "The team registers on site on the first day, or cannot compete.",
+   "outcome": "eliminated",
+   "open_question": "The rulebook's own word is not one of our outcomes (\"yarışamaz\", \"geçersiz\", \"iptal\"); this is the closest one."
+  },
+  {
+   "code": "leader-on-site",
+   "section": "site",
+   "page": 22,
+   "quote_tr": "yarışma süresince Takım Sorumlusunun yarışma alanında bulunması zorunludur",
+   "summary_en": "The team leader is on site throughout.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "shgm-registration",
+   "section": "site",
+   "page": 23,
+   "quote_tr": "SHGM kayıt numarasının ibraz edilmesi zorunludur",
+   "summary_en": "Pilot and aircraft are registered with SHGM; the number is shown at inspection.",
+   "outcome": "mandatory",
+   "open_question": "Does this rule for teams from within Türkiye apply to a KKTC team? Until answered: yes."
+  },
+  {
+   "code": "pilot-approved",
+   "section": "site",
+   "page": 24,
+   "other_pages": "23",
+   "quote_tr": "Yaka kartı işaretlenmeyen pilotlar yarışma alanına alınmaz",
+   "summary_en": "The pilot is a student member whose document is approved at inspection. The advisor cannot be the pilot.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "inspection-taken",
+   "section": "site",
+   "page": 31,
+   "quote_tr": "uçuş öncesi teknik kontrole girmek zorundadır",
+   "summary_en": "Every team goes through technical inspection before flying.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "same-aircraft",
+   "section": "site",
+   "page": 31,
+   "other_pages": "32",
+   "quote_tr": "tanımladıkları İHA ile yarışmaya katılmak zorundadır",
+   "summary_en": "The aircraft is the one in the report and the video, and matches the report's drawings.",
+   "outcome": "cannot_fly",
+   "open_question": "The video guide adds limits that V7 does not have: at most 15 % design change, the same mechanism, two laps. Do they bind us?"
+  },
+  {
+   "code": "inspection-presentation",
+   "section": "site",
+   "page": 31,
+   "quote_tr": "İHA teknik kontrole pervaneleri sökülmüş olarak ve tüm parçaları, bağlantı mekanizmaları ile birlikte getirilir",
+   "summary_en": "Propellers off, with every part and all equipment it will carry.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "spare-batteries",
+   "section": "site",
+   "page": 31,
+   "quote_tr": "aynı kapasite, model ve ağırlığa sahip yedek pillerle birlikte gitmelidir",
+   "summary_en": "Spare batteries have the same capacity, model and mass, and are approved at inspection.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "safety-structure",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "Tüm bileşenlerin emniyetli bir şekilde İHA’ya monte edilmiş olması",
+   "summary_en": "Safety check: structure, electrics, mechanics and propulsion are sound, everything firmly mounted.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "safety-connections",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "emniyet teli, sıvı yapıştırıcı ve/veya somunla yapılmış olması",
+   "summary_en": "Safety check: connections are secured with safety wire, thread-lock or nuts.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "safety-propeller",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "motor ile dönüş yönünün uyumlu olması",
+   "summary_en": "Safety check: the propeller is intact, firmly fixed, and matches the motor's direction.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "safety-wiring",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "Tel ve konektörlerin yeterli kalınlıkta kullanılması",
+   "summary_en": "Safety check: wires and connectors are thick enough.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "safety-rc-range",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "uzaktan kontrollü yapılacak işlemler için yeterli olması",
+   "summary_en": "Safety check: RC range is enough for control and motor on/off.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "safety-controls",
+   "section": "site",
+   "page": 32,
+   "quote_tr": "kontrol mekanizmalarının yeterli ve uçuş emniyetini bozmayacak şekilde olması",
+   "summary_en": "Safety check: control mechanisms are adequate and safe.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "propulsion-unchanged",
+   "section": "site",
+   "page": 27,
+   "other_pages": "31, 40, 41",
+   "quote_tr": "Teknik kontrol sonrasında farklı bir motor, pervane veya ESC kullandığı tespit edilen takımlar yarışmadan elenir",
+   "summary_en": "No different motor, propeller or ESC after inspection; only batteries may be changed.",
+   "outcome": "eliminated",
+   "open_question": "Is an identical spare a \"different\" part? Until answered: ask the referee before fitting one.",
+   "requirements": [
+    "R19"
+   ],
+   "checks": [
+    {
+     "type": "unchanged_since_inspection",
+     "category": "motor"
+    },
+    {
+     "type": "unchanged_since_inspection",
+     "category": "esc"
+    },
+    {
+     "type": "unchanged_since_inspection",
+     "category": "prop"
+    }
+   ]
+  },
+  {
+   "code": "same-propulsion-both-tasks",
+   "section": "site",
+   "page": 41,
+   "other_pages": "31",
+   "quote_tr": "birinci görevde kullandığı motor ve pervaneyi kullanmalıdır",
+   "summary_en": "Task 2 uses the motor and propeller of Task 1.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "weighed-parts-unchanged",
+   "section": "site",
+   "page": 31,
+   "other_pages": "41",
+   "quote_tr": "Kaza-kırım gibi zorunlu durumlar dışında İHA ağırlığını ve itki sistemini etkileyen bileşenlerde değişikliğe gidilemez",
+   "summary_en": "The aircraft is weighed before both tasks. Parts that affect its mass or propulsion are not changed, except when a crash makes it necessary.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "no-unapproved-change",
+   "section": "site",
+   "page": 61,
+   "quote_tr": "hakemi onayı olmaksızın donanım ya da yazılım değişikliği gerçekleştiren",
+   "summary_en": "No hardware or software change during the competition without the referee's or the board's approval.",
+   "outcome": "eliminated",
+   "open_question": "Is changing a parameter a \"software change\" that needs approval? Until answered: ask first."
+  },
+  {
+   "code": "no-power-without-approval",
+   "section": "site",
+   "page": 35,
+   "quote_tr": "Yarışma alanında uçuş hakemlerinin onayı olmadan İHA’ya güç verilmesi elenme sebebidir",
+   "summary_en": "Never power the aircraft on site without the flight referees' approval.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "no-unauthorised-run",
+   "section": "site",
+   "page": 61,
+   "quote_tr": "yetkisiz alanlarda motor çalıştıran veya uçuş denemesi yapan",
+   "summary_en": "No motor runs or trial flights in unauthorised areas.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "no-sabotage",
+   "section": "site",
+   "page": 61,
+   "quote_tr": "doğrudan ya da dolaylı olarak sabote eden",
+   "summary_en": "No direct or indirect sabotage of other teams.",
+   "outcome": "eliminated"
+  },
+  {
+   "code": "damage-reinspected",
+   "section": "site",
+   "page": 35,
+   "other_pages": "31",
+   "quote_tr": "Teknik kontrolü geçemeyen İHA’nın uçuşuna izin verilmez",
+   "summary_en": "After damage or a crash: a full inspection again before flying.",
+   "outcome": "cannot_fly"
+  },
+  {
+   "code": "advisor-keeps-out",
+   "section": "site",
+   "page": 22,
+   "other_pages": "27, 29",
+   "quote_tr": "teknik kontrol çadırına, mülakat çadırına ve uçuş alanına alınmaz",
+   "summary_en": "The advisor stays out of the inspection tent and the flight area and does not help with setup.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "field-four-people",
+   "section": "site",
+   "page": 27,
+   "quote_tr": "en fazla dört (4) takım üyesinin girişine izin verilir",
+   "summary_en": "At most 4 members in the flight area.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "helmets",
+   "section": "site",
+   "page": 35,
+   "quote_tr": "baretlerin giyilmesi zorunludur",
+   "summary_en": "Helmets are worn during flights.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "safety-measures",
+   "section": "site",
+   "page": 81,
+   "other_pages": "80",
+   "quote_tr": "her türlü yaptırım uygulama hakkına sahiptir",
+   "summary_en": "Seven banned acts, e.g. first flight ever at the event, propellers turning in a tent, flying again after a crash without inspection. The board may apply any sanction.",
+   "outcome": "mandatory",
+   "open_question": "The rulebook allows any sanction and names none."
+  },
+  {
+   "code": "setup-time",
+   "section": "setup",
+   "page": 29,
+   "other_pages": "37, 39",
+   "quote_tr": "Bu süre içinde kurulum yapamayan takımlar uçuş hakkını kaybeder",
+   "summary_en": "Setup takes at most 8 min, from the referee's \"başla\" to the pilot's \"hazırız\".",
+   "outcome": "loses_attempt",
+   "open_question": "Do the 10 s for each extra touch count against the 8 minutes, or only in the score? Until answered: only in the score.",
+   "requirements": [
+    "R10"
+   ],
+   "capabilities": [
+    "setup"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "setup_time",
+     "limit": "480",
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "code": "preparation-time",
+   "section": "setup",
+   "page": 29,
+   "other_pages": "37, 40",
+   "quote_tr": "Uçuşa hazırlık süresi için üst limit sekiz (8) dakikadır",
+   "summary_en": "Flight preparation (GPS, arming) takes at most 8 min.",
+   "outcome": "mandatory",
+   "open_question": "The rulebook states no consequence for more than 8 minutes of preparation.",
+   "requirements": [
+    "R10"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "prep_time",
+     "limit": "480",
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "code": "setup-extra-touch",
+   "section": "setup",
+   "page": 30,
+   "other_pages": "37, 40",
+   "quote_tr": "müdahalenin süresi + 10 saniyeden” oluşan süre, toplam kurulum süresine eklenir",
+   "summary_en": "Each extra touch during preparation adds its own time plus 10 s to the setup time.",
+   "outcome": "score_loss",
+   "open_question": "Do the 10 s for each extra touch count against the 8 minutes, or only in the score? Until answered: only in the score."
+  },
+  {
+   "code": "no-late-preparation",
+   "section": "setup",
+   "page": 30,
+   "other_pages": "37, 40",
+   "quote_tr": "sürecinin ardından takımlar uçuş için ek hazırlıklar yapamaz",
+   "summary_en": "No further preparation once setup and preparation are over.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "setup-crew",
+   "section": "setup",
+   "page": 29,
+   "other_pages": "37, 40",
+   "quote_tr": "en fazla üç (3) takım üyesi görev alabilir",
+   "summary_en": "At most 3 members set up the aircraft; one more prepares the ground station.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "flight-order",
+   "section": "setup",
+   "page": 26,
+   "quote_tr": "Takımlar, uçuş sırasına uymakla yükümlüdür",
+   "summary_en": "The team keeps to the flight order.",
+   "outcome": "mandatory",
+   "open_question": "The rulebook states no consequence for missing the flight order."
+  },
+  {
+   "code": "figure-eight",
+   "section": "flying",
+   "page": 30,
+   "other_pages": "36, 38",
+   "quote_tr": "yapamayan takımlar birinci görevden sıfır (0) puan alır ve bu görevi başarıyla tamamlamayan takımlar ikinci görevi deneme hakkına sahip olamaz",
+   "summary_en": "Task 1: two figure-eight laps in a row. Without them Task 1 scores 0 and Task 2 may not be tried.",
+   "outcome": "task_chain",
+   "requirements": [
+    "R11"
+   ],
+   "capabilities": [
+    "f8"
+   ],
+   "checks": [
+    {
+     "type": "capability",
+     "capability": "f8"
+    }
+   ]
+  },
+  {
+   "code": "task1-time",
+   "section": "flying",
+   "page": 29,
+   "other_pages": "37",
+   "quote_tr": "Birinci görev için uçuş süresi azami beş (5) dakika olarak belirlenmiştir",
+   "summary_en": "Task 1 flight time is at most 5 min, line to line.",
+   "outcome": "flight_failed",
+   "requirements": [
+    "R11"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "task1_time",
+     "limit": "300",
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "code": "task2-time",
+   "section": "flying",
+   "page": 29,
+   "other_pages": "40",
+   "quote_tr": "İkinci görev uçuş süresi ise azami on (10) dakika olarak belirlenmiştir",
+   "summary_en": "Task 2 flight time is at most 10 min, line to line.",
+   "outcome": "flight_failed",
+   "requirements": [
+    "R12"
+   ],
+   "checks": [
+    {
+     "type": "measurement_max",
+     "measurement_type": "task2_time",
+     "limit": "600",
+     "unit": "s"
+    }
+   ]
+  },
+  {
+   "code": "task1-no-payload",
+   "section": "flying",
+   "page": 27,
+   "other_pages": "36",
+   "quote_tr": "Takımlar birinci görevi yüksüz uçar",
+   "summary_en": "Task 1 is flown without payloads.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "pole-inside-once",
+   "section": "flying",
+   "page": 30,
+   "other_pages": "63",
+   "quote_tr": "-10 puan ceza puanı kaybeder",
+   "summary_en": "Passing a pole on the inside costs 10 points.",
+   "outcome": "penalty",
+   "open_question": "Page 30 says 10 points, the table on page 61 says 0 to 10. We use 10.",
+   "requirements": [
+    "R11"
+   ]
+  },
+  {
+   "code": "pole-inside-twice",
+   "section": "flying",
+   "page": 30,
+   "quote_tr": "(direği ikinci kez içeriden alan) takımların uçuşu ise başarısız sayılır",
+   "summary_en": "Passing a pole on the inside a second time fails the flight.",
+   "outcome": "flight_failed",
+   "requirements": [
+    "R11"
+   ]
+  },
+  {
+   "code": "landing-intact",
+   "section": "flying",
+   "page": 30,
+   "other_pages": "31, 37, 40",
+   "quote_tr": "Başlangıç/bitiş çizgisi geçiş işlemlerinden sonra İHA’da kırım yaşanması durumunda uçuş başarısız sayılır",
+   "summary_en": "No crash after the line and no damage on landing; only a broken propeller is forgiven.",
+   "outcome": "flight_failed",
+   "requirements": [
+    "R20"
+   ],
+   "capabilities": [
+    "land"
+   ]
+  },
+  {
+   "code": "stays-under-control",
+   "section": "flying",
+   "page": 31,
+   "other_pages": "23",
+   "quote_tr": "durdurma ve uçuşun iptaline karar verme yetkisine sahiptir",
+   "summary_en": "A flight far off its pattern or unsafe can be stopped and cancelled. No appeal (p. 35).",
+   "outcome": "flight_failed",
+   "open_question": "The rulebook's own word is not one of our outcomes (\"yarışamaz\", \"geçersiz\", \"iptal\"); this is the closest one."
+  },
+  {
+   "code": "detection-after-pole-2",
+   "section": "flying",
+   "page": 40,
+   "quote_tr": "hedef tespitini 2. direği dışarıdan aldıktan sonra yapmak zorundadır",
+   "summary_en": "Target detection happens only after pole 2 is passed on the outside.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R12"
+   ]
+  },
+  {
+   "code": "detection-proven",
+   "section": "flying",
+   "page": 39,
+   "other_pages": "23",
+   "quote_tr": "Görüntü işleme yapılmadan hedefe isabet sağlansa dahi takımlar hedef isabet puanı alamaz",
+   "summary_en": "The detection is shown to the referees on the ground station, labelled and live; otherwise no accuracy points.",
+   "outcome": "score_loss",
+   "requirements": [
+    "R15"
+   ],
+   "capabilities": [
+    "det",
+    "vid"
+   ]
+  },
+  {
+   "code": "other-targets-ignored",
+   "section": "flying",
+   "page": 39,
+   "other_pages": "28",
+   "quote_tr": "konumlandırılmış altıgen ve üçgen hedefleri algılamaması gerekir",
+   "summary_en": "The hexagon and triangle targets are not detected.",
+   "outcome": "mandatory",
+   "requirements": [
+    "R14"
+   ],
+   "capabilities": [
+    "det"
+   ]
+  },
+  {
+   "code": "take-off-direction",
+   "section": "flying",
+   "page": 41,
+   "quote_tr": "uçuş hakeminin onayını almak zorunludur",
+   "summary_en": "The referee approves the take-off direction before the flight.",
+   "outcome": "mandatory"
+  },
+  {
+   "code": "task2-for-an-award",
+   "section": "flying",
+   "page": 36,
+   "other_pages": "73",
+   "quote_tr": "Görev 2’yi başarıyla tamamlayamayan takımlar Derece Ödülü almaya hak kazanamaz",
+   "summary_en": "No place award without completing Task 2.",
+   "outcome": "task_chain"
+  },
+  {
+   "code": "full-autonomy",
+   "section": "flying",
+   "page": 62,
+   "other_pages": "30",
+   "quote_tr": "manuel kalkış ve/veya manuel iniş, otonom uçuş durumunda 0,7",
+   "summary_en": "A manual take-off or landing multiplies the task scores by 0.7 instead of 1.",
+   "outcome": "score_loss",
+   "open_question": "The rulebook gives no coefficient for a fully manual flight.",
+   "requirements": [
+    "R18"
+   ],
+   "capabilities": [
+    "to",
+    "land"
+   ],
+   "checks": [
+    {
+     "type": "capability",
+     "capability": "to"
+    },
+    {
+     "type": "capability",
+     "capability": "land"
+    }
+   ]
+  },
+  {
+   "code": "fair-play",
+   "section": "conduct",
+   "page": 61,
+   "other_pages": "60, 63",
+   "quote_tr": "puanı üzerinden sıfır (0) ila beş (5) puan arasında cezai puan kesintisi uygulanır",
+   "summary_en": "Unsporting conduct costs 0 to 5 points of the total.",
+   "outcome": "penalty"
+  },
+  {
+   "code": "conduct-warned",
+   "section": "conduct",
+   "page": 61,
+   "quote_tr": "takımlar yarışmadan elenebilir ve/veya yarışma alanından uzaklaştırılabilir",
+   "summary_en": "Going on after a warning can mean elimination or removal from the site.",
+   "outcome": "eliminated",
+   "discretionary": true
+  },
+  {
+   "code": "officials-respected",
+   "section": "conduct",
+   "page": 24,
+   "quote_tr": "kişinin üyesi olduğu takım TÜBİTAK tarafından yarışmadan elenebilir",
+   "summary_en": "No verbal or physical interference with officials, referees or THK pilots.",
+   "outcome": "eliminated",
+   "discretionary": true
+  },
+  {
+   "code": "no-abuse",
+   "section": "conduct",
+   "page": 80,
+   "other_pages": "79",
+   "quote_tr": "tarafından yarışmadan ihraç edilebilir",
+   "summary_en": "No aggressive or rude behaviour, online included, before, during or after; also a ban of at least a year.",
+   "outcome": "eliminated",
+   "discretionary": true
+  },
+  {
+   "code": "test-pilot",
+   "section": "test_flights",
+   "page": 80,
+   "quote_tr": "Takımların üyeleri arasında İHA pilotu olması zorunludur",
+   "summary_en": "The team has a pilot, registered with SHGM.",
+   "outcome": "mandatory",
+   "open_question": "Does this rule for teams from within Türkiye apply to a KKTC team? Until answered: yes."
+  },
+  {
+   "code": "test-flight-limits",
+   "section": "test_flights",
+   "page": 80,
+   "quote_tr": "İnsan ve yapılardan en az 50 metre uzaklıkta uçuş gerçekleştirilmelidir",
+   "summary_en": "Green zones, daylight, 2 km visibility; within 500 m and in sight, below 120 m, 50 m from people and buildings.",
+   "outcome": "mandatory"
+  }
+ ]
+}

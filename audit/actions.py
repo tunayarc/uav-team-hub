@@ -46,6 +46,7 @@ class Action(models.TextChoices):
     DOCUMENT_ADD = "document.add", "Added a document"
     DOCUMENT_DELETE = "document.delete", "Deleted a document"
     RULEBOOK_CREATE = "rulebook.create", "Added a rulebook version"
+    RULEBOOK_UPDATE = "rulebook.update", "Edited a rulebook version"
     RULEBOOK_ACTIVATE = "rulebook.activate", "Activated a rulebook version"
     RULEBOOK_ARCHIVE = "rulebook.archive", "Archived a rulebook version"
     RULEBOOK_DELETE = "rulebook.delete", "Discarded a rulebook draft"
