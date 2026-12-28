@@ -355,9 +355,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** every score preset and generator bound starts with status `assumption`, with its visible badge. No calibrated past results are known; finding published results is part of Milestone 3c.
 - **Why:** an estimate must not look like data.
 
-## D50. The official rulebook PDFs are in the repository (2026-12-06, PO decision)
+## D50. The official rulebook is in the repository, and it is the only authority (2026-12-06, corrected 2026-12-28, PO decision)
 
-- **Decision:** `docs/rules/2026/` holds the two official PDFs (about 19 MB), committed.
+- **Decision:** `docs/rules/2026/` holds three PDFs (about 22 MB), committed. Only the first is an authority; where the others, the rules skill or the spec differ from it, it wins.
+  - `2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf`: **the official rulebook**, version V7 (6 September 2026), 84 pages, Turkish, searchable text. Page numbers everywhere in this project are the ones **printed** at the foot of its pages; the PDF viewer's number is one higher.
+  - `IHA_sartname_kriterleri_v2.pdf`: an **image-only excerpt**, 16 long pages of screenshots. It shows selected pages of V7, then the organisers' report guide (PSR Hazırlama Kılavuzu), their video guide (Video Hazırlama Kılavuzu) and one page of the THK pilot-training guide. It is the only copy of those guides here, and they are not the rulebook.
+  - `IHA_Sabit_Kanat_Kurallar_ve_Puanlama_Ozeti_2026.pdf`: **the team's own summary** (30 November 2026), 13 pages. Not official.
+- **Corrected 2026-12-28:** this entry used to say that the folder held "the two official PDFs". It held the summary and the excerpt; the full rulebook was added on 28 December.
 - **Why:**
   - They are public documents.
   - The repository is private.

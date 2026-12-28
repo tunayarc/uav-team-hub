@@ -146,7 +146,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 
 ## 10b. Rules and violation alerts (added 2026-12-06, PO decision; Milestone 3b; D42, D43)
 
-Source: the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` and the official PDFs in `docs/rules/2026/` (committed: public documents the spec cites; D50).
+Source: the official rulebook, `docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf` (V7, cited by its printed page numbers). It is the only authority (D50). The team's summary (`IHA_Sabit_Kanat_Kurallar_ve_Puanlama_Ozeti_2026.pdf`), the image-only excerpt with the report and video guides (`IHA_sartname_kriterleri_v2.pdf`) and the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` help to find a rule; they never decide one.
 
 - **M** **Rules are data, not code.** Each rule: id, rulebook page, English summary, original Turkish text, outcome category, linked requirements and tests.
   - Outcome categories are language-neutral codes; the UI shows the Turkish term next to the English label, because the team and the rulebook use the Turkish words (D42): `eliminated` (ELEME), `cannot_fly` (UÇAMAZ), `loses_attempt` (UÇUŞ HAKKI KAYBI), `flight_failed` (UÇUŞ BAŞARISIZ), `mandatory` (ŞART), `task_chain` (GÖREV ZİNCİRİ), `score_loss` (PUAN KAYBI), `penalty` (CEZA).
