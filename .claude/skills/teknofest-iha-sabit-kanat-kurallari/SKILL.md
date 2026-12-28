@@ -18,12 +18,15 @@ Bu skill, ODTÜ KKK IEEE TEKNOFEST İHA Takımı için 2026 İHA Yarışmaları 
 
 - Cevaplar Türkçe, mühendislik terimleri İngilizce (failsafe, telemetry, companion computer gibi) verilir.
 - Her kural için **sonuç etiketi** ve **kaynak** birlikte söylenir.
+- **Tek yetkili kaynak şartnamenin kendisidir** (`docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf`). Bu skill kuralı bulmaya yarar; şartnameyle çelişirse şartname geçerlidir. Yalnızca [Video K.] veya [PSR K.] ile gösterilen maddeler şartnamede yoktur.
 - Kaynak biçimi: [Ş s.X] şartname sayfa numarası; [PSR K.] PSR Hazırlama Kılavuzu; [Video K.] Video Hazırlama Kılavuzu; [THK] THK eğitim kılavuzu.
 - **2027 uyarısı:** Bu içerik 2026 şartnamesine dayanır. Yeni şartname çıkınca özellikle ağırlık sınırı, puan formülleri, hedef tanımları, süreler ve takvim yeniden kontrol edilmeli; cevapta bu uyarı gerekiyorsa hatırlatılır.
 - Şartnamede açık olmayan veya yoruma açık durumlarda (örneğin learning-based bir sistemin yarışma sırasında kendini güncellemesi "yazılım değişikliği" sayılır mı?) kesin hüküm verilmez; DDK'ya yazılı soru sorulması önerilir. Soru kanalı: şartnamenin İletişim bölümündeki TÜBİTAK İHA e-posta adresi (taranmış kopyada iha@tubitak.gov.tr olarak okunuyor, kullanmadan önce doğrulanmalı) ve yarışmanın Google Groups sayfası. [Ş s.81]
 - Bu kategori **Savaşan İHA değildir**. Savaşan İHA (12 kg, VTOL serbest, kilitlenme ve kamikaze) kuralları burada geçerli değildir; karıştırılmamalı.
 
 ## Sonuç etiketleri (şiddet sırasıyla)
+
+Bu etiketler bu skill'in sınıflandırmasıdır; şartnamede böyle bir liste yoktur.
 
 | Etiket | Anlamı |
 |---|---|
@@ -63,7 +66,7 @@ PSR puan dağılımı: Takım organizasyonu 5, Zaman çizelgesi 5, Konfigürasyo
 ## 3. Hazırlık ve Görev Videosu
 
 - **ELEME:** PSR barajını geçen takım video linkini takvimdeki tarihlerde sisteme eklemezse elenir. Linkin çalıştığını kontrol etmek takımın sorumluluğu; mazeret kabul edilmez. Video herkese açık bir platformda olmalı. [Ş s.15, s.18; Video K.]
-- **ELEME (0 puan):** Uçuş bölümünde araç figure-eight (∞) manevrasını **2 tam tur** tamamlamazsa, kararsız uçarsa, inişte kırım olursa veya kalkış, manevra ve iniş açıkça görülmezse diğer bölümler puanlanmaz ve takım elenir. [Ş s.16–17; Video K.]
+- **ELEME (0 puan):** Uçuş bölümünde araç figure-eight (∞) manevrasını tamamlamazsa, kararsız uçarsa, inişte kırım olursa veya kalkış, manevra ve iniş açıkça görülmezse diğer bölümler puanlanmaz ve takım elenir. [Ş s.16–17] Tur sayısı (**2 tam tur**) yalnızca kılavuzdadır. [Video K.]
 - **ELEME:** Uçuş bölümünde (kalkış, uçuş, görev icrası, iniş) kesme ve kırpma yapılamaz; görüntüler doğal ve gerçek olmalı. [Ş s.16; Video K.]
 - **Değerlendirilmez:** Uçuş bölümü ekranı üçe bölünmeli: hava aracı uçuş videosu, pilotun eş zamanlı **geniş açı** görüntüsü (yüzü, eli ve parmak hareketleri net) ve ground station'ın harici kamera değil doğrudan **screen recording**'i. Uymayan videolar değerlendirilmez. [Ş s.17; Video K.]
 - **ELEME:** Kurallara göre hazırlanmamış video başarısız sayılır ve takım elenir. [Ş s.19]
@@ -72,7 +75,7 @@ PSR puan dağılımı: Takım organizasyonu 5, Zaman çizelgesi 5, Konfigürasyo
 - **PUAN KAYBI (süre):** Uçuş bölümü en fazla 5 dk, Hazırlık/Bilgilendirme en fazla 15 dk, toplam en fazla 20 dk. Sınırı aşan kısımlar değerlendirilmez. [Ş s.16; Video K.]
 - **PUAN KAYBI (Video düzeni, 5 puan):** MP4, HD, yüksek ışıklı ortam; müzik ve görsel efekt yok; Türkçe; anlaşılır ses. Bilgilendirme bölümünde takım adı sağ üstte, alt başlık sol altta olmalı. Bir başlığın içeriği başka başlık altında anlatılırsa puanlanmaz. Videonun başında takım bilgi tablosu (takım adı, başvuru ID, takım yapısı, araç türü, üniversite, il, takım sorumlusu) yer almalı. [Video K.]
 - **Kural:** Uçuş sırasında anlık anlatımı pilot veya sorumlu bir öğrenci yapar; danışman yapamaz. [Ş s.16; Video K.]
-- **Kural (değişiklik sınırı):** PSR'deki tasarım videoya kadar değiştirilebilir, ama ana boyutlar, yapısal veya avionics özellikler **%15'ten fazla** değişemez (örneğin 100 cm kanat en fazla 115 cm olabilir). Propulsion system'de radikal değişiklik yapılamaz. Değişiklikler PSR çizimleriyle karşılaştırılıp gerekçesiyle anlatılmalı. [Ş s.18; Video K.]
+- **Kural (değişiklik sınırı):** PSR'deki tasarım videoya kadar değiştirilebilir, ama ana boyutlar, yapısal veya avionics özellikler **%15'ten fazla** değişemez (örneğin 100 cm kanat en fazla 115 cm olabilir). Propulsion system'de radikal değişiklik yapılamaz. Değişiklikler PSR çizimleriyle karşılaştırılıp gerekçesiyle anlatılmalı. [Video K. s.9; şartnamede %15 sınırı yok, s.18 yalnızca değişikliklerin videoda açıklanmasını ister]
 - **Kural:** TÜBİTAK desteği alan takım, destekle alınan malzemeleri videoda araç üzerinde göstermek zorundadır; elenen takımdan destek iadesi istenebilir. [Ş s.18]
 
 Video puanında uçuş bölümü 15 puandır: kararlılık 7, otonomi 8 (otonom kalkış 2, otonom uçuş 4, otonom iniş 2). Tamamen manuel uçuş otonomi puanı alamaz. [Video K.]
@@ -81,12 +84,12 @@ Video puanında uçuş bölümü 15 puandır: kararlılık 7, otonomi 8 (otonom 
 
 - **ELEME:** Tasarım, boyutlandırma ve üretim takıma ait olmalı; hazır alınmış veya kopya tasarım araç elenir. [Ş s.26, s.34]
 - **Kategori dışı:** Yalnızca sabit kanat. **VTOL (DİKY) bu kategoriye giremez**, yalnızca Serbest Görev kategorisine başvurabilir. [Ş s.26, s.33]
-- **UÇAMAZ / ELEME:** Toplam kalkış ağırlığı **yükler dahil 4 kg**'ı geçemez. Şartnameye uymayan araçla yarışmaya katılan takım elenir. [Ş s.26, s.34, s.61]
-- **ŞART:** RC sistemi **end-to-end encrypted** olmalı ve sinyal kaybında en fazla **5 saniyede** otomatik failsafe'e geçmeli. [Ş s.34]
+- **ELEME (s.61 üzerinden):** Toplam kalkış ağırlığı **yükler dahil 4 kg**'ı geçemez; tam 4000 g serbesttir. s.26 ve s.34 sonucu yazmaz; şartnameye uymayan araçla yarışmaya katılan takım elenir. İki yük takımı beyan edilirse sınır en ağır takım için de geçerlidir. [Ş s.26, s.34, s.61; s.27, s.40]
+- **UÇAMAZ:** RC sistemi **end-to-end encrypted** olmalı ve sinyal kaybında en fazla **5 saniyede** otomatik failsafe'e geçmeli; ikisi de emniyet kontrolünün maddesidir. [Ş s.31–32, s.34]
 - **ŞART:** Telemetry end-to-end encrypted olmalı; telemetry ve video link testleri yarışma alanına gelmeden yapılmalı. Telemetry'nin yol açtığı her sorumluluk takıma aittir. [Ş s.35]
 - **UÇAMAZ:** Harici akım kesici kullanmadan, kolay erişilir yerde, gücü **en fazla 2 saniyede** kesen entegre bir Power On/Off anahtarı olmalı ve teknik kontrolde gösterilmeli. Anahtarın entegrasyonu videoda anlatılmalı. [Ş s.34–35]
 - **ŞART:** Motor arm/disarm kumandadaki **stick hareketleriyle** yapılmalı. [Ş s.32–33]
-- **ŞART:** Image processing için companion computer'a entegre **tek bir kamera**; alanı görüntülemek için ikinci kamera kesinlikle yasak. [Ş s.39]
+- **ŞART:** Image processing için companion computer'a entegre **tek bir kamera**; alanı görüntülemek için ikinci kamera kesinlikle yasak. Bu sayfa sonucu yazmaz; s.61 üzerinden eleme riski vardır. [Ş s.39, s.61]
 - **ELEME:** Başka bir İHA'nın uçuş kontrolünü, haberleşmesini, GNSS alımını veya sensörlerini bozan yayın, jamming, GPS spoofing veya frekans müdahalesi, tespit edildiği anda eleme sebebidir. [Ş s.34]
 
 ### Failsafe (radyo arıza emniyet sistemi)
@@ -97,26 +100,26 @@ Video puanında uçuş bölümü 15 puandır: kararlılık 7, otonomi 8 (otonom 
 
 ## 5. Teknik kontrol ve uçuş emniyeti
 
-- **ELEME (yarışamaz):** Yarışmanın ilk günü alanda kayıt yaptırmayan takım yarışamaz. Takım Sorumlusu kayıt dahil tüm süreç boyunca alanda bulunmalı. [Ş s.22]
+- **YARIŞAMAZ:** Yarışmanın ilk günü alanda kayıt yaptırmayan takım yarışamaz. Takım Sorumlusu kayıt dahil tüm süreç boyunca alanda bulunmalı. [Ş s.22]
 - **Kural:** Danışman teknik kontrol çadırına, mülakat çadırına ve uçuş alanına alınmaz; pilot olamaz; kurulum ve hazırlıkta yardım edemez. [Ş s.22–23, s.29]
 - **ŞART:** Araç, PSR ve videoda tanımlanan araçla aynı olmalı. Uçuşta taşınacak bütün ekipmanla, **pervaneler sökülü**, bütün parça ve bağlantı mekanizmalarıyla gelinir. Yedek piller aynı kapasite, model ve ağırlıkta olmalı. Onaylanan pillerin alanda değişimi ve şarjı serbest. [Ş s.31]
 - **UÇAMAZ (emniyet kontrolü):** Kontrol edilenler: PSR teknik çizimleriyle uyum; yapısal, elektriksel, mekanik ve itki güvenilirliği; bileşenlerin emniyetli montajı; bağlantıların emniyet teli, sıvı yapıştırıcı ve/veya somunla kopmaya karşı sabitlenmesi; pervane bütünlüğü ve dönüş yönü uyumu; yeterli kalınlıkta kablo ve konnektör; yeterli RC menzili; RC şifrelemesi; sinyal kaybında otomatik failsafe; kontrol mekanizmalarının yeterliliği. [Ş s.32]
-- **ŞART:** SHGM üzerinden sportif/amatör pilot ve İHA kaydı yapılmalı; kayıt numarası ön kayıt sistemine girilmeli ve teknik kontrolde ibraz edilmeli. [Ş s.23]
+- **ŞART (Türkiye'den katılan takımlar için yazılmış; KKTC takımı için DDK'ya sorulmalı):** SHGM üzerinden sportif/amatör pilot ve İHA kaydı yapılmalı; kayıt numarası ön kayıt sistemine girilmeli ve teknik kontrolde ibraz edilmeli. [Ş s.23]
 - **Alana alınmaz:** Pilot öğrenci bir takım üyesi olmalı; teknik kontrolde belgesi uygun bulunup yaka kartı işaretlenmeyen pilot uçuş alanına giremez. [Ş s.23–24]
 - **ELEME:** Uçuş hakemlerinin onayı olmadan araca güç vermek. [Ş s.35]
 - **ELEME:** Yarışma sürecinde DDK ve/veya uçuş hakemi onayı olmadan **donanım veya yazılım değişikliği**. [Ş s.61]
-- **ELEME:** Teknik kontrolden sonra farklı **motor, pervane veya ESC** kullanıldığı tespit edilirse; yalnızca batarya değiştirilebilir. Kaza ve kırım dışında ağırlığı ve itki sistemini etkileyen bileşen değiştirilemez. [Ş s.27, s.31, s.41]
+- **ELEME:** Teknik kontrolden sonra farklı **motor, pervane veya ESC** kullanıldığı tespit edilirse; yalnızca batarya değiştirilebilir. "Farklı" sözcüğü aynı model yedeği açıkça kapsamaz: hakeme sorulmalı. [Ş s.27]
+- **ŞART:** Araç her iki görevden önce tartılır; kaza ve kırım dışında ağırlığı ve itki sistemini etkileyen bileşen değiştirilemez. [Ş s.31, s.41]
 - **ELEME:** Yetkisiz alanlarda motor çalıştırmak veya uçuş denemesi yapmak; başka takımların uçuşunu veya sistemlerini doğrudan ya da dolaylı sabote etmek. [Ş s.61]
 - **UÇAMAZ:** Kırım veya hasar sonrası detaylı teknik kontrol zorunlu; geçemeyen araç uçamaz. Güvenlik gerekçesiyle izin verilmeyen veya iptal edilen uçuşa itiraz edilemez. [Ş s.31, s.35]
 - **Kural:** Uçuş sırasında TÜBİTAK baretleri giyilmeli. Uçuş alanına takım başına en fazla 4 üye girebilir. [Ş s.27, s.35]
-- **Kural:** Zararlı biyolojik, kimyasal madde veya patlayıcı ile uçuş yasaktır. [Ş s.26]
 
 ## 6. Kurulum ve hazırlık süreleri (iki görevde de aynı)
 
 - **ŞART:** Araç uçuş alanına montajsız ve kutuya yerleştirilmiş gelir; boyut ve ağırlık kontrolünden sonra yeniden kutuya konur. Kutuda yer varsa pervaneler takılı olabilir. [Ş s.26]
 - **UÇUŞ HAKKI KAYBI:** Kurulum en fazla **8 dakika**. Hakemin "başla" demesiyle başlar, pilotun "hazırız" demesiyle biter; montaj, yüklerin takılması ve güç bağlantıları dahil. [Ş s.29]
 - **Kural:** Kutudaki araçta hiçbir güç sistemi önceden açık olmamalı. [Ş s.29]
-- **Süre sınırı:** Uçuşa hazırlık (GPS fix, arm vb.) en fazla **8 dakika**. [Ş s.29]
+- **Süre sınırı:** Uçuşa hazırlık (GPS fix, arm vb.) en fazla **8 dakika**; aşılırsa ne olacağı yazmaz. [Ş s.29]
 - **Kural:** Kurulumda en fazla 3 üye çalışır; ek olarak bir üye ground station'ı hazırlayabilir. [Ş s.29]
 - **PUAN KAYBI:** Hazırlık sırasında güç verme ve kesme dışındaki **her ek müdahalenin süresi + 10 saniye**, kurulum süresine eklenir. Kurulum ve hazırlıktan sonra ek hazırlık yapılamaz. [Ş s.29–30]
 
@@ -143,7 +146,7 @@ Video puanında uçuş bölümü 15 puandır: kararlılık 7, otonomi 8 (otonom 
 ### Yükler
 
 - **ŞART:** **İki yük** taşımak zorunlu. Yükler renk dışında ağırlık ve diğer özellikler bakımından **aynı** olmalı. [Ş s.27]
-- **Renk:** 4 m × 4 m **mavi** hedefe dışı **kırmızı** boyalı yük; 2 m × 2 m **kırmızı** hedefe dışı **mavi** boyalı yük. [Ş s.28, s.39]
+- **Renk:** 4 m × 4 m **mavi** hedefe dışı **kırmızı** boyalı yük; 2 m × 2 m **kırmızı** hedefe dışı **mavi** boyalı yük. [Ş s.9, s.39]
 - **Yasak:** Yüke işaret, şerit, karekod veya aktif ya da pasif **hiçbir elektronik bileşen** eklenemez. Paraşüt gibi doğrudan kontrol sağlamayan sistemler eklenebilir ama **yükle aynı renkte** olmalı. [Ş s.27]
 - **PUAN KAYBI:** Yere düşünce **parçalanan** yük için mesafe ölçülmez ve isabetli düşse bile hedef isabet puanı verilmez. [Ş s.27]
 - **UÇUŞ GEÇERSİZ:** İki farklı yük denemesi yapılabilir (örneğin 800 g ve 1200 g). Ağırlıklar ve kullanılacak bütün bileşenler teknik kontrolde bildirilmeli; **bildirilmeyen yükle** yapılan uçuş geçersizdir. [Ş s.27, s.40]
@@ -168,7 +171,7 @@ Video puanında uçuş bölümü 15 puandır: kararlılık 7, otonomi 8 (otonom 
 - **ŞART:** Kutu **silindirik** olmalı ve kesiti **daire** olmalı, elips olamaz. Boyut ve üretim yöntemi serbest. [Ş s.28]
 - **ŞART:** Kutu tamamen kapalı, sağlam, taşımada hasar almayacak ve şekil değiştirmeyecek nitelikte olmalı; tek kişinin taşıyabileceği boyut ve ağırlıkta olmalı. [Ş s.28]
 - **ŞART:** Ground station ve kumanda hariç, **yükler dahil** bütün araç bileşenleri kutuda olmalı. Kutudan dışarı taşan veya sarkan parça olmamalı. [Ş s.28–29]
-- **CEZA:** Kutuda olmayıp sonradan araca eklendiği görülen her harici malzeme için toplam puandan **0–5 ceza**. [Ş s.28–29]
+- **CEZA:** Kutuda olmayan malzemenin sonradan araca eklendiği görülürse toplam puandan **0–5 ceza**; parça başına değil, centilmenlik dışı davranışla aynı "Ceza 1" içinde. [Ş s.28–29, s.63]
 - Hacim en dış ölçülerden hesaplanır; kulp ve tutma sapı hacme katılmaz. Montaj aletlerinin (pense, tornavida, bant) kutuda olması gerekmez. [Ş s.29]
 
 ## 11. Puanlama ve cezalar
@@ -185,10 +188,10 @@ $$
 P_{G2} = c\left[4\frac{Vol_{min}}{Vol_{tk}} + 4\frac{t_{min,haz}}{t_{tk,haz}} + 4\frac{W_{0,min}}{W_{0,tk}} + 20\frac{W_{yük,tk}}{W_{yük,max}} + 10\frac{d_{4x4,min}}{d_{4x4,tk}} + 20\frac{d_{2x2,min}}{d_{2x2,tk}} + 8\frac{t_{min,uçuş}}{t_{tk,uçuş}}\right] - Ceza
 $$
 
-- **Otonomi katsayısı c:** otonom kalkış, uçuş ve iniş için **1**; manuel kalkış ve/veya manuel iniş, otonom uçuş için **0,7**. Görev puanının tamamını çarptığı için manuel kalkış veya iniş en fazla yaklaşık **30 puan** kaybettirir; tek başına en büyük kayıp kalemidir. [Ş s.30, s.62]
+- **Otonomi katsayısı c:** otonom kalkış, uçuş ve iniş için **1**; manuel kalkış ve/veya manuel iniş, otonom uçuş için **0,7**. Tamamen manuel uçuş için bu kategoride katsayı yazmaz (0,5 yalnızca Liseler Arası, s.30). Görev puanının tamamını çarptığı için manuel kalkış veya iniş en fazla yaklaşık **30 puan** kaybettirir; tek başına en büyük kayıp kalemidir. [Ş s.30, s.62]
 - min değerler o kriterde tüm takımların en iyisidir; puanlar rakiplere bağlıdır. En iyiden k kat kötü olan takım o terimin ağırlığının 1/k'sını alır.
 - **CEZA (0–5):** Centilmenlik dışı davranış; ısrarı hâlinde DDK kararıyla eleme veya alandan uzaklaştırma. Hakemleri etkilemeye veya yanlış yönlendirmeye yönelik söz ve eylemler yasaktır. [Ş s.60–61]
-- **ELEME:** Yetkililere, hakemlere, görevlilere veya THK pilotlarına sözlü ya da fiili müdahale. Agresif veya kaba davranış (çevrimiçi dahil) ihraçla ve en az 1 yıl men cezasıyla sonuçlanabilir. [Ş s.24, s.80]
+- **ELENEBİLİR:** Yetkililere, hakemlere, görevlilere veya THK pilotlarına sözlü ya da fiili müdahale. Agresif veya kaba davranış (çevrimiçi dahil) ihraçla ve en az 1 yıl men cezasıyla sonuçlanabilir. [Ş s.24, s.80]
 
 ## 12. Ödül koşulları
 
@@ -220,7 +223,7 @@ $$
 
 | Madde | Sonuç | Kaynak |
 |---|---|---|
-| Yükler dahil kalkış ağırlığı ≤ 4 kg | ELEME / UÇAMAZ | Ş s.26, s.34 |
+| En ağır yük takımıyla kalkış ağırlığı ≤ 4 kg | ELEME (s.61) | Ş s.26, s.34, s.61 |
 | Tasarım ve üretim takıma ait, hazır veya kopya değil | ELEME | Ş s.26, s.34 |
 | Sabit kanat, VTOL değil | Kategori dışı | Ş s.26, s.33 |
 | E2E encrypted RC, ≤5 s'de failsafe | UÇAMAZ | Ş s.34 |
@@ -228,16 +231,19 @@ $$
 | Entegre Power On/Off, ≤2 s'de keser | UÇAMAZ | Ş s.34–35 |
 | Failsafe: gaz kesik, tam yukarı irtifa, tam sağ dümen, tam sağ eleron, flap tam aşağı | UÇAMAZ | Ş s.33 |
 | Stick ile arm/disarm | ŞART | Ş s.32–33 |
-| Tek kamera, companion computer'a entegre | ŞART | Ş s.39 |
-| PSR ve videodaki araçla birebir aynı araç ve görev mekanizması | ELEME | Ş s.31; Video K. |
+| Tek kamera, companion computer'a entegre | ŞART; ELEME riski (s.61) | Ş s.39, s.61 |
+| PSR ve videodaki araçla aynı araç | UÇAMAZ | Ş s.31–32 |
+| Videodakiyle aynı görev mekanizması | ELEME (yalnızca kılavuzda) | Video K. |
 | Pervaneler sökülü, bütün ekipman ve aynı model yedek piller | ŞART | Ş s.31 |
 | Bağlantılar emniyet teli, sıvı yapıştırıcı veya somunla sabit | UÇAMAZ | Ş s.32 |
 | SHGM pilot ve İHA kaydı, numara hazır | ŞART | Ş s.23 |
 | Hakem onayı olmadan güç verme yok | ELEME | Ş s.35 |
 | Onaysız hardware veya software değişikliği yok | ELEME | Ş s.61 |
-| Teknik kontrol sonrası motor, pervane veya ESC değişmedi | ELEME | Ş s.27 |
+| Teknik kontrol sonrası farklı motor, pervane veya ESC yok | ELEME | Ş s.27 |
+| Tartımdan sonra ağırlığı veya itkiyi etkileyen parça değişmedi (kırım hariç) | ŞART | Ş s.31, s.41 |
 | Silindirik, dairesel kesitli, kapalı kutu; yükler dahil her şey içinde | CEZA 0–5 | Ş s.28–29 |
-| Kurulum ≤ 8 dk, hazırlık ≤ 8 dk, kutuda güç kapalı | UÇUŞ HAKKI KAYBI | Ş s.29 |
+| Kurulum ≤ 8 dk | UÇUŞ HAKKI KAYBI | Ş s.29 |
+| Hazırlık ≤ 8 dk, kutuda güç kapalı | ŞART | Ş s.29 |
 | Görev 1 ≤ 5 dk, Görev 2 ≤ 10 dk | UÇUŞ BAŞARISIZ | Ş s.29 |
 | Direkler hep dışarıdan alınıyor | −10 / UÇUŞ BAŞARISIZ | Ş s.30 |
 | İki özdeş, doğru renkte, işaretsiz, elektroniksiz, kırılmayan yük | PUAN KAYBI / GEÇERSİZ | Ş s.27 |

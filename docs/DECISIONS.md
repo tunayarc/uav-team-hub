@@ -273,14 +273,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 
 - **Decision:**
   - Outcome categories are stored as English codes (`eliminated`, `cannot_fly`, …) with English labels.
-  - The UI shows the rulebook's Turkish term beside each label, e.g. "Cannot fly (UÇAMAZ)".
+  - The UI shows a Turkish term beside each label, e.g. "Cannot fly (UÇAMAZ)". *(Corrected 2026-12-28: the list of terms is our own, from the rules skill. V7 has no such list; it writes sentences such as "yarışmadan elenir" and "uçuş yapamaz".)*
   - Rule text in Turkish is data, as user-written text already is.
-- **Why:** the official rulebook and the judges use the Turkish terms, and a member must match a banner to the rulebook at a glance.
+- **Why:** the team and the judges speak of the rules in Turkish, and a member must match a banner to the rulebook at a glance.
 - **Rejected:**
   - English only: it loses the match to the source.
   - Turkish only: it breaks the English UI rule.
 
-## D43. Violation alerts on every page, and they cannot be dismissed (2026-12-06, PO decision; refines SPEC §13)
+## D43. Violation alerts on every page, and they cannot be dismissed (2026-12-06, PO decision; refines SPEC §13; refined by D70 and D72)
 
 - **Decision:**
   - A failed rule check shows a banner on every page and a status light in the top bar until the data no longer violates the rule.
@@ -511,3 +511,36 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - An own design's revision is stored as typed ("B") and shown as "Rev B". Audit events, the CSV's Revision column and the edit form keep the stored value. A search for "rev" also finds any part with a revision, because the stored search text has only "B".
 - **Why:** nobody will weigh a part that is no longer used, and "Centre wing segment B" reads as part of the name.
 - **Alternatives rejected:** storing "Rev B" (changes stored data and past records).
+
+## D69. How the 2026 rules are read (2026-12-28, PO decision; Milestone 3b)
+
+- **Decision:**
+  - Every rule quotes V7 and takes the outcome its own page states. No stated consequence means `mandatory`.
+  - Two rules go further, by the general clause on p. 61 ("Şartnameye uymayan hava aracıyla yarışmaya katılan … elenir"): mass over 4 kg and a second camera are `eliminated`, marked "inferred".
+  - Rules found only in the report or video guide are listed apart, without a status.
+  - A partial capability result counts as at risk. Confirming a conduct rule means "the team has been briefed".
+  - The limit applies to the heaviest payload set. Loaded (`takeoff_mass`) and unloaded (`takeoff_mass_unloaded`) are two measurement types; the member says which by choosing the type. Mass is compliant only with every part weighed, both payloads on and a loaded weighing logged.
+  - Until the organisers answer, the stricter reading holds (`docs/rules/2026/questions-to-organisers.md`).
+- **Why:** V7 is the only authority (D50), and our own sources differed from it in 20 places (`docs/plans/milestone-3b.md`).
+- **Alternatives rejected:** `cannot_fly` for mass, which V7 does not say; trusting the parts list alone, which can lack a part.
+
+## D70. Only elimination and cannot-fly rules raise the banner (2026-12-28, PO decision; refines D43)
+
+- **Decision:** a failed check raises the banner on every page only when its outcome is `eliminated` or `cannot_fly`. All other failed checks show in the status light and on the Rules page. They are audited and cannot be dismissed either.
+- **Why:** a slow practice setup in January would keep a red banner up for weeks, and the team would stop reading it.
+- **Alternatives rejected:** the banner for every outcome (D43 as first written).
+
+## D71. The second alert colour is the violet of "Partial" (2026-12-28, PO decision; changes SPEC §10b)
+
+- **Decision:** what SPEC called amber uses the existing violet. No new token.
+- **Why:** amber text on light lies ΔE 0.05 from the OA and PA layer colours; DESIGN.md allows no less than 0.080.
+- **Alternatives rejected:** an amber token used only as a filled band.
+
+## D72. An alert closes only when the rule is shown to be met (2026-12-28, PO decision; refines D43)
+
+- **Decision:**
+  - When a check goes from "at risk" to "not checked", its alert stays open as "Not confirmed fixed". It closes when the check is compliant, or when another rulebook version is activated.
+  - An admin may correct a rule of the active version with a reason. That withdraws the rule's confirmation. Removing a rule or a check needs a new version.
+  - The log refuses dates in the future: such an entry would stay "the latest" for months.
+- **Why:** otherwise deleting an entry or emptying a mass would hide a real violation.
+- **Alternatives rejected:** closing the alert as "not checked"; a new version for every correction, which would throw away all confirmations.

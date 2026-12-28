@@ -1889,9 +1889,9 @@
   [
    "R01",
    "Take-off mass including payloads shall not exceed 4 kg.",
-   "Above it the aircraft may not fly; a non-compliant aircraft is eliminated.",
+   "Pages 26 and 34 give the limit and no consequence; p. 61 eliminates a team that competes with a non-compliant aircraft.",
    "T",
-   "Rulebook p.26, 34",
+   "Rulebook p.26, 34, 61",
    [
     "F1"
    ]
@@ -1971,7 +1971,7 @@
   [
    "R10",
    "Setup and flight preparation shall each take at most 8 min; power shall be off in the box.",
-   "If exceeded the flight attempt is lost; time score.",
+   "Setup over 8 min loses the flight attempt; no consequence is stated for preparation; time score.",
    "D",
    "Rulebook p.29",
    [
@@ -2033,7 +2033,7 @@
   [
    "R16",
    "The box shall be a closed cylinder of circular cross-section containing every component including the payloads.",
-   "0–5 penalty per missing part; volume score.",
+   "One penalty of 0–5 points if parts are not in the box; volume score.",
    "I",
    "Rulebook p.28–29",
    [

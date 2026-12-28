@@ -144,23 +144,24 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 - **M** Light and dark follow the device until the user picks one; the choice is stored on the account (D31).
 - **C** An optional **Dracula** theme (the MIT-licensed Dracula palette) as a fourth choice in the account menu: Device / Light / Dark / Dracula, never the default. Built by `docs/design/tokens.py` as a dark variant: its hues mapped onto our meaning families so that no two families share a hue, every text colour at 4.5:1 and every control edge at 3:1. DESIGN.md gains it when it is built (later; added 2026-12-06, D46).
 
-## 10b. Rules and violation alerts (added 2026-12-06, PO decision; Milestone 3b; D42, D43)
+## 10b. Rules and violation alerts (added 2026-12-06, PO decision; Milestone 3b; D42, D43, D69–D72)
 
 Source: the official rulebook, `docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf` (V7, cited by its printed page numbers). It is the only authority (D50). The team's summary (`IHA_Sabit_Kanat_Kurallar_ve_Puanlama_Ozeti_2026.pdf`), the image-only excerpt with the report and video guides (`IHA_sartname_kriterleri_v2.pdf`) and the skill `.claude/skills/teknofest-iha-sabit-kanat-kurallari` help to find a rule; they never decide one.
 
 - **M** **Rules are data, not code.** Each rule: id, rulebook page, English summary, original Turkish text, outcome category, linked requirements and tests.
-  - Outcome categories are language-neutral codes; the UI shows the Turkish term next to the English label, because the team and the rulebook use the Turkish words (D42): `eliminated` (ELEME), `cannot_fly` (UÇAMAZ), `loses_attempt` (UÇUŞ HAKKI KAYBI), `flight_failed` (UÇUŞ BAŞARISIZ), `mandatory` (ŞART), `task_chain` (GÖREV ZİNCİRİ), `score_loss` (PUAN KAYBI), `penalty` (CEZA).
+  - Outcome categories are language-neutral codes; the UI shows the Turkish term next to the English label, because the team uses the Turkish words (D42; the list is ours, V7 has none): `eliminated` (ELEME), `cannot_fly` (UÇAMAZ), `loses_attempt` (UÇUŞ HAKKI KAYBI), `flight_failed` (UÇUŞ BAŞARISIZ), `mandatory` (ŞART), `task_chain` (GÖREV ZİNCİRİ), `score_loss` (PUAN KAYBI), `penalty` (CEZA).
+  - A rule whose own page names no consequence is `mandatory`. Where the outcome follows only from the general clause on p. 61, the rule says "inferred" (D69).
 - **M** **Compliance** per rule: `compliant`, `at_risk` or `not_checked`. Derived from linked test results and site data where possible; otherwise confirmed by a member with a note (audited). The list shows elimination-risk rules first.
 - **M** **Violation alerts** (the most important feature of this section):
   - A rule can have an **automatic check** over site data. A check is one of a small set of check types written in code (e.g. "on-aircraft mass at most N g"); its parameters (limit, unit, which data) are data and belong to the rulebook version. Examples:
-    - on-aircraft mass > 4000 g → cannot fly;
-    - more than one camera on the aircraft → eliminated;
-    - motor, ESC or propeller changed after technical inspection → eliminated;
+    - take-off mass with the heaviest payload set > 4000 g → eliminated (p. 61; exactly 4000 g is allowed);
+    - more than one camera on the aircraft → eliminated (p. 61);
+    - a different motor, ESC or propeller after technical inspection → eliminated;
     - a logged setup time over 8 min → loses the flight attempt;
     - a failsafe test failed or slower than 5 s → cannot fly.
-  - A rule that data cannot check is confirmed by a member. An unconfirmed elimination rule shows an amber "not checked" warning.
-  - When a check fails, every page shows a prominent banner at the top: red for eliminated, cannot fly, loses flight attempt and flight failed; amber for score loss and penalty. It names the consequence, the offending value, the limit and the rulebook page, e.g. "CANNOT FLY (UÇAMAZ): take-off mass 4120 g, limit 4000 g, rulebook p. 26". Clicking it opens the rule and the data that triggered it.
-  - Alerts cannot be dismissed: they clear only when the data no longer violates the rule. Raising and clearing are audited. Sorted by severity (eliminated and cannot fly first). The top bar shows them as status lights.
+  - A rule that data cannot check is confirmed by a member. An unconfirmed elimination rule shows a "not checked" warning in the violet of "Partial" (D71).
+  - When a check of an **eliminated** or **cannot fly** rule fails, every page shows a prominent red banner at the top. Every other failed check shows in the status light and on the Rules page only (D70). The banner names the consequence, the offending value, the limit and the rulebook page, e.g. "ELIMINATED (ELEME): take-off mass 4120 g, limit 4000 g, 2026 V7, pp. 34 and 61". Clicking it opens the rule and the data that triggered it.
+  - Alerts cannot be dismissed: they clear only when the data shows that the rule is met. If the evidence disappears (an entry deleted, a mass emptied), the alert stays open as "Not confirmed fixed" (D72). Raising and clearing are audited. Sorted by severity (eliminated and cannot fly first). The top bar shows all of them, of every outcome, as status lights.
   - Banners and status lights are in-app only: no email or push (§13).
 - **M** **Rulebook versions** (2026, later 2027): rules, checks and score formula coefficients belong to a version. Admins import or edit a new version; old versions stay readable, with a diff of what changed.
 - A check needs its data to exist. Checks over inventory (mass, cameras, part changes) work once Milestone 5 has run; checks over log measurements (setup time, failsafe reaction) once Milestone 4 has. Until then the rule shows "not checked". §10e defines the data the checks read.
@@ -195,13 +196,16 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 
 ## 10e. Data for the rule checks and the score (settled 2026-12-06, PO decision; D47–D49)
 
-- **M** **Measurement types** are a registry (data, admin-edited, audited): code, English label, unit. The first set:
+- **M** **Measurement types** are a registry (data, admin-edited, audited): code, English label, unit. The first set, with the additions of Milestone 3b:
   - `setup_time` (s);
   - `failsafe_reaction` (s);
   - `lap_time` (s);
   - `drop_error_2x2` (m);
   - `drop_error_4x4` (m);
-  - `takeoff_mass` (g).
+  - `takeoff_mass` (g): loaded, with the heaviest payload set; the only weighing the 4 kg limit reads;
+  - `takeoff_mass_unloaded` (g): Task 1, without payloads; never counts for the limit;
+  - `prep_time`, `task1_time`, `task2_time`, `power_cut_time` (s);
+  - `max_altitude` (m).
 - **M** A test or flight log entry carries measurements: a type chosen from the registry, a value, and the unit given by the type (§6). Rule checks (§10b) and the score (§10c) read **only** these typed measurements. Free extra key/value/unit rows are allowed for information; nothing computes with them. (D47)
 - **M** **Technical-inspection date:** each team is inspected on its own day, so it is a **team** calendar date marked "technical inspection", entered by an admin; at most one live date carries the mark. Part changes (a motor, ESC or propeller unit coming on or off the aircraft) come from the inventory's audit trail. With no date set, the check shows "not checked". (D48)
 - **M** Score presets and generator bounds all start as `assumption`: no calibrated past results are known. Finding published results is part of Milestone 3c. (D49)
