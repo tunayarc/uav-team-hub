@@ -3,7 +3,7 @@
 {% if total %}{% include "inventory/_massbar.html" %}{% endif %}
 <div class="secthead">
   <h2 class="sect" id="parts-h">Parts <span class="n">{{ cards|length }}</span></h2>
-  {% if can_add_entry and total %}<a class="btn pri" href="{% url 'inventory-new' %}">Add part</a>{% endif %}
+  {% if total %}<p class="list-acts"><a class="btn" href="{% url 'inventory-components' %}">Component list</a>{% if can_add_entry %}<a class="btn pri" href="{% url 'inventory-new' %}">Add part</a>{% endif %}</p>{% endif %}
 </div>
 {% if total %}
 <form method="get" action="{% url 'inventory' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,#parts-h,#clear-slot" aria-label="Filter the parts">

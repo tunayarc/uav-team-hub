@@ -8,7 +8,7 @@ script (D52). Rows that do not match the owner filter are dimmed, not hidden.{% 
     {% for r in g.rows %}{% with n=r.node %}
     <li class="el{% if not r.match %} faded{% endif %}{% if selected and selected.pk == n.pk %} on{% endif %}">
       <a href="{{ r.url }}"{% if selected and selected.pk == n.pk %} aria-current="true"{% endif %}>{{ n.label }}{% if not r.match %}<span class="sr"> (not in this filter)</span>{% endif %}</a>
-      <span class="el-meta">{% if n.state %}<em class="state state-{{ n.state }}">{{ n.get_state_display }}</em>{% endif %}{% if n.owner_subteam %}<span class="subt sub-{{ n.owner_subteam }}">{{ n.owner_short }}</span>{% endif %}{% include "arch/_progress.html" with p=r.progress %}</span>
+      <span class="el-meta">{% if n.state %}<em class="state state-{{ n.state }}">{{ n.get_state_display }}</em>{% endif %}{% if n.owner_subteam %}<span class="subt sub-{{ n.owner_subteam }}">{{ n.owner_short }}</span>{% endif %}{% if r.parts %}<span class="parts-n">{{ r.parts }} part{{ r.parts|pluralize }}</span>{% endif %}{% include "arch/_progress.html" with p=r.progress %}</span>
     </li>
     {% endwith %}{% endfor %}
   </ul>

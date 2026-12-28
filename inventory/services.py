@@ -59,6 +59,8 @@ from .models import (
 
 # The take-off mass limit. It becomes rulebook data in Milestone 3b (SPEC §10b).
 MTOW_G = Decimal(4000)
+# The key of the model's measure whose current value the inventory knows (arch.Tpm, in kg).
+TAKEOFF_MASS_TPM = "Take-off mass (loaded)"
 MAX_SPEC_ROWS = 30
 MAX_IMAGES_PER_PART = 6
 MAX_DOCUMENTS_PER_PART = 5
@@ -838,11 +840,20 @@ def grams(value: Decimal) -> str:
     return f"{value.quantize(Decimal('0.1')):,f}".removesuffix(".0") + " g"
 
 
+def kilograms(value: Decimal) -> str:
+    """In kg, with as many decimals as the grams have (at most four)."""
+    text = f"{value / 1000:.4f}".rstrip("0").rstrip(".")
+    return f"{text} kg"
+
+
+def status_counts_text(counts: dict[str, int]) -> str:
+    """Such as "2 on aircraft · 1 spare", in the order of the status codes."""
+    found = [f"{counts[c]} {label.lower()}" for c, label in Status.choices if counts.get(c)]
+    return " · ".join(found) or "No units"
+
+
 def unit_summary(units) -> str:
-    """ "2 on aircraft · 1 spare", in the order of the status codes."""
-    found = Counter(unit.status for unit in units)
-    parts = [f"{found[code]} {label.lower()}" for code, label in Status.choices if found[code]]
-    return " · ".join(parts) or "No units"
+    return status_counts_text(Counter(unit.status for unit in units))
 
 
 @dataclass(frozen=True)
@@ -895,6 +906,16 @@ class MassBudget:
             return f"Margin {grams(self.margin_g)}"
         return f"Margin: at most {grams(self.margin_g)}"
 
+    @property
+    def kg_text(self) -> str:
+        """For the model's take-off mass measure, with the same care as `margin_text`."""
+        mass, margin = kilograms(self.total_g), kilograms(abs(self.margin_g))
+        if self.complete:
+            over = f"over the limit by {margin}" if self.over else f"margin {margin}"
+            return f"{mass}, {over}"
+        over = f"over the limit by at least {margin}" if self.over else f"margin at most {margin}"
+        return f"At least {mass}, {over}"
+
     def _percent(self, value: Decimal) -> str:
         """Of the bar's length: the limit, or the mass when that is more."""
         return f"{value * 100 / max(self.limit_g, self.total_g):.1f}%"
@@ -937,6 +958,21 @@ def on_aircraft_mass() -> Decimal:
 class ComponentRow:
     part: PartType
     counts: dict[str, int]  # {status code: units}, every status present
+
+    @property
+    def units_text(self) -> str:
+        return status_counts_text(self.counts)
+
+    @property
+    def mass_text(self) -> str:
+        return "Not weighed" if self.part.mass_g is None else grams(self.part.mass_g)
+
+    @property
+    def on_aircraft_text(self) -> str:
+        if not self.counts[Status.ON_AIRCRAFT]:
+            return "–"
+        mass = self.mass_on_aircraft_g
+        return "Not weighed" if mass is None else grams(mass)
 
     @property
     def mass_on_aircraft_g(self) -> Decimal | None:

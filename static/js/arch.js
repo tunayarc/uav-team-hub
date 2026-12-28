@@ -56,6 +56,7 @@
     const parts = [n.label];
     if (n.total) parts.push(`${n.done} of ${n.total} steps done, ${WORDS[n.status]}`);
     if (n.ownerName) parts.push(`owner ${n.ownerName}`);
+    if (n.parts) parts.push(`${n.parts} inventory part${n.parts === 1 ? "" : "s"}`);
     if (!n.match) parts.push("not in this filter");
     return parts.join(", ");
   };
@@ -82,6 +83,15 @@
       const tag = svgEl("g", { class: `pgt ${STATUS[n.status]}`, "aria-hidden": "true" });
       tag.append(svgEl("rect", { x: n.x + 6, y: n.y - 9, width, height: 18, rx: 9 }));
       tag.append(svgEl("text", { x: n.x + 6 + width / 2, y: n.y + 4, "text-anchor": "middle" }, text));
+      g.append(tag);
+    }
+    if (n.parts) { // inventory part types, on the bottom edge as the progress is on the top
+      const text = `${n.parts} part${n.parts === 1 ? "" : "s"}`;
+      const width = 12 + text.length * 6.2;
+      const x = n.x + n.w - width - 6;
+      const tag = svgEl("g", { class: "ptag", "aria-hidden": "true" });
+      tag.append(svgEl("rect", { x, y: n.y + n.h - 9, width, height: 18, rx: 9 }));
+      tag.append(svgEl("text", { x: x + width / 2, y: n.y + n.h + 4, "text-anchor": "middle" }, text));
       g.append(tag);
     }
     if (n.owner) {

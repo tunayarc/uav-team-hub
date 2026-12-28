@@ -20,8 +20,16 @@ selected element with its trace, owner and open steps.{% endcomment %}
     <p class="chips">{% for c in d.up %}{% include "arch/_chip.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</p>
     <h4>Allocated to (layer below)</h4>
     <p class="chips">{% for c in d.down %}{% include "arch/_chip.html" %}{% empty %}<span class="muted">–</span>{% endfor %}</p>
-    {% if layer.key == "pa" %}<p class="muted">The inventory parts that realise this node arrive in Milestone 5.</p>{% endif %}
   </article>
+  {% if layer.key == "pa" %}
+  <article class="card det">
+    <h3>Parts</h3>
+    {% if d.parts %}
+    <p class="k">{{ d.parts|length }} part type{{ d.parts|length|pluralize }} in the inventory.</p>
+    <ul class="plain">{% for part in d.parts %}<li><a class="go" href="{% url 'inventory-part' part.pk %}">{{ part }}</a></li>{% endfor %}</ul>
+    {% else %}<p class="muted">No inventory part is linked to this element yet.</p>{% endif %}
+  </article>
+  {% endif %}
   {% with logged=n.log_entries.live.count %}
   <article class="card det">
     <h3>Log entries</h3>

@@ -6,9 +6,10 @@ from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q
-from django.http import Http404
+from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST, require_safe
 
 from accounts.models import Role
@@ -415,3 +416,43 @@ def delete_document(request, pk: int, document_pk: int):
         return f"Deleted {document.title}."
 
     return _act(request, part.pk, f"doc-{document.pk}-del", "documents", action)
+
+
+# --- the component list -------------------------------------------------------------------
+
+
+@role_required(Role.VIEWER)
+@require_GET
+def components(request):
+    lists = services.component_list()
+    budget = services.mass_budget()
+    groups = [
+        ("aircraft", "On aircraft", lists.on_aircraft),
+        ("ground", "Ground equipment", lists.ground),
+    ]
+    return render(
+        request,
+        "inventory/components.html",
+        {
+            "page_title": "Component list",
+            "lead": "The parts in use, on the aircraft and on the ground: the bill of materials.",
+            "sheet": "Components",
+            "sheet_counts": [
+                ("On aircraft", len(lists.on_aircraft)),
+                ("Ground", len(lists.ground)),
+            ],
+            "groups": groups,
+            "budget": budget,
+            "empty": not (lists.on_aircraft or lists.ground),
+        },
+    )
+
+
+@role_required(Role.VIEWER)
+@require_GET
+def components_csv(request):
+    body = services.components_csv(services.component_list())
+    response = HttpResponse(body, content_type="text/csv; charset=utf-8")
+    name = f"components-{timezone.localdate():%Y-%m-%d}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response

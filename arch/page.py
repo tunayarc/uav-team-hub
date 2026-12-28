@@ -10,6 +10,7 @@ from urllib.parse import urlencode
 from django.conf import settings
 from django.urls import reverse
 
+from inventory import services as inventory
 from progress.services import rail
 
 from . import services
@@ -153,7 +154,7 @@ def vm_paths() -> list[str]:
     return ["M" + " L".join(f"{x} {y}" for x, y in arrow) for arrow in VM_ARROWS]
 
 
-def node_json(node, progress, match, owner_names) -> dict:
+def node_json(node, progress, match, owner_names, parts) -> dict:
     p = progress.get(node.pk)
     return {
         "key": node.key,
@@ -171,6 +172,7 @@ def node_json(node, progress, match, owner_names) -> dict:
         "total": p.total if p else 0,
         "status": p.status if p else None,
         "match": match is None or node.pk in match,
+        "parts": parts.get(node.pk, 0),
     }
 
 
@@ -207,6 +209,9 @@ def build(viewer, layer_key: str, node_key: str, owner: str) -> dict:
     can_edit = viewer.has_role("member")
     people = active_people() if can_edit else []
 
+    # Only physical elements have inventory parts (SPEC §4).
+    parts = inventory.part_counts_by_node() if layer.key == "pa" else {}
+
     groups = []  # the element list: containers as headings, leaves under them
     leaves = [n for n in nodes if n.kind not in CONTAINER_KINDS]
     for kind in dict.fromkeys(n.kind for n in leaves):
@@ -215,6 +220,7 @@ def build(viewer, layer_key: str, node_key: str, owner: str) -> dict:
                 "node": n,
                 "progress": progress.get(n.pk),
                 "match": match is None or n.pk in match,
+                "parts": parts.get(n.pk, 0),
                 "url": page_url(layer.key, n.key, owner, "details"),
             }
             for n in leaves
@@ -233,7 +239,7 @@ def build(viewer, layer_key: str, node_key: str, owner: str) -> dict:
             "height": layer.canvas_height,
             "selected": selected.key if selected else "",
             "base": page_url(layer.key, "", owner),
-            "nodes": [node_json(n, progress, match, owner_names) for n in nodes],
+            "nodes": [node_json(n, progress, match, owner_names, parts) for n in nodes],
             "edges": [
                 {"a": e.source.key, "b": e.target.key, "label": e.label, "neg": e.negative}
                 for e in edges
@@ -306,6 +312,7 @@ def node_details(node, edges, progress, owner, people, can_edit) -> dict:
         "down": [chip(n, owner) for n in down],
         "open_items": open_items,
         "owner_form": form,
+        "parts": list(inventory.parts_for_node(node)) if node.layer.key == "pa" else [],
         "owner_name": dict(settings.TEAM_SUBTEAMS).get(node.owner_subteam, ""),
     }
 
@@ -323,6 +330,8 @@ def extras(layer, owner, people, can_edit, edges) -> dict:
         return {
             "requirements": Requirement.objects.live().prefetch_related("functions"),
             "tpms": Tpm.objects.live().select_related("requirement"),
+            "takeoff_key": inventory.TAKEOFF_MASS_TPM,
+            "takeoff": inventory.mass_budget(),
         }
     if layer.key == "la":
         keys = ("ekf", "mis", "rel", "carp")

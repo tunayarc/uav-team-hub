@@ -243,6 +243,7 @@ MODEL_PAGES = {
     "inventory",
     "inventory-part",
     "inventory-new",
+    "components",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -261,6 +262,7 @@ PAGES = {
     "inventory": ("admin", "/inventory/"),
     "inventory-part": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/"),
     "inventory-new": ("admin", "/inventory/new/"),
+    "components": ("admin", lambda s: _equipped("/inventory/components/")),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -288,6 +290,19 @@ def _seed_part_pk() -> int:
     from inventory.models import PartType
 
     return PartType.objects.get(seed_key="i4").pk
+
+
+def _equipped(path: str) -> str:
+    """The seed has nothing fitted yet; put some units to work so the lists have rows."""
+    from inventory.models import PartType, Unit
+
+    weighed = PartType.objects.get(seed_key="i4")
+    weighed.mass_g = 243
+    weighed.save(update_fields=["mass_g"])
+    units = Unit.objects.live()
+    units.filter(part_type__seed_key__in=["i1", "i4"]).update(status="on_aircraft")
+    units.filter(part_type__seed_key="i2").update(status="ground")
+    return path
 
 
 def _client(who: str | None, scene: Scene) -> Client:

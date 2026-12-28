@@ -13,6 +13,8 @@ def child(name: str, group: str, action: str) -> str:
 urlpatterns = [
     path("", views.part_list, name="inventory"),
     path("new/", views.new_part, name="inventory-new"),
+    path("components/", views.components, name="inventory-components"),
+    path("components.csv", views.components_csv, name="inventory-components-csv"),
     re_path(PART + r"\Z", views.part_page, name="inventory-part"),
     re_path(PART + r"edit/\Z", views.edit_part, name="inventory-edit"),
     re_path(PART + r"delete/\Z", views.delete_part, name="inventory-delete"),

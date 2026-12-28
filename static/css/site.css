@@ -353,6 +353,9 @@ p.muted+.adder{margin-top:12px}
 .specs{max-width:var(--measure)}
 .specs th{width:14rem;padding-right:16px}
 .docs b{font-weight:600}
+.list-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.comp th[scope=row]{font-weight:600}
+.total{margin-top:12px}
 .partform:not(:has(select[name=make] option[value=custom]:checked)) .rev{display:none}
 .partform:has(input[name=in_use]:checked) .why{display:none}
 
@@ -513,6 +516,9 @@ html:not(.js) .dia{display:none}
 .dia .pgt text{font-size:11px;font-weight:700;fill:var(--c)}
 .dia .pgt.st-pass{--c:var(--pass)}.dia .pgt.st-partial{--c:var(--partial)}.dia .pgt.st-todo{--c:var(--todo)}
 .dia .own{fill:var(--c-fill);stroke:var(--c);stroke-width:1.5}
+.dia .ptag rect{fill:var(--raised);stroke:var(--line)}
+.dia .n .ptag text{font-size:11px;font-weight:700;fill:var(--muted)}
+.parts-n{color:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:10px 0 0;padding:0;font-size:var(--step--1);color:var(--muted)}
 .legend li{display:inline-flex;align-items:center;gap:7px}
 .lg{width:18px;height:12px;border-radius:3px;background:color-mix(in oklab,var(--L-fill) 26%,var(--raised));box-shadow:inset 0 0 0 1.5px var(--L)}
