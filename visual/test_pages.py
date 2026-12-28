@@ -57,6 +57,7 @@ def _at(day: int, hour: int, minute: int) -> datetime:
 
 MODEL_FILE = Path(settings.BASE_DIR) / "data" / "model.json"
 SEED_FILE = Path(settings.BASE_DIR) / "data" / "seed_state.json"
+RULES_FILE = Path(settings.BASE_DIR) / "data" / "rules" / "2026-v7.json"
 
 
 @dataclass
@@ -151,12 +152,17 @@ def model(scene, clock):
     from progress import seed
     from progress import services as rail
     from progress.models import Item
+    from rules import importer as rule_importer
+    from rules import services as rules
 
     clock.at = _at(2, 10, 0)
     data, sha = importer.load(MODEL_FILE)
     importer.apply(data, actor=scene.admin, file_sha256=sha)
     state = seed.load(SEED_FILE)
     seed.apply({**state, "log": []})
+    rulebook, sha = rule_importer.load(RULES_FILE)
+    draft = rule_importer.import_rules(scene.admin, rulebook, file_sha256=sha).version
+    rules.activate_version(scene.admin, draft.pk, "The season starts")
     clock.at = _at(5, 11, 0)  # the seed's log has entries of this day, and none may be later
     seed.apply({"log": state["log"]})
     emre = User.objects.get(first_name="Emre")

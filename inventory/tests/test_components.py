@@ -35,7 +35,7 @@ def rows(client) -> list[list[str]]:
     return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
 
 
-def test_the_list_groups_the_parts_in_use(viewer_client, fleet):
+def test_the_list_groups_the_parts_in_use(viewer_client, fleet, rulebook):
     html = viewer_client.get(reverse("inventory-components")).content.decode()
     html = html.replace("\u00a0", " ")
 
@@ -100,15 +100,25 @@ def test_the_model_still_has_the_take_off_mass_measure():
     ],
 )
 def test_the_mass_in_kilograms(total, missing, text):
-    assert MassBudget(Decimal(total), 1, missing).kg_text == text
+    assert MassBudget(Decimal(total), 1, missing, Decimal(4000)).kg_text == text
 
 
-def test_the_measure_shows_the_mass_on_the_aircraft(viewer_client, fleet):
+def test_the_measure_shows_the_mass_on_the_aircraft(viewer_client, fleet, rulebook):
     assert Tpm.objects.live().filter(key=TAKEOFF_MASS_TPM).exists()
 
     html = viewer_client.get(reverse("architecture"), {"layer": "sa"}).content.decode()
 
     assert "2.5 kg, margin 1.5 kg" in html
+
+
+def test_the_pages_without_an_active_rulebook(viewer_client, fleet):
+    """They show the mass, never a margin nobody can vouch for."""
+    for name, query in (("inventory", {}), ("inventory-components", {})):
+        html = viewer_client.get(reverse(name), query).content.decode()
+        assert "No rulebook is active" in html and "Margin" not in html
+        assert "mass-track" not in html
+    html = viewer_client.get(reverse("architecture"), {"layer": "sa"}).content.decode()
+    assert "2.5 kg, no rulebook is active" in html
 
 
 def test_the_physical_layer_counts_and_lists_the_parts(viewer_client, member, fleet):

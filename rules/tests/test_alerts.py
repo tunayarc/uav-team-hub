@@ -17,6 +17,7 @@ from accounts.models import Role
 from audit.models import AuditEvent
 from deadlines import services as calendar
 from logbook import services as log
+from logbook.models import Measurement
 from rules import checks, services
 from rules.models import Alert, CheckState, RulebookVersion
 
@@ -53,24 +54,19 @@ def state(check):
 def test_an_alert_from_raised_to_cleared(reaction, site, new_events):
     start = len(new_events())
     entry = site.test(day=2, measured=[("failsafe_reaction", "6.2")])
-    result = recheck("log", last_event())
-    [alert] = result.raised
+    alert = Alert.objects.get()
     assert (alert.raised_value, alert.raised_limit) == (Decimal("6.2"), 5)
 
     # Another failing value is no new alert and no new event; the state follows it.
     site.test(day=1, measured=[("failsafe_reaction", "7")])
-    result = recheck("log")
-    assert not result.raised and not result.cleared
     assert state(reaction).value == 7
     assert open_alerts() == 1
 
-    site.test(measured=[("failsafe_reaction", "4")])
-    cause = last_event()
-    result = recheck("log", cause)
-    assert [one.pk for one in result.cleared] == [alert.pk]
+    good = site.test(measured=[("failsafe_reaction", "4")])
     alert.refresh_from_db()
     assert (alert.cleared_value, alert.clear_reason) == (4, "compliant")
-    recheck("log")
+    result = recheck("log")
+    assert not result.raised and not result.cleared
 
     events = [event for event in new_events()[start:] if event.action.startswith("alert")]
     assert actions(events) == ["alert.raise", "alert.clear"]
@@ -87,6 +83,7 @@ def test_an_alert_from_raised_to_cleared(reaction, site, new_events):
         "cause": AuditEvent.objects.get(action="log.create", target_id=str(entry.pk)).pk,
         "cause_actor": site.member.pk,
     }
+    cause = AuditEvent.objects.get(action="log.create", target_id=str(good.pk))
     assert cleared.after["cause"] == cause.pk and cleared.after["value"] == "4"
 
 
@@ -228,9 +225,9 @@ def test_undoing_a_mistyped_revision_clears_the_alert(active_check, site, clock)
     site.inspection(date(2027, 9, 7))
     clock.day(9)
     part = site.edit(unit.part_type, revision="B")
-    assert len(recheck("inventory").raised) == 1
+    assert open_alerts() == 1
     site.edit(part, revision="A")
-    assert len(recheck("inventory").cleared) == 1
+    assert open_alerts() == 0 and Alert.objects.count() == 1
 
 
 def test_a_date_moved_before_the_change_still_shows_it(swapped):
@@ -406,12 +403,12 @@ def test_check_rules_says_what_changed(rows, active_check, site, monkeypatch):
     site.test(day=1, measured=[("failsafe_reaction", "9")])
     # As if the row had come back with a restored backup, without its check.
     CheckState.objects.all().delete()
+    Alert.objects.all().delete()
     text = run_command()
     assert "2026 V7: 1 checks, 1 with a new result." in text
     assert f"Raised: {check.rule.code} (Failsafe reaction time)" in text
     assert "0 with a new result" in run_command()
-    site.test(measured=[("failsafe_reaction", "3")])
-    CheckState.objects.update(value=1)
+    Measurement.objects.update(value=3)
     assert f"Cleared: {check.rule.code}" in run_command()
     monkeypatch.setitem(checks._TYPES, "measurement_max", lambda *args: 1 / 0)
     assert "Could not run" in run_command()
@@ -425,13 +422,12 @@ def test_the_activity_page_tells_it(client, reaction, site, monkeypatch):
         return client.get(reverse("activity-event", args=[event.pk])).content.decode()
 
     site.test(day=1, measured=[("failsafe_reaction", "6.2")])
-    recheck("log", last_event())
     html = sentence("alert.raise")
     name = site.member.full_name
     code = reaction.rule.code
     assert f"raised an alert for <b>{code}</b> after a change by {name}: " in html
     assert "Failsafe reaction time 6.2 s, limit 5 s" in html
-    site.test(measured=[("failsafe_reaction", "4")])
+    Measurement.objects.update(value=4)
     recheck("log")
     html = sentence("alert.clear")
     assert f"cleared the alert for <b>{code}</b> in a routine check: " in html

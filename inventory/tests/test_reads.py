@@ -6,12 +6,14 @@ import io
 from decimal import Decimal
 
 import pytest
+from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.targets import describe, describe_changes, describe_phrases
 from core.search import search
 from inventory import services
 from inventory.models import PartType
+from rules.models import RulebookVersion, RuleCheck
 
 
 def names(parts):
@@ -78,7 +80,7 @@ def test_a_revision_is_shown_as_rev_and_stored_as_typed(make_part, make_unit, ne
 # --- the mass budget -------------------------------------------------------------------------
 
 
-def test_only_units_on_the_aircraft_count(member, make_part, make_unit):
+def test_only_units_on_the_aircraft_count(member, make_part, make_unit, rulebook):
     part = make_part(mass_g="0.1")
     for status in ("on_aircraft",) * 3 + ("ground", "spare", "ordered", "faulty", "retired"):
         make_unit(part, status)
@@ -90,10 +92,9 @@ def test_only_units_on_the_aircraft_count(member, make_part, make_unit):
     assert budget.total_g == Decimal("0.3")  # exactly, not 0.30000000000000004
     assert budget.margin_g == Decimal("3999.7") and budget.units == 3
     assert budget.complete and not budget.over
-    assert services.mass_budget().total_g == Decimal("0.3")
 
 
-def test_an_empty_aircraft_has_the_whole_margin(db):
+def test_an_empty_aircraft_has_the_whole_margin(rulebook):
     budget = services.mass_budget()
 
     assert (budget.total_g, budget.margin_g, budget.units, budget.complete) == (0, 4000, 0, True)
@@ -115,10 +116,35 @@ def test_parts_not_weighed_are_listed_once_with_their_units(make_part, make_unit
 
 
 @pytest.mark.parametrize(("mass", "over"), [("4000", False), ("4000.1", True)])
-def test_exactly_the_limit_is_not_over_it(make_part, make_unit, mass, over):
+def test_exactly_the_limit_is_not_over_it(make_part, make_unit, rulebook, mass, over):
     make_unit(make_part(mass_g=mass), "on_aircraft")
 
     assert services.mass_budget().over is over
+
+
+def test_the_limit_is_the_one_of_the_active_rulebook(make_part, make_unit, rulebook):
+    make_unit(make_part(mass_g="3600"), "on_aircraft")
+    budget = services.mass_budget()
+    assert (budget.limit_g, budget.rulebook, budget.over) == (4000, "2026 V7", False)
+
+    RuleCheck.objects.update(limit=3500)
+    assert services.mass_budget().over
+
+
+def test_without_a_limit_the_mass_is_shown_with_no_margin(make_part, make_unit, rulebook):
+    make_unit(make_part(mass_g="5000"), "on_aircraft")
+    rules = RuleCheck.objects.all()
+    rules.update(deleted_at=timezone.now(), deleted_by=rulebook.activated_by, delete_reason="x")
+    budget = services.mass_budget()
+    assert budget.margin_text == "2026 V7 has no mass limit"
+    assert budget.kg_text == "5 kg, 2026 V7 has no mass limit"
+
+    RulebookVersion.objects.update(status="archived")
+    budget = services.mass_budget()
+    assert budget.mass_text.replace("\u00a0", " ") == "5,000 g"
+    assert budget.margin_text == "No rulebook is active"
+    assert budget.kg_text == "5 kg, no rulebook is active"
+    assert budget.margin_g is None and not budget.over
 
 
 # --- the component list ------------------------------------------------------------------------

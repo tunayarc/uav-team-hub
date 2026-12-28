@@ -107,7 +107,7 @@ Part type also has **in use** (yes/no, with a note why when no): parts in use fo
 
 - **M** CRUD for part types and units; deletes soft with reason; all audited.
 - **M** "To verify" badge when mass, datasheet or manufacturer is missing. A part that is not in use is not counted or listed as "To verify"; its own page still shows what is missing (D68).
-- **M** Mass budget: sum of mass × units **on aircraft** versus 4000 g MTOW, margin, list of on-aircraft parts not yet weighed. Shown on the inventory page and fed into the TPM table and the take-off mass rule check (§10b). Ground, spare and other units never count.
+- **M** Mass budget: sum of mass × units **on aircraft** versus the limit of the active rulebook version (4000 g in 2026 V7; no margin is shown while no version is active), margin, list of on-aircraft parts not yet weighed. Shown on the inventory page and fed into the TPM table and the take-off mass rule check (§10b). Ground, spare and other units never count.
 - **M** **Component list** view: in-use part types grouped as **On aircraft** and **Ground equipment**, with unit counts and masses; CSV export.
 - **M** Search (Turkish-aware) and category filter.
 - **S** Uploaded datasheet PDFs (Milestone 5, D63): up to 5 per part type, 20 MB each, with a title and a source (`official|compiled`). Stored as uploaded and privately; downloaded as an attachment by signed-in, approved users, never shown inline. A live document clears "To verify: datasheet", as a link does.

@@ -32,6 +32,7 @@ from audit.services import record
 from core.documents import check_pdf, stored_document
 from core.images import check_batch, process_upload, stored_files
 from core.text import clean_line, clean_lines, fold
+from rules import services as rules
 
 from .mass import Unweighed, aircraft_mass
 from .models import (
@@ -58,8 +59,6 @@ from .models import (
     Unit,
 )
 
-# The take-off mass limit. It becomes rulebook data in Milestone 3b (SPEC §10b).
-MTOW_G = Decimal(4000)
 # The key of the model's measure whose current value the inventory knows (arch.Tpm, in kg).
 TAKEOFF_MASS_TPM = "Take-off mass (loaded)"
 MAX_SPEC_ROWS = 30
@@ -295,9 +294,11 @@ def check_new_unit(part: CheckedPart, label, status, notes="") -> CheckedUnit:
     return CheckedUnit({**fields, "cycles": None, "status": Status(status).value})
 
 
-def seeding():
-    """The transaction around a whole seed run."""
-    return _write()
+@contextmanager
+def seeding() -> Iterator[None]:
+    """The transaction around a whole seed run; the rules are checked once, at its end."""
+    with _write(), rules.batched():
+        yield
 
 
 def is_seeded(seed_key: str) -> bool:
@@ -318,22 +319,24 @@ def create_seeded_part(seed_key: str, checked: CheckedPart, units: list[CheckedU
     Call inside `seeding()`."""
     part = PartType.objects.create(seed_key=seed_key, **checked.fields)
     _write_specs(part, checked.specs)
-    record(
+    event = record(
         actor=None,
         action=Action.PART_TYPE_CREATE,
         target=part,
         after={**part_snapshot(part, checked.specs), "source": "seed"},
     )
+    rules.recheck("inventory", event)
     for one in units:
         unit = Unit.objects.create(
             part_type=part, seed_key=f"{seed_key}{one.fields['label']}", **one.fields
         )
-        record(
+        event = record(
             actor=None,
             action=Action.UNIT_CREATE,
             target=unit,
             after={**_unit_snapshot(unit, part), "source": "seed"},
         )
+        rules.recheck("inventory", event)
     rebuild_search_text(part)
     return part
 
@@ -434,13 +437,14 @@ def create_part_type(actor, data: dict, specs: str = "", *, request=None) -> Par
         part = PartType.objects.create(updated_by=actor, **fields)
         _write_specs(part, rows)
         rebuild_search_text(part)
-        record(
+        event = record(
             actor=actor,
             action=Action.PART_TYPE_CREATE,
             target=part,
             after=part_snapshot(part, rows),
             request=request,
         )
+        rules.recheck("inventory", event)
     return part
 
 
@@ -462,7 +466,7 @@ def update_part_type(actor, pk, data: dict, specs: str = "", *, request=None) ->
         part.save()
         _write_specs(part, rows)
         rebuild_search_text(part)
-        record(
+        event = record(
             actor=actor,
             action=Action.PART_TYPE_EDIT,
             target=part,
@@ -470,6 +474,7 @@ def update_part_type(actor, pk, data: dict, specs: str = "", *, request=None) ->
             after=new,
             request=request,
         )
+        rules.recheck("inventory", event)
     return part
 
 
@@ -502,7 +507,7 @@ def delete_part_type(actor, pk, reason: str, *, request=None) -> PartType:
             raise ValidationError("Delete its units first, or mark the part as not in use.")
         before = part_snapshot(part, _spec_rows(part))
         _soft_delete(part, actor, reason)
-        record(
+        event = record(
             actor=actor,
             action=Action.PART_TYPE_DELETE,
             target=part,
@@ -510,6 +515,7 @@ def delete_part_type(actor, pk, reason: str, *, request=None) -> PartType:
             reason=reason,
             request=request,
         )
+        rules.recheck("inventory", event)
     return part
 
 
@@ -578,13 +584,14 @@ def add_unit(
             part_type=part, status=Status(status).value, updated_by=actor, **fields
         )
         rebuild_search_text(part)
-        record(
+        event = record(
             actor=actor,
             action=Action.UNIT_CREATE,
             target=unit,
             after=_unit_snapshot(unit, part),
             request=request,
         )
+        rules.recheck("inventory", event)
     return unit
 
 
@@ -605,7 +612,7 @@ def update_unit(
         unit.updated_by = actor
         unit.save()
         rebuild_search_text(part)
-        record(
+        event = record(
             actor=actor,
             action=Action.UNIT_EDIT,
             target=unit,
@@ -613,6 +620,7 @@ def update_unit(
             after=new,
             request=request,
         )
+        rules.recheck("inventory", event)
     return unit
 
 
@@ -629,7 +637,7 @@ def move_unit(actor, part_pk, unit_pk, status, reason="", *, request=None) -> Un
         before = unit.status
         unit.status, unit.updated_by = Status(status).value, actor
         unit.save()
-        record(
+        event = record(
             actor=actor,
             action=Action.UNIT_MOVE,
             target=unit,
@@ -638,6 +646,7 @@ def move_unit(actor, part_pk, unit_pk, status, reason="", *, request=None) -> Un
             reason=reason,
             request=request,
         )
+        rules.recheck("inventory", event)
     return unit
 
 
@@ -650,7 +659,7 @@ def delete_unit(actor, part_pk, unit_pk, reason: str, *, request=None) -> Unit:
         before = _unit_snapshot(unit, part)
         _soft_delete(unit, actor, reason)
         rebuild_search_text(part)
-        record(
+        event = record(
             actor=actor,
             action=Action.UNIT_DELETE,
             target=unit,
@@ -658,6 +667,7 @@ def delete_unit(actor, part_pk, unit_pk, reason: str, *, request=None) -> Unit:
             reason=reason,
             request=request,
         )
+        rules.recheck("inventory", event)
     return unit
 
 
@@ -868,11 +878,16 @@ class MassBudget:
     total_g: Decimal
     units: int
     unweighed: list[Unweighed]
-    limit_g: Decimal = MTOW_G
+    limit_g: Decimal | None = None  # None: `no_limit` says why
+    rulebook: str = ""  # the version the limit comes from, such as "2026 V7"
 
     @property
-    def margin_g(self) -> Decimal:
-        return self.limit_g - self.total_g
+    def no_limit(self) -> str:
+        return f"{self.rulebook} has no mass limit" if self.rulebook else "No rulebook is active"
+
+    @property
+    def margin_g(self) -> Decimal | None:
+        return None if self.limit_g is None else self.limit_g - self.total_g
 
     @property
     def complete(self) -> bool:
@@ -880,18 +895,21 @@ class MassBudget:
 
     @property
     def over(self) -> bool:
-        return self.total_g > self.limit_g
+        return self.limit_g is not None and self.total_g > self.limit_g
 
     @property
     def mass_text(self) -> str:
+        limit = "" if self.limit_g is None else f" of {grams(self.limit_g)}"
         if self.complete:
-            return f"{grams(self.total_g)} of {grams(self.limit_g)}"
-        return f"Mass: at least {grams(self.total_g)} of {grams(self.limit_g)}"
+            return f"{grams(self.total_g)}{limit}"
+        return f"Mass: at least {grams(self.total_g)}{limit}"
 
     @property
     def margin_text(self) -> str:
         """The limit is an elimination rule, so while a part is not weighed this never
         sounds better than it can be."""
+        if self.limit_g is None:
+            return self.no_limit
         if self.over:
             over_by = grams(-self.margin_g)
             if self.complete:
@@ -904,7 +922,11 @@ class MassBudget:
     @property
     def kg_text(self) -> str:
         """For the model's take-off mass measure, with the same care as `margin_text`."""
-        mass, margin = kilograms(self.total_g), kilograms(abs(self.margin_g))
+        mass = kilograms(self.total_g)
+        if self.limit_g is None:
+            note = self.no_limit[:1].lower() + self.no_limit[1:]
+            return f"{mass if self.complete else f'At least {mass}'}, {note}"
+        margin = kilograms(abs(self.margin_g))
         if self.complete:
             over = f"over the limit by {margin}" if self.over else f"margin {margin}"
             return f"{mass}, {over}"
@@ -925,8 +947,9 @@ class MassBudget:
 
 
 def mass_budget() -> MassBudget:
-    mass = aircraft_mass()
-    return MassBudget(mass.total_g, mass.units, mass.unweighed)
+    """Against the limit of the active rulebook."""
+    mass, limit = aircraft_mass(), rules.mass_limit()
+    return MassBudget(mass.total_g, mass.units, mass.unweighed, limit.grams, limit.rulebook)
 
 
 @dataclass(frozen=True)

@@ -25,6 +25,7 @@ from audit.actions import Action
 from audit.services import record
 from core.images import check_batch, process_upload, stored_files
 from core.text import detect_language, fold
+from rules import services as rules
 
 from .models import (
     CONFIG_MAX,
@@ -333,7 +334,7 @@ def create_entry(
         _apply(entry, data)
         entry.save()
         _write_children(entry, rows)
-        record(
+        event = record(
             actor=actor,
             action=Action.LOG_CREATE,
             target=entry,
@@ -341,6 +342,7 @@ def create_entry(
             request=request,
         )
         _attach(actor, entry, photos, stored, request)
+        rules.recheck("log", event)
     return entry
 
 
@@ -387,7 +389,7 @@ def update_entry(
         entry.save()
         _write_children(entry, rows)
         old, new = _changed(before, after)
-        record(
+        event = record(
             actor=actor,
             action=Action.LOG_EDIT,
             target=entry,
@@ -396,6 +398,7 @@ def update_entry(
             reason=reason,
             request=request,
         )
+        rules.recheck("log", event)
     return entry
 
 
@@ -447,7 +450,7 @@ def delete_entry(actor, pk, reason: str, *, request=None) -> LogEntry:
         before = entry_snapshot(entry)
         entry.deleted_at, entry.deleted_by, entry.delete_reason = timezone.now(), actor, reason
         entry.save(update_fields=["deleted_at", "deleted_by", "delete_reason"])
-        record(
+        event = record(
             actor=actor,
             action=Action.LOG_DELETE,
             target=entry,
@@ -456,6 +459,7 @@ def delete_entry(actor, pk, reason: str, *, request=None) -> LogEntry:
             reason=reason,
             request=request,
         )
+        rules.recheck("log", event)
     return entry
 
 
@@ -534,14 +538,24 @@ def add_measurement_type(actor, code, label, unit, order=0, *, request=None) -> 
     return kind
 
 
+def _locked_type(pk) -> MeasurementType:
+    """no_key: a rule import that points a new check at the type does not have to wait, so
+    the two cannot block each other."""
+    return MeasurementType.objects.select_for_update(no_key=True).get(pk=pk)
+
+
 def edit_measurement_type(actor, pk, label, unit, order=0, *, request=None) -> MeasurementType:
     """Change the label, unit and order. The code is not a parameter: it never changes."""
     _require(actor, Role.ADMIN)
     label, unit, order = _type_fields(label, unit, order)
     with transaction.atomic():
-        kind = MeasurementType.objects.select_for_update().get(pk=pk)
+        kind = _locked_type(pk)
         if MeasurementType.objects.filter(label__iexact=label).exclude(pk=pk).exists():
             raise ValidationError({"label": "There is already a type with this name."})
+        if unit != kind.unit and (version := rules.version_reading(kind)):
+            raise ValidationError(
+                {"unit": f"A rule of {version} reads this type in {kind.unit}: keep the unit."}
+            )
         before = _type_snapshot(kind)
         kind.label, kind.unit, kind.order = label, unit, order
         old, new = _changed(before, _type_snapshot(kind))
@@ -562,9 +576,11 @@ def edit_measurement_type(actor, pk, label, unit, order=0, *, request=None) -> M
 def _set_retired(actor, pk, retire: bool, *, request=None) -> MeasurementType:
     _require(actor, Role.ADMIN)
     with transaction.atomic():
-        kind = MeasurementType.objects.select_for_update().get(pk=pk)
+        kind = _locked_type(pk)
         if (kind.retired_at is not None) == retire:
             return kind
+        if retire and (version := rules.version_reading(kind)):
+            raise ValidationError(f"A rule of {version} reads this type, so it cannot be retired.")
         before = kind.retired_at
         kind.retired_at = timezone.now() if retire else None
         kind.save(update_fields=["retired_at"])

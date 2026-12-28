@@ -19,6 +19,7 @@ from audit.actions import Action
 from audit.services import record
 from inventory import seed as inventory_seed
 from logbook import seed as log_seed
+from rules import services as rules
 
 from .models import ITEM_TEXT_MAX, Item, Origin, Phase
 
@@ -65,7 +66,7 @@ def apply(data: dict, *, actor=None) -> SeedResult:
     log_seed.parse(log_entries)  # check the whole log and inventory before anything is written
     parts = data.get("inv", [])
     inventory_seed.parse(parts)
-    with transaction.atomic():
+    with transaction.atomic(), rules.batched():
         for key, day in sorted(checks.items()):
             try:
                 when = timezone.make_aware(datetime.combine(date.fromisoformat(day), SEED_TIME))

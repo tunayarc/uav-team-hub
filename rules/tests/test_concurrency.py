@@ -8,9 +8,11 @@ import time
 from decimal import Decimal
 
 import pytest
+from django.core.exceptions import ValidationError
 from django.db import connection, connections, transaction
 
 from inventory import services as inventory
+from logbook import services as log
 from logbook.models import MeasurementType
 from rules import services
 from rules.models import Alert, CheckState, RuleCheck, RuleGuard
@@ -52,10 +54,8 @@ def weight(rows, admin_user):
 
 
 def put_on(user, part):
-    """What a member's save does: the change and, last, the checks."""
-    with transaction.atomic():
-        inventory.add_unit(user, part.pk, status="on_aircraft")
-        services.recheck("inventory")
+    """A member's save, as the page does it."""
+    inventory.add_unit(user, part.pk, status="on_aircraft")
 
 
 def _run(work, errors):
@@ -192,3 +192,21 @@ def test_an_import_and_a_save_do_not_deadlock(weight):
     assert errors == []
     [alert] = alerts()
     assert alert.raised_value == Decimal(4100)
+
+
+def test_retiring_a_type_and_activating_a_version_that_reads_it(weight):
+    """Whoever is first wins, and neither blocks the other for good."""
+    version = weight.version()
+    check = weight.weight_check(version)
+    seen = []
+
+    def retire():
+        try:
+            log.retire_measurement_type(weight.admin, check.measurement_type_id)
+        except ValidationError as error:
+            seen.append(error.messages)
+
+    one_after_the_other(
+        lambda: services.activate_version(weight.admin, version.pk, "The season starts"), retire
+    )
+    assert len(seen) == 1 and "cannot be retired" in seen[0][0]

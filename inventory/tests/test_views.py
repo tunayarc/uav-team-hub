@@ -36,7 +36,7 @@ def names(client, **query) -> list[str]:
 )
 def test_the_mass_is_never_described_as_better_than_it_is(total, weighed, mass, margin):
     missing = [] if weighed else [Unweighed(1, "ESC", 1)]
-    budget = MassBudget(Decimal(total), 1, missing)
+    budget = MassBudget(Decimal(total), 1, missing, Decimal(4000), "2026 V7")
 
     texts = (budget.mass_text, budget.margin_text)
     assert tuple(text.replace("\u00a0", " ") for text in texts) == (mass, margin)
@@ -45,15 +45,15 @@ def test_the_mass_is_never_described_as_better_than_it_is(total, weighed, mass, 
 
 
 def test_the_bar_fills_to_the_mass_and_marks_the_limit():
-    under = MassBudget(Decimal(1000), 1, [])
-    over = MassBudget(Decimal(5000), 1, [])
+    under = MassBudget(Decimal(1000), 1, [], Decimal(4000))
+    over = MassBudget(Decimal(5000), 1, [], Decimal(4000))
 
     assert (under.fill_percent, under.limit_percent) == ("25.0%", "100.0%")
     assert (over.fill_percent, over.limit_percent) == ("100.0%", "80.0%")
 
 
 def test_the_list_shows_each_part_its_units_and_what_to_verify(
-    viewer_client, member, make_part, make_unit, photo
+    viewer_client, member, make_part, make_unit, photo, rulebook
 ):
     battery = make_part(mass_g="1250", datasheet_url="")
     make_unit(battery, "on_aircraft")
@@ -69,7 +69,7 @@ def test_the_list_shows_each_part_its_units_and_what_to_verify(
 
     assert "Mass: at least 1,250 g of 4,000 g" in html and "Margin: at most 2,750 g" in html
     assert f'href="{reverse("inventory-part", args=[esc.pk])}">ESC 80A</a>' in html
-    assert "payloads" in html
+    assert "The limit of 2026 V7 includes the payloads." in html
     assert "1 on aircraft · 1 spare" in html
     assert "To verify: datasheet" in html and "To verify: mass, manufacturer" in html
     assert "Not in use: Stripped gear" in html

@@ -82,6 +82,44 @@ def make_unit(member):
 
 
 @pytest.fixture
+def rulebook(admin_user, db):
+    """An active rulebook whose mass limit is 4000 g."""
+    from django.utils import timezone
+
+    from logbook.models import MeasurementType
+    from rules.models import Rule, RulebookVersion, RuleCheck
+
+    version = RulebookVersion.objects.create(
+        year=2026,
+        revision="V7",
+        source_name="rulebook.pdf",
+        source_sha256="ab" * 32,
+        status="active",
+        activated_at=timezone.now(),
+        activated_by=admin_user,
+    )
+    rule = Rule.objects.create(
+        version=version,
+        code="mass-limit",
+        section="aircraft",
+        page=34,
+        quote_tr="4 kg",
+        summary_en="At most 4 kg.",
+        outcome="eliminated",
+    )
+    RuleCheck.objects.create(
+        rule=rule,
+        type="mass_max",
+        limit=4000,
+        unit="g",
+        category="payload",
+        units=2,
+        measurement_type=MeasurementType.objects.get(code="takeoff_mass"),
+    )
+    return version
+
+
+@pytest.fixture
 def pdf():
     def make(data=PDF, name="datasheet.pdf", content_type="application/pdf"):
         return SimpleUploadedFile(name, data, content_type=content_type)

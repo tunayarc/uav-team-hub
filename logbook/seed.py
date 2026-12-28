@@ -19,6 +19,7 @@ from arch.models import Capability, Node
 from audit.actions import Action
 from audit.services import record
 from core.text import detect_language, fold
+from rules import services as rules
 
 from .models import (
     CONFIG_MAX,
@@ -149,7 +150,7 @@ def apply(entries) -> LogSeedResult:
     """Create the entries that are not there yet; one audit event each, by the system."""
     parsed = parse(entries)
     result = LogSeedResult()
-    with transaction.atomic():
+    with transaction.atomic(), rules.batched():
         for item in parsed:
             if LogEntry.objects.filter(seed_key=item.seed_key).exists():
                 result.existing.append(item.seed_key)
@@ -178,11 +179,12 @@ def apply(entries) -> LogSeedResult:
             LogEntry.objects.filter(pk=entry.pk).update(created_at=at)
             for capability, outcome in item.results:
                 CapabilityResult.objects.create(entry=entry, capability=capability, result=outcome)
-            record(
+            event = record(
                 actor=None,
                 action=Action.LOG_CREATE,
                 target=entry,
                 after={**entry_snapshot(entry), "source": "seed", "author": item.author_label},
             )
+            rules.recheck("log", event)
             result.created.append(item.seed_key)
     return result

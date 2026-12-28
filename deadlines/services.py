@@ -8,6 +8,7 @@ from django.utils import timezone
 
 from audit.actions import Action
 from audit.services import record
+from rules import services as rules
 
 from .models import INSPECTION_TAKEN, Deadline
 
@@ -74,13 +75,15 @@ def create_deadline(actor, data: dict, *, request=None) -> Deadline:
     _apply(deadline, data)
     with _write():
         deadline.save()
-        record(
+        event = record(
             actor=actor,
             action=Action.DEADLINE_CREATE,
             target=deadline,
             after=snapshot(deadline),
             request=request,
         )
+        if deadline.is_inspection:
+            rules.recheck("calendar", event)
     return deadline
 
 
@@ -95,7 +98,7 @@ def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
             return deadline
         deadline.save()
         changed = [k for k in FIELDS if before[k] != after[k]]
-        record(
+        event = record(
             actor=actor,
             action=Action.DEADLINE_UPDATE,
             target=deadline,
@@ -103,6 +106,8 @@ def update_deadline(actor, pk, data: dict, *, request=None) -> Deadline:
             after={k: after[k] for k in changed},
             request=request,
         )
+        if before["is_inspection"] or after["is_inspection"]:
+            rules.recheck("calendar", event)
     return deadline
 
 
@@ -118,7 +123,7 @@ def delete_deadline(actor, pk, reason: str, *, request=None) -> Deadline:
         deadline.deleted_by = actor
         deadline.delete_reason = reason
         deadline.save(update_fields=["deleted_at", "deleted_by", "delete_reason", "updated_at"])
-        record(
+        event = record(
             actor=actor,
             action=Action.DEADLINE_DELETE,
             target=deadline,
@@ -127,4 +132,6 @@ def delete_deadline(actor, pk, reason: str, *, request=None) -> Deadline:
             reason=reason,
             request=request,
         )
+        if deadline.is_inspection:
+            rules.recheck("calendar", event)
     return deadline

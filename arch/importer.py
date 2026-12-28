@@ -24,6 +24,7 @@ from django.utils import timezone
 from audit.actions import Action
 from audit.services import record
 from core.text import fold
+from rules import services as rules
 
 from .models import (
     LAYER_KEYS,
@@ -613,7 +614,7 @@ def apply(
         model_import = ModelImport.objects.create(
             at=now, actor=actor, file_sha256=file_sha256, summary=summary
         )
-        record(
+        event = record(
             actor=actor,
             action=Action.MODEL_IMPORT,
             target=model_import,
@@ -624,6 +625,7 @@ def apply(
                 "changes": summary,
             },
         )
+        rules.recheck("model", event)
     return model_import
 
 

@@ -1,10 +1,10 @@
 <section class="panel massbar{% if budget.over %} over{% endif %}" aria-labelledby="mass-h">
   <h2 id="mass-h">Take-off mass</h2>
   <p class="mass-n"><b>{{ budget.mass_text }}</b> <span>{{ budget.margin_text }}</span></p>
-  <div class="mass-track" aria-hidden="true" style="--w:{{ budget.fill_percent }};--lim:{{ budget.limit_percent }}"><i></i><b></b></div>
+  {% if budget.limit_g is not None %}<div class="mass-track" aria-hidden="true" style="--w:{{ budget.fill_percent }};--lim:{{ budget.limit_percent }}"><i></i><b></b></div>{% endif %}
   {% if not budget.units %}<p class="hint">No unit is on the aircraft yet.</p>{% endif %}
   {% if budget.unweighed %}
   <p class="mass-un">Not weighed yet: {% for item in budget.unweighed %}<a class="go" href="{% url 'inventory-part' item.part_id %}">{{ item.name }}{% if item.units > 1 %} ×{{ item.units }}{% endif %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}
-  <p class="hint">The 4 kg limit includes the payloads. Add each payload item as a part with an On aircraft unit, or it is not counted.</p>
+  <p class="hint">{% if budget.limit_g is not None %}The limit of {{ budget.rulebook }} includes the payloads.{% else %}The mass includes the payloads.{% endif %} Add each payload item as a part with an On aircraft unit, or it is not counted.</p>
 </section>

@@ -300,6 +300,35 @@ def active_version() -> RulebookVersion | None:
     return RulebookVersion.objects.live().filter(status=VersionStatus.ACTIVE).first()
 
 
+@dataclass(frozen=True)
+class MassLimit:
+    grams: Decimal | None  # None: no version is active, or it has no such check
+    rulebook: str
+
+
+def mass_limit() -> MassLimit:
+    """The take-off mass limit of the active version, for the pages that show the mass."""
+    version = active_version()
+    if version is None:
+        return MassLimit(None, "")
+    limits = RuleCheck.objects.live().filter(
+        type=CheckType.MASS_MAX, unit="g", rule__version=version, rule__deleted_at__isnull=True
+    )
+    return MassLimit(limits.values_list("limit", flat=True).order_by("limit").first(), str(version))
+
+
+def version_reading(kind) -> RulebookVersion | None:
+    """The active version, if one of its checks reads this measurement type. Such a type is
+    not retired and keeps its unit: an old good value would stand for good (D72). Call it
+    after locking the type; it takes the guard, so that no activation slips in between."""
+    lock_guard()
+    reads = RuleCheck.objects.live().filter(
+        measurement_type=kind, rule__deleted_at__isnull=True, rule__version__status="active"
+    )
+    check = reads.select_related("rule__version").first()
+    return check.rule.version if check else None
+
+
 def activate_version(actor, pk, reason: str, *, request=None) -> Result:
     """Make a version the one the site is checked against. The version it replaces is
     archived and its alerts close; what is still broken is raised again at once."""
