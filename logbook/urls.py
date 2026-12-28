@@ -8,6 +8,11 @@ urlpatterns = [
     path("log/<int:pk>/", views.entry_address, name="log-entry"),
     path("log/<int:pk>/edit/", views.edit_entry, name="log-edit"),
     path("log/<int:pk>/delete/", views.delete_entry, name="log-delete"),
+    path(
+        "log/<int:pk>/photos/<int:photo_pk>/delete/",
+        views.delete_photo,
+        name="log-photo-delete",
+    ),
     path("analysis/", views.analysis, name="analysis"),
     path("analysis/rule/", views.change_rule, name="analysis-rule"),
     path("analysis/types/add/", views.add_type, name="analysis-type-add"),

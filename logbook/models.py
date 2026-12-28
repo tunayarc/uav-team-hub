@@ -6,8 +6,8 @@ A `LogEntry` is what happened on one day. A test entry also carries capability r
 information only (D47). The children are owned parts of an entry: only the services
 change or remove them, and their history is the entry's audit events (D58).
 
-Entries are soft-deleted with a reason, never removed (CLAUDE.md rule 4). Images join
-in Milestone 5 (`logbook/_images.html` marks the place).
+Entries are soft-deleted with a reason, never removed (CLAUDE.md rule 4). An entry's
+photos (`LogImage`) are soft-deleted the same way.
 """
 
 from django.conf import settings
@@ -18,6 +18,7 @@ from django.db.models.lookups import GreaterThan
 
 from accounts.models import subteam_choices
 from arch.models import Capability, Node, not_blank
+from core.models import StoredImage
 
 TITLE_MAX = 200
 TEXT_MAX = 20_000
@@ -259,3 +260,22 @@ class TestRules(models.Model):
 
     def __str__(self):
         return f"Verified after {self.verified_streak} successes in a row"
+
+
+class LogImage(StoredImage):
+    """A photo of a log entry (SPEC §9: up to 6 per entry)."""
+
+    entry = models.ForeignKey(LogEntry, on_delete=models.PROTECT, related_name="images")
+
+    class Meta(StoredImage.Meta):
+        constraints = [
+            *StoredImage.Meta.constraints,
+            models.UniqueConstraint(
+                fields=["entry", "order"],
+                condition=Q(deleted_at__isnull=True),
+                name="logbook_logimage_order_live",
+            ),
+        ]
+
+    def __str__(self):
+        return self.alt or f"Photo {self.pk}"

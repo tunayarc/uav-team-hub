@@ -7,6 +7,8 @@ class LogbookConfig(AppConfig):
     verbose_name = "Project log"
 
     def ready(self):
+        from . import media
         from .audit_display import register
 
         register()
+        media.register()

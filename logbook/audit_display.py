@@ -102,6 +102,8 @@ VERBS = {
     Action.LOG_CREATE: ("logged", "Log"),
     Action.LOG_EDIT: ("edited", "Log"),
     Action.LOG_DELETE: ("deleted the entry", "Log"),
+    Action.IMAGE_ADD: ("added a photo to", "Log"),
+    Action.IMAGE_DELETE: ("deleted a photo from", "Log"),
     Action.MEASUREMENT_TYPE_CREATE: ("added the measurement type", "Analysis"),
     Action.MEASUREMENT_TYPE_EDIT: ("edited the measurement type", "Analysis"),
     Action.MEASUREMENT_TYPE_RETIRE: ("retired the measurement type", "Analysis"),

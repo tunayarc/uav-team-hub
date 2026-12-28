@@ -16,13 +16,14 @@ from decimal import Decimal, InvalidOperation
 
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Max, Q
 from django.utils import timezone
 
 from accounts.models import Role
 from arch.models import Capability, Node
 from audit.actions import Action
 from audit.services import record
+from core.images import check_batch, process_upload, stored_files
 from core.text import detect_language, fold
 
 from .models import (
@@ -40,6 +41,7 @@ from .models import (
     InfoRow,
     Lang,
     LogEntry,
+    LogImage,
     Measurement,
     MeasurementType,
     Result,
@@ -53,6 +55,9 @@ SEARCH_LENGTH = 100
 NEEDS_A_RESULT = (
     "A test entry needs at least one result. Tap a capability to set Success, Partial or Failed."
 )
+
+
+MAX_IMAGES_PER_ENTRY = 6
 
 
 # --- who may do what --------------------------------------------------------
@@ -237,13 +242,90 @@ def _meas_list(rows: Rows) -> list:
 # --- writing entries ----------------------------------------------------------
 
 
-def create_entry(actor, data: dict, results=(), measurements=(), info=(), *, request=None):
+# --- photos -----------------------------------------------------------------
+
+
+def _processed(files) -> list:
+    """Re-encoded photos (slow, so before any lock is taken)."""
+    try:
+        check_batch(files)
+        return [process_upload(file) for file in files]
+    except ValidationError as error:
+        raise ValidationError({"photos": error}) from None
+
+
+def _image_snapshot(image: LogImage) -> dict:
+    return {"image_id": image.pk, "sha256": image.sha256, "alt": image.alt}
+
+
+def _attach(actor, entry: LogEntry, photos, stored, request) -> None:
+    """Rows and audit events for photos already on disk; the caller holds the entry."""
+    if not photos:
+        return
+    have = entry.images.live()
+    if have.count() + len(photos) > MAX_IMAGES_PER_ENTRY:
+        raise ValidationError(
+            {"photos": f"An entry has at most {MAX_IMAGES_PER_ENTRY} photos. Delete one first."}
+        )
+    last = have.aggregate(last=Max("order"))["last"]
+    first = 0 if last is None else last + 1
+    for order, (photo, paths) in enumerate(zip(photos, stored, strict=True), start=first):
+        image = LogImage.objects.create(
+            entry=entry,
+            file=paths.file,
+            thumb=paths.thumb,
+            width=photo.width,
+            height=photo.height,
+            bytes=photo.size,
+            sha256=photo.sha256,
+            order=order,
+            uploaded_by=actor,
+        )
+        record(
+            actor=actor,
+            action=Action.IMAGE_ADD,
+            target=entry,
+            after=_image_snapshot(image),
+            request=request,
+        )
+
+
+def delete_image(actor, pk, image_pk, reason: str, *, request=None) -> LogImage:
+    """Soft delete: the photo is no longer served; its file stays (rule 4)."""
+    _require(actor, Role.MEMBER)
+    reason = (reason or "").strip()
+    if not reason:
+        raise ValidationError({"reason": "Say why this photo is being deleted."})
+    with transaction.atomic():
+        entry = _locked(pk)
+        if not can_edit(actor, entry):
+            raise PermissionDenied("Only the author or an admin can delete this photo.")
+        image = entry.images.live().filter(pk=image_pk).first()
+        if image is None:
+            raise ValidationError("That photo no longer exists. Reload the page.")
+        image.deleted_at, image.deleted_by, image.delete_reason = timezone.now(), actor, reason
+        image.save(update_fields=["deleted_at", "deleted_by", "delete_reason"])
+        record(
+            actor=actor,
+            action=Action.IMAGE_DELETE,
+            target=entry,
+            before=_image_snapshot(image),
+            reason=reason,
+            request=request,
+        )
+    return image
+
+
+def create_entry(
+    actor, data: dict, results=(), measurements=(), info=(), *, photos=(), request=None
+):
     """A new entry by `actor`. `data`: date, type, title, text, configuration, node, subteam,
     lang ("" detects), is_flight."""
     _require(actor, Role.MEMBER)
     data = _clean_entry(data)
     rows = _clean_rows(data["type"], data["is_flight"], results, measurements, info)
-    with transaction.atomic():
+    photos = _processed(list(photos))
+    with stored_files(photos, "log") as stored, transaction.atomic():
         entry = LogEntry(author=actor)
         _apply(entry, data)
         entry.save()
@@ -255,6 +337,7 @@ def create_entry(actor, data: dict, results=(), measurements=(), info=(), *, req
             after=snapshot(entry, _result_dict(rows), _meas_list(rows), rows.info),
             request=request,
         )
+        _attach(actor, entry, photos, stored, request)
     return entry
 
 
@@ -267,12 +350,22 @@ def _locked(pk) -> LogEntry:
 
 
 def update_entry(
-    actor, pk, data: dict, results=(), measurements=(), info=(), reason="", *, request=None
+    actor,
+    pk,
+    data: dict,
+    results=(),
+    measurements=(),
+    info=(),
+    reason="",
+    *,
+    photos=(),
+    request=None,
 ):
     """Edit an entry: its author, or an admin (who must say why when it is not their own)."""
     _require(actor, Role.MEMBER)
     data = _clean_entry(data)
-    with transaction.atomic():
+    photos = _processed(list(photos))
+    with stored_files(photos, "log") as stored, transaction.atomic():
         entry = _locked(pk)
         if not can_edit(actor, entry):
             raise PermissionDenied("Only the author or an admin can edit this entry.")
@@ -284,6 +377,7 @@ def update_entry(
         before = entry_snapshot(entry)
         _apply(entry, data)
         after = snapshot(entry, _result_dict(rows), _meas_list(rows), rows.info)
+        _attach(actor, entry, photos, stored, request)
         if before == after:
             return entry
         entry.updated_by = actor

@@ -76,7 +76,7 @@ python -c "from django.core.management.utils import get_random_secret_key as k; 
 
 ### Uploaded files
 
-Photos and datasheet PDFs are stored under `MEDIA_ROOT` with random names and have no public address: `/media/part/<id>/full|thumb/` and `/inventory/documents/<id>/` look the row up and need a signed-in, approved account. A PDF is always a download. A deleted photo or document is no longer served; its file stays.
+Photos and datasheet PDFs are stored under `MEDIA_ROOT` with random names and have no public address: `/media/part/<id>/full|thumb/`, `/media/log/<id>/full|thumb/` and `/inventory/documents/<id>/` look the row up and need a signed-in, approved account. A PDF is always a download. A deleted photo or document is no longer served; its file stays.
 
 ```bash
 python manage.py sweep_media           # report files no row names, and rows without a file

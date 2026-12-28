@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.http import require_GET, require_POST
@@ -34,7 +34,7 @@ from .forms import (
     TypeForm,
     row_formset,
 )
-from .models import EntryType, LogEntry, MeasurementType
+from .models import EntryType, LogEntry, LogImage, MeasurementType
 from .timeline import entry_days
 
 PAGE_SIZE = 50
@@ -63,7 +63,10 @@ def log_list(request):
         data.pop("date_to", None)
     active = sum(1 for key in data if key != "node")
     entries = services.filter_entries(data).prefetch_related(
-        "results__capability", "measurements__type", "info_rows"
+        "results__capability",
+        "measurements__type",
+        "info_rows",
+        Prefetch("images", queryset=LogImage.objects.live(), to_attr="photos"),
     )
     open_pk = int(request.GET["open"]) if request.GET.get("open", "").isdigit() else None
     page = Paginator(entries, PAGE_SIZE).get_page(request.GET.get("page"))
@@ -163,7 +166,7 @@ def _new_initial(request) -> dict:
     return initial
 
 
-def _render_form(request, form, mforms, iforms, *, entry=None, status=200):
+def _render_form(request, form, mforms, iforms, *, entry=None, photo_errors=(), status=200):
     return render(
         request,
         "logbook/entry_form.html",
@@ -178,6 +181,11 @@ def _render_form(request, form, mforms, iforms, *, entry=None, status=200):
             "measurements": mforms,
             "info": iforms,
             "entry": entry,
+            "photo_errors": photo_errors,
+            "photo_count": entry.images.live().count() if entry else 0,
+            "max_photos": services.MAX_IMAGES_PER_ENTRY,
+            # A browser never keeps a chosen file over a reload of the form.
+            "photos_dropped": status == 400 and bool(request.FILES),
             "focus_capability": form.initial.get("focus_capability", ""),
             "test_open": (
                 form["type"].value() == EntryType.TEST
@@ -242,10 +250,17 @@ def _save(request, entry=None):
                 form.add_error(None, error)
         return _render_form(request, form, mforms, iforms, entry=entry, status=400)
     measurements, info = _rows(mforms, iforms)
+    photos = request.FILES.getlist("photos")
     try:
         if entry is None:
             saved = services.create_entry(
-                request.user, form.entry_data(), form.results(), measurements, info, request=request
+                request.user,
+                form.entry_data(),
+                form.results(),
+                measurements,
+                info,
+                photos=photos,
+                request=request,
             )
         else:
             saved = services.update_entry(
@@ -256,11 +271,24 @@ def _save(request, entry=None):
                 measurements,
                 info,
                 form.cleaned_data.get("reason", ""),
+                photos=photos,
                 request=request,
             )
     except ValidationError as exc:
-        _spread_errors(form, exc)
-        return _render_form(request, form, mforms, iforms, entry=entry, status=400)
+        photo_errors = []
+        if hasattr(exc, "error_dict") and "photos" in exc.error_dict:
+            photo_errors = ValidationError(exc.error_dict["photos"]).messages
+        else:
+            _spread_errors(form, exc)
+        return _render_form(
+            request,
+            form,
+            mforms,
+            iforms,
+            entry=entry,
+            photo_errors=photo_errors,
+            status=400,
+        )
     messages.success(request, f"Saved {saved.title}.")
     return redirect("log-entry", pk=saved.pk)
 
@@ -316,6 +344,24 @@ def delete_entry(request, pk):
         return redirect("log-entry", pk=entry.pk)
     messages.success(request, f"Deleted {entry.title}. It stays in the Activity history.")
     return redirect("log")
+
+
+@role_required(Role.MEMBER)
+@require_POST
+def delete_photo(request, pk, photo_pk):
+    entry = get_object_or_404(LogEntry.objects.live(), pk=pk)
+    if not services.can_edit(request.user, entry):
+        raise PermissionDenied
+    photo = get_object_or_404(LogImage.objects.live(), pk=photo_pk, entry_id=entry.pk)
+    try:
+        services.delete_image(
+            request.user, entry.pk, photo.pk, request.POST.get("reason", ""), request=request
+        )
+    except ValidationError as exc:
+        flash_form_error(request, f"log-photo-{photo.pk}-del", exc)
+    else:
+        messages.success(request, "Deleted the photo.")
+    return redirect("log-entry", pk=entry.pk)
 
 
 # --- Test analysis ---------------------------------------------------------------------------

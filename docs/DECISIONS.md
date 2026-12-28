@@ -487,3 +487,15 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** `import_seed` creates a part and its units only when no part has its `seed_key` (deleted parts included) and no live part has its name and revision. The second case prints a warning and the rest of the seed is imported.
 - **Why:** the team may add a real part by hand before the seed is run. That must not block the ticks and the log, and must not make a second row.
 - **Alternatives rejected:** aborting the whole seed; merging the seed's units into the hand-made part (it would guess which physical pieces are the same).
+
+## D66. A log entry's photos are saved with the entry, all or nothing (2026-12-28; Milestone 5)
+
+- **Decision:** the New and Edit entry forms take the photos. A refused photo, or more than 6, saves nothing: the form comes back with the typed text and asks for the photos again. A new *part* is different: it is saved, and the photo error shows on its page.
+- **Why:** an entry is often written in one go after a test. Saving it without the photos it describes is easy to miss; choosing the files again is quick.
+- **Alternatives rejected:** saving the entry and reporting the photos afterwards; a separate upload step for every entry.
+
+## D67. The take-off mass measure is found by its name (2026-12-28; Milestone 5)
+
+- **Decision:** the architecture page shows the inventory's mass on the technical performance measure whose key is "Take-off mass (loaded)". A test fails if `data/model.json` renames it.
+- **Why:** it is the only measure the inventory knows. A column for it would need a model change and an import rule for one row.
+- **Alternatives rejected:** a `source` field on `Tpm`.

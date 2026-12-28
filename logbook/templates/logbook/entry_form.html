@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static %}
 {% block content %}
-<form method="post" class="lf entry-form" id="entry-form" novalidate>{% csrf_token %}
+<form method="post" class="lf entry-form" id="entry-form" enctype="multipart/form-data" novalidate>{% csrf_token %}
   {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
 
   <fieldset class="kinds">
@@ -65,7 +65,10 @@
     </div>
   </details>
 
-  {% include "logbook/_images.html" %}
+  <label>{% if photo_count %}Add more photos{% else %}Add photos{% endif %}<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple{% if photo_errors %} aria-invalid="true" aria-describedby="photo-errors"{% endif %}></label>
+  {% if photo_errors %}<p class="ferr" id="photo-errors" role="alert">{{ photo_errors|join:" " }}</p>{% endif %}
+  {% if photos_dropped %}<p class="hint">Choose the photos again: they were not saved.</p>{% endif %}
+  <p class="hint">JPEG, PNG or WebP, up to 15 MB each, at most {{ max_photos }} per entry. Location data is removed.{% if photo_count %} This entry has {{ photo_count }}; delete photos from the entry in the log.{% endif %}</p>
 
   {% if form.reason %}{% include "logbook/_field.html" with field=form.reason %}{% endif %}
 

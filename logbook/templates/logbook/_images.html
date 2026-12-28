@@ -1,2 +1,19 @@
-{% comment %}The place for an entry's photos (Milestone 5, the image pipeline; SPEC §9: up to 6 per
-entry, shown as a gallery). Nothing is drawn until then.{% endcomment %}
+{% load formerrors %}{% comment %}An entry's photos (SPEC §9). Expects `item` with `photos` and `can_edit`.{% endcomment %}
+{% if item.photos %}
+<ul class="gallery">
+  {% for photo in item.photos %}
+  <li>
+    <a href="{% url 'photo' 'log' photo.pk 'full' %}"><img src="{% url 'photo' 'log' photo.pk 'thumb' %}" width="400" height="300" alt="{% if photo.alt %}{{ photo.alt }}{% else %}Photo {{ forloop.counter }} of {{ item.title }}{% endif %}" loading="lazy"></a>
+    {% if item.can_edit %}
+    <details class="manage"{% ferr_open "log-photo-" photo.pk "-del" %}>
+      <summary>Delete<span class="sr"> photo {{ forloop.counter }}</span></summary>
+      <form method="post" action="{% url 'log-photo-delete' item.pk photo.pk %}" class="lf forms">{% csrf_token %}
+        <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "log-photo-" photo.pk "-del" %}></label>{% ferr "log-photo-" photo.pk "-del" %}
+        <div class="acts"><button class="btn sm arm" type="submit">Delete photo</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% endif %}
