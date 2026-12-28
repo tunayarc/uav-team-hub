@@ -228,3 +228,28 @@ def test_activating_a_version_whose_type_is_being_retired(weight):
     )
     assert len(seen) == 1 and "is retired" in seen[0][0]
     assert services.active_version() is None
+
+
+def test_closing_an_alert_waits_for_a_save_that_breaks_the_rule_again(weight):
+    """The admin saw a corrected record; a second camera is fitted in the same moment."""
+    weight.check(weight.rule(weight.active()))  # one camera
+    camera = {"category": "camera", "make": "cots", "mass_g": "50"}
+    parts = [
+        inventory.create_part_type(weight.user, {**camera, "name": f"Camera {n}"}) for n in "123"
+    ]
+    put_on(weight.user, parts[0])
+    put_on(weight.user, parts[1])
+    changed = {**camera, "name": "Camera 2", "category": "sensor"}
+    inventory.update_part_type(weight.user, parts[1].pk, changed)
+    [alert] = alerts()
+    seen = []
+
+    def close():
+        try:
+            services.close_as_corrected(weight.admin, alert.pk, "It is a flow sensor")
+        except ValidationError as error:
+            seen.append(error.messages)
+
+    one_after_the_other(lambda: put_on(weight.user, parts[2]), close)
+    assert len(seen) == 1 and "Over the limit" in seen[0][0]
+    assert alerts() == [alert]

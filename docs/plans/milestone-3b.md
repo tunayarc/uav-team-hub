@@ -273,7 +273,7 @@ A new app, `rules`. All its tables are new and empty, so their migrations cannot
 - For mass, `value` is the worse of the two figures. For a capability it is empty.
 
 **`Alert`** (history, never deleted)
-- `check` (PROTECT), `raised_at`, `raised_value`, `raised_limit`, `cleared_at`, `cleared_value`, `clear_reason` (`compliant`, `rule_changed`, `version`).
+- `check` (PROTECT), `raised_at`, `raised_value`, `raised_limit`, `cleared_at`, `cleared_value`, `clear_reason` (`compliant`, `rule_changed`, `version`, `corrected`).
 - The limit is stored, so the history stays right if the limit is corrected later.
 - One open alert per check (partial unique where `cleared_at` is empty). `clear_reason` is set exactly when `cleared_at` is.
 
@@ -308,7 +308,7 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 | `unit_count` | Units on the aircraft in one category | More than N | Fewer than N, none included | Exactly N |
 | `measurement_max` | The latest log entry with that measurement type; if it has several values, the worst | Over the limit | None logged, or the type's unit differs from the check's | At or under the limit |
 | `capability` | The latest result for that capability | Failed or partial | No result, or the capability left the model | Success |
-| `unchanged_since_inspection` | Audit events of units and parts after the inspection date, for one category | A part type is fitted that was not fitted at inspection, or a fitted part's revision was changed | No date, a date still to come, a change on the day itself, an identical spare fitted, a different part fitted and taken off again, or the name, make or category of a fitted part edited | No change since |
+| `unchanged_since_inspection` | Audit events of units and parts after the inspection date, for one category | A part type is fitted that was not fitted at inspection, or a fitted part's revision was changed | No date, an inspection still to come, a change on the day itself while no time is entered, an identical spare fitted, a different part fitted and taken off again, or the name, make or category of a fitted part edited | No change since |
 
 - **Loaded or unloaded, and which payload set.** The member says it by choosing the type; the app does not guess.
   - "Take-off mass, loaded (heaviest payload set)" is the only weighing the limit reads. "Take-off mass, unloaded (Task 1)" never counts for it.
@@ -319,9 +319,9 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 - A rule with an automatic check **cannot** be confirmed by hand. Otherwise a note could turn "not checked" into compliant.
 - A measurement type that a check of the active version uses cannot be retired or given another unit. That would stop new values and leave an old good one standing.
 - "Make" covers both the maker and bought or own design. Writing down a maker that was unknown is not a change. An inspected part that is off the aircraft is "not checked" until it is back.
-- The inspection check starts from what is fitted now and undoes the later events. "The day" is the team's local day.
+- The inspection check starts from what is fitted now and undoes the later events. "The day" is the team's local day. With a time on the marked date, changes recorded from that time on count as after the inspection, and earlier ones do not (D74).
 - Limit of `unit_count`: a camera filed under "Other" is not counted. The rule's page says what it counts.
-- While an alert is open, a unit that was counted and is then filed under another category keeps it open until the unit leaves the aircraft. The same holds for a heavier payload filed elsewhere. The audit trail says which parts these are.
+- While an alert is open, a unit that was counted and is then filed under another category keeps it open until the unit leaves the aircraft or an admin closes it as "Record corrected". The same holds for a heavier payload filed elsewhere. The audit trail says which parts these are.
 - The mass limit is always in g, like the masses of the parts.
 
 **If a check fails with a program error**, the member's save still goes through:
@@ -345,7 +345,8 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 1. A check becomes `at_risk` and has no open alert: one is raised, with one event.
 2. The value changes, 4120 g to 4150 g: `CheckState` changes, no new alert and no new event.
 3. The check becomes `compliant`: the alert is cleared, with one event.
-4. The check becomes `not_checked`: **the alert stays open.** Its line turns from red to "Not confirmed fixed: take-off mass was 4120 g, now 3500 g with 2 parts not weighed". So nobody can make an alert go away by deleting the entry, emptying a mass or moving the inspection date. To close, an inspection alert must also be compliant for the date it was raised with.
+4. The check becomes `not_checked`: **the alert stays open.** Its line turns from red to "Not confirmed fixed: take-off mass was 4120 g, now 3500 g with 2 parts not weighed". So nobody can make an alert go away by deleting the entry, emptying a mass or moving the inspection date. To close, an inspection alert must also be compliant for the date and time it was raised with.
+5. **An admin closes it as "Record corrected"** (D73): a required reason, and only when the data meets the rule and just its history (`changed_back`, `date_moved`, `refiled`) keeps the alert open. The service is `close_as_corrected`; the form comes with the rule page (step 7) and says: "Only if the aircraft itself never broke this rule."
 
 **Once only, under concurrent edits**
 1. `recheck` first locks the `RuleGuard` row. Only then does it read the data.
@@ -355,7 +356,7 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 5. An import runs many services in one transaction. It uses `rules.services.batched()`, which checks once at the end, and not at all if the import fails.
 6. SQLite ignores row locks, but it allows only one writer, and by then the transaction has already written.
 
-**Time.** Only the inspection check depends on the day. Its stored result does not: it says "no change since 12 August", and the page and the counts treat it as not checked until that date is past.
+**Time.** Only the inspection check depends on the day. Its stored result does not: it says "no change since 12 August", and the page and the counts treat it as not checked until the inspection was passed: the time on the calendar, or the end of the day without one.
 
 `python manage.py check_rules` runs every check again and prints what changed. It is for use after a restore, and Milestone 7 runs it every night as a safety net.
 
@@ -434,6 +435,7 @@ The version is named on the Rules page, in every banner line, in the status ligh
 | Confirm, withdraw | no | yes | yes |
 | Add, edit, activate versions; edit rules and checks | no | no | yes |
 | Set the inspection date (calendar) | no | no | yes |
+| Close an alert as "Record corrected" (reason) | no | no | yes |
 | Dismiss an alert | nobody | nobody | nobody |
 
 - Checked on the server in the view and again in the service. The role is read again after the lock, as in the inventory.
@@ -463,7 +465,7 @@ The version is named on the Rules page, in every banner line, in the status ligh
 4. The inspection mark on the calendar, and no future dates in the log.
 5. The five check types, `recheck`, alerts and `check_rules`, with the PostgreSQL tests.
 6. Call `recheck` from inventory, log and calendar; the mass limit from the rulebook.
-7. The Rules page, the rule page and confirmations.
+7. The Rules page, the rule page (with the "Record corrected" form, D73) and confirmations.
 8. The banner, the status lights and the save messages; DESIGN.md.
 9. Versions: copy, edit, diff, activate.
 10. The full design QA loop, README and the review outcomes.

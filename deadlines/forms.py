@@ -23,16 +23,18 @@ class DeadlineForm(forms.ModelForm):
             "kind": "Kind",
             "status": "Date is",
             "order": "Order on the same day",
-            "time": "Time (optional)",
+            "time": "Time (for the technical inspection: when it was passed)",
             "is_inspection": "Technical inspection of the aircraft",
         }
         help_texts = {
             "end_date": "Only for a range, such as a submission week.",
-            "time": "Competition stages: Turkish time. Team milestones: local time.",
+            "time": "Optional. Competition stages: Turkish time. Team milestones and the technical "
+            "inspection: local time.",
             "order": "",
             "start_date": "",
             "is_inspection": "One team milestone, on a single day. The rules compare the motor, "
-            "propeller and ESC with this day.",
+            "propeller and ESC with those of this day. Once it is passed, enter the time: a part "
+            "changed after it counts as changed after the inspection.",
         }
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),

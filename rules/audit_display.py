@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from audit.actions import Action
 from audit.targets import Phrase, Target
 
+from .checks import Reason
 from .models import (
     CHECK_FIELDS,
     Alert,
@@ -43,6 +44,8 @@ ALERT_LABELS = {
     "value": "Value",
     "limit": "Limit",
     "inspection": "Inspection date",
+    "inspection_time": "Inspection passed at",
+    "open_because": "It was open because",
     "clear_reason": "Cleared because",
     "version": "Rulebook",
 }
@@ -51,6 +54,7 @@ CHOICES = {
     "outcome": Outcome,
     "status": VersionStatus,
     "clear_reason": ClearReason,
+    "open_because": Reason,
 }
 VERBS = {
     Action.RULEBOOK_CREATE: "imported the rulebook",
@@ -97,6 +101,8 @@ def _value(field, value) -> str:
         return "; ".join(_check(row) for row in value)
     if field in CHOICES and value in CHOICES[field].values:
         return CHOICES[field](value).label
+    if field == "inspection_time":
+        return str(value)[:5]
     return ", ".join(value) if isinstance(value, list) else str(value)
 
 
@@ -164,6 +170,11 @@ def describe_alert_phrases(events):
     result = {}
     for event in events:
         after = event.after or {}
+        if after.get("clear_reason") == ClearReason.CORRECTED:  # by an admin, not the system
+            result[event.pk] = Phrase(
+                "closed the alert for", f'as "Record corrected": {_finding(after)}', tag="Rules"
+            )
+            continue
         if after.get("cause") is None:
             how = "in a routine check"
         else:

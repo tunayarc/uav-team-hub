@@ -1,7 +1,7 @@
 """What each check type finds: at the limit, over it, with data missing or deleted. Missing
 data is never compliant (docs/plans/milestone-3b.md, "Check types")."""
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 
 import pytest
@@ -240,16 +240,16 @@ def motor(active_check, site, clock):
 def test_no_change_since(motor):
     found = checks.run(motor.check, timezone.localdate())
     assert (found.status, found.reason) == OK
-    assert found.applies_from == date(2027, 9, 7)
+    assert found.applies_from == datetime(2027, 9, 7, 21, tzinfo=UTC)  # midnight in Cyprus
     assert found.evidence == [["unit", motor.motor.pk]]
 
 
 def test_no_date_and_a_date_still_to_come(motor, clock):
     clock.day(7, hour=20)  # 23:00 in Cyprus, still the day of the inspection
     found = checks.run(motor.check, timezone.localdate())
-    assert found.status == "compliant" and found.status_on(timezone.localdate()) == "not_checked"
+    assert found.status == "compliant" and found.status_on(timezone.now()) == "not_checked"
     clock.day(7, hour=21)  # midnight in Cyprus
-    assert found.status_on(timezone.localdate()) == "compliant"
+    assert found.status_on(timezone.now()) == "compliant"
     calendar.delete_deadline(motor.admin, motor.mark.pk, "Moved")
     assert look(motor.check) == unknown("no_inspection")
 
@@ -338,6 +338,40 @@ def test_a_change_on_the_day_itself(motor, clock):
     # Each motor of that day may have been the inspected one; a third was not.
     motor.on("motor")
     assert look(motor.check) == ("at_risk", "part_changed")
+
+
+def test_with_the_time_a_change_on_the_day_is_before_or_after(motor, clock):
+    """14:30 in Cyprus is 11:30 UTC in September."""
+    calendar.update_deadline(motor.admin, motor.mark.pk, {"time": time(14, 30)})
+    clock.at = datetime(2027, 9, 7, 11, 29, 59, tzinfo=UTC)
+    motor.move(motor.motor, "spare")
+    new = motor.on("motor")
+    assert look(motor.check) == OK  # the new motor is the inspected one
+    clock.at = datetime(2027, 9, 7, 11, 30, tzinfo=UTC)
+    motor.move(new, "spare")
+    motor.move(motor.motor, "on_aircraft")
+    # Taken off before the inspection: that motor was not inspected.
+    assert look(motor.check) == ("at_risk", "part_changed")
+    found = checks.run(motor.check, timezone.localdate())
+    assert found.status_on(timezone.now()) == "at_risk", "on the same day"
+
+
+def test_what_is_shown_before_the_inspection_is_passed(motor, clock):
+    def shown():
+        found = checks.run(motor.check, timezone.localdate())
+        now = timezone.now()
+        return found.status_on(now), checks.reason_on(found.reason, found.applies_from, now)
+
+    clock.day(6)
+    assert shown() == unknown("inspection_ahead")
+    clock.day(7)
+    assert shown() == unknown("inspection_today")  # it asks for the time
+    calendar.update_deadline(motor.admin, motor.mark.pk, {"time": time(14, 30)})
+    assert shown() == unknown("inspection_ahead")
+    clock.at = datetime(2027, 9, 7, 11, 30, tzinfo=UTC)
+    assert shown() == OK
+    for reason in ("changed_that_day", "inspection_today"):
+        assert "enter the time it was passed" in checks.Reason(reason).label
 
 
 def test_the_day_is_the_teams_day(motor, clock):

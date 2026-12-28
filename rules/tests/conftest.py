@@ -149,13 +149,14 @@ class Site:
             found = [(Capability.objects.get(key="zero"), "success")]
         return log.create_entry(self.member, data, found, rows)
 
-    def inspection(self, day):
+    def inspection(self, day, at=None):
         return calendar.create_deadline(
             self.admin,
             {
                 "name": "Technical inspection",
                 "kind": "team",
                 "start_date": day,
+                "time": at,
                 "is_inspection": True,
             },
         )

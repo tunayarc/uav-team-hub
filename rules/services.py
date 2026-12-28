@@ -14,7 +14,7 @@ import logging
 from contextlib import contextmanager
 from contextvars import ContextVar
 from dataclasses import dataclass, field, replace
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 
 from django.contrib.auth import get_user_model
@@ -28,7 +28,7 @@ from audit.services import record
 from core.text import clean_line
 
 from . import checks
-from .checks import Found, Reason
+from .checks import Found, Inspection, Reason
 from .models import (
     Alert,
     CheckState,
@@ -82,6 +82,15 @@ def locked_admin(actor):
     if user is None or not user.is_app_admin:
         raise PermissionDenied("Only admins can change the rulebook.")
     return user
+
+
+def _clean_reason(reason: str, missing: str) -> str:
+    reason = clean_line(reason)
+    if not reason:
+        raise ValidationError({"reason": missing})
+    if len(reason) > MAX_REASON:
+        raise ValidationError({"reason": f"Keep the reason to {MAX_REASON} characters."})
+    return reason
 
 
 # --- when the checks run ---------------------------------------------------------------------
@@ -143,15 +152,11 @@ def _run(types: set, cause: AuditEvent | None) -> Result:
         alert.check_row_id: alert
         for alert in Alert.objects.filter(check_row__in=rows, cleared_at__isnull=True)
     }
-    result, today = Result(checked=len(rows)), timezone.localdate()
+    result, now = Result(checked=len(rows)), timezone.now()
     for check in rows:
         alert = alerts.get(check.pk)
         try:
-            # A savepoint: on PostgreSQL a database error would break the whole save.
-            with transaction.atomic():
-                found = checks.run(check, today)
-                if alert is not None:
-                    found = _really_met(check, alert, found, today)
+            found = _look(check, alert, now)
         except (OperationalError, InterfaceError):
             raise  # a deadlock or a lost connection: the save fails too, as anywhere else
         except Exception:
@@ -160,13 +165,20 @@ def _run(types: set, cause: AuditEvent | None) -> Result:
             result.failed.append(check)
             continue
         _store(check, found)
-        status = found.status_on(today)
+        status = found.status_on(now)
         if status == Compliance.AT_RISK and alert is None:
             result.raised.append(_raise(check, found, cause))
         elif status == Compliance.COMPLIANT and alert is not None:
             result.cleared.append(_clear(alert, check, ClearReason.COMPLIANT, cause, found.value))
         # "Not checked" leaves an open alert open: "Not confirmed fixed" (D72).
     return result
+
+
+def _look(check: RuleCheck, alert: Alert | None, now: datetime) -> Found:
+    """In a savepoint: on PostgreSQL a database error would break the whole save."""
+    with transaction.atomic():
+        found = checks.run(check, timezone.localdate(now))
+        return found if alert is None else _really_met(check, alert, found, now)
 
 
 def _state(check: RuleCheck) -> CheckState | None:
@@ -248,8 +260,10 @@ def _raise(check: RuleCheck, found: Found, cause) -> Alert:
         raised_limit=checks.limit_of(check),
     )
     after = {**_about(check), "value": _text(found.value), "reason": str(found.reason)}
-    if found.applies_from is not None:
-        after["inspection"] = found.applies_from.isoformat()
+    if found.inspection is not None:
+        after["inspection"] = found.inspection.day.isoformat()
+        at = found.inspection.at
+        after["inspection_time"] = at.isoformat() if at else None
     record(
         actor=None,
         action=Action.ALERT_RAISE,
@@ -260,27 +274,76 @@ def _raise(check: RuleCheck, found: Found, cause) -> Alert:
 
 
 def _clear(alert: Alert, check: RuleCheck, reason: str, cause, value=None) -> Alert:
-    alert.cleared_at = max(timezone.now(), alert.raised_at)
-    alert.cleared_value, alert.clear_reason = value, reason
-    alert.save(update_fields=["cleared_at", "cleared_value", "clear_reason"])
+    """The system closes the alert."""
+    _close(alert, reason, value)
     record(
         actor=None,
         action=Action.ALERT_CLEAR,
         target=alert,
-        after={
-            **_about(check),
-            "value": _text(value),
-            "clear_reason": str(reason),
-            **_caused_by(cause),
-        },
+        after={**_closing(check, reason, value), **_caused_by(cause)},
     )
     return alert
 
 
-def _really_met(check: RuleCheck, alert: Alert, found: Found, today: date) -> Found:
+def _closing(check: RuleCheck, reason: str, value) -> dict:
+    return {**_about(check), "value": _text(value), "clear_reason": str(reason)}
+
+
+def _close(alert: Alert, reason: str, value) -> None:
+    alert.cleared_at = max(timezone.now(), alert.raised_at)
+    alert.cleared_value, alert.clear_reason = value, reason
+    alert.save(update_fields=["cleared_at", "cleared_value", "clear_reason"])
+
+
+def close_as_corrected(actor, pk, reason: str, *, request=None) -> Alert:
+    """An admin says that the aircraft itself never broke the rule: the record was wrong and
+    has been put right (D73). Only while the data meets the rule and nothing but its history
+    keeps the alert open; never while the check is at risk or lacks data. It is looked at
+    anew here, behind the guard: what the page showed may be old."""
+    reason = _clean_reason(reason, "Say what was recorded wrongly.")
+    with transaction.atomic():
+        actor = locked_admin(actor)
+        alert = (
+            Alert.objects.filter(pk=pk, cleared_at__isnull=True)
+            .select_related(
+                "check_row__rule__version", "check_row__measurement_type", "check_row__capability"
+            )
+            .first()
+        )
+        if alert is None:
+            raise ValidationError("That alert is already closed. Reload the page.")
+        check, now = alert.check_row, timezone.now()
+        try:
+            found = _look(check, alert, now)
+        except (OperationalError, InterfaceError):
+            raise
+        except Exception:
+            logger.exception("Rule check %s (%s) could not run", check.pk, check.rule.code)
+            raise ValidationError("The check could not run, so the alert stays open.") from None
+        status = found.status_on(now)
+        if status != Compliance.NOT_CHECKED or found.reason not in checks.HISTORY:
+            why = Reason(checks.reason_on(found.reason, found.applies_from, now)).label
+            raise ValidationError(f"The data does not show that the rule is met now: {why}.")
+        _close(alert, ClearReason.CORRECTED, found.value)
+        event = record(
+            actor=actor,
+            action=Action.ALERT_CLEAR,
+            target=alert,
+            after={
+                **_closing(check, ClearReason.CORRECTED, found.value),
+                "open_because": str(found.reason),
+            },
+            reason=reason,
+            request=request,
+        )
+        recheck("rules", event)
+    return alert
+
+
+def _really_met(check: RuleCheck, alert: Alert, found: Found, now: datetime) -> Found:
     """An alert does not close because the record was changed instead of the aircraft (D72):
-    a part filed under another category, or the inspection moved to a later date."""
-    if found.status_on(today) != Compliance.COMPLIANT:
+    a part filed under another category, or the inspection moved to a later moment."""
+    if found.status_on(now) != Compliance.COMPLIANT:
         return found
     if check.type not in (CheckType.UNIT_COUNT, CheckType.MASS_MAX, CheckType.UNCHANGED):
         return found
@@ -290,11 +353,16 @@ def _really_met(check: RuleCheck, alert: Alert, found: Found, today: date) -> Fo
     if check.type != CheckType.UNCHANGED:
         refiled = checks.refiled_since(check, raised.pk) if raised else None
         return replace(refiled, value=found.value) if refiled else found
-    # The parts must also match those of the day the alert was raised for.
-    day = date.fromisoformat(raised.after["inspection"]) if raised else None
-    if day is None or day >= found.applies_from:
+    if raised is None:
         return found
-    if checks.unchanged_since(check.category, day).status == Compliance.COMPLIANT:
+    # The parts must also match those of the inspection the alert was raised for.
+    at = raised.after.get("inspection_time")
+    mark = Inspection(
+        date.fromisoformat(raised.after["inspection"]), time.fromisoformat(at) if at else None
+    )
+    if mark.start >= found.inspection.start:
+        return found
+    if checks.unchanged_since(check.category, mark).status == Compliance.COMPLIANT:
         return found
     return replace(found, status=Compliance.NOT_CHECKED, reason=Reason.DATE_MOVED)
 
@@ -338,11 +406,7 @@ def version_reading(kind) -> RulebookVersion | None:
 def activate_version(actor, pk, reason: str, *, request=None) -> Result:
     """Make a version the one the site is checked against. The version it replaces is
     archived and its alerts close; what is still broken is raised again at once."""
-    reason = clean_line(reason)
-    if not reason:
-        raise ValidationError({"reason": "Say why this version is being activated."})
-    if len(reason) > MAX_REASON:
-        raise ValidationError({"reason": f"Keep the reason to {MAX_REASON} characters."})
+    reason = _clean_reason(reason, "Say why this version is being activated.")
     with transaction.atomic():
         actor = locked_admin(actor)
         version = RulebookVersion.objects.live().filter(pk=pk).first()

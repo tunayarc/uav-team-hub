@@ -1,7 +1,7 @@
 """Alerts are raised once, cleared once, only when the rule is shown to be met, and nobody
 can make one go away in another manner (D43, D72)."""
 
-from datetime import date
+from datetime import date, time
 from decimal import Decimal
 from io import StringIO
 
@@ -193,7 +193,7 @@ def swapped(active_check, site, clock):
 def test_moving_the_inspection_leaves_the_alert_open(swapped, clock, day, reason):
     swapped.move_inspection(swapped.mark, date(2027, 9, day))
     found = silenced(swapped.check, "calendar")
-    assert found.status_on(timezone.localdate()) == "not_checked"
+    assert found.status_on(timezone.now()) == "not_checked"
     assert found.reason == reason
     if day == 20:  # the new day passes, and the parts are still not the inspected ones
         clock.day(25)
@@ -233,6 +233,138 @@ def test_undoing_a_mistyped_revision_clears_the_alert(active_check, site, clock)
 def test_a_date_moved_before_the_change_still_shows_it(swapped):
     swapped.move_inspection(swapped.mark, date(2027, 9, 6))
     assert silenced(swapped.check, "calendar").status == "at_risk"
+
+
+def test_an_inspected_part_that_is_missing_is_said_first(swapped):
+    """ "Changed back" promises that everything else is as it was inspected."""
+    swapped.move(swapped.new, "spare")
+    assert silenced(swapped.check, "inventory").reason == "part_off"
+
+
+def test_a_later_time_on_the_same_day_leaves_the_alert_open(active_check, site, clock):
+    check = active_check("unchanged_since_inspection")
+    old = site.on("motor")
+    mark = site.inspection(date(2027, 9, 7), time(14, 0))
+    clock.day(7, hour=12)  # 15:00 in Cyprus: the same day, after the inspection
+    site.move(old, "spare")
+    site.on("motor")
+    alert = Alert.objects.get()
+    raised = AuditEvent.objects.get(action="alert.raise").after
+    assert (raised["inspection"], raised["inspection_time"]) == ("2027-09-07", "14:00:00")
+    clock.day(7, hour=15)
+    calendar.update_deadline(site.admin, mark.pk, {"time": time(16, 0)})
+    assert state(check).reason == "date_moved"
+    calendar.update_deadline(site.admin, mark.pk, {"time": None})
+    assert state(check).reason == "changed_that_day"
+    assert open_alerts() == 1
+    calendar.update_deadline(site.admin, mark.pk, {"time": time(16, 0)})
+    services.close_as_corrected(site.admin, alert.pk, "The time was typed wrongly")
+    assert open_alerts() == 0 and state(check).status == "compliant"
+
+
+# --- "Record corrected" (D73) ------------------
+
+
+def close(site, reason="It was entered by mistake", actor=None):
+    alert = Alert.objects.get(cleared_at__isnull=True)
+    return services.close_as_corrected(actor or site.admin, alert.pk, reason)
+
+
+def refuses(site, why):
+    with pytest.raises(ValidationError, match=why):
+        close(site)
+    assert open_alerts() == 1
+
+
+def test_an_admin_closes_a_swap_that_never_happened(swapped, client, new_events):
+    swapped.move(swapped.new, "spare")
+    refuses(swapped, "An inspected part is off the aircraft")  # data is missing
+    swapped.move(swapped.old, "on_aircraft")
+    start = len(new_events())
+
+    alert = close(swapped, " Tapped the wrong\u202e motor ")
+
+    alert.refresh_from_db()
+    assert alert.clear_reason == "corrected" and alert.cleared_at
+    [event] = new_events()[start:]
+    assert (event.action, event.actor) == ("alert.clear", swapped.admin)
+    assert event.reason == "Tapped the wrong motor"
+    assert event.after["open_because"] == "changed_back"
+    # It does not come back with the next save, but another swap raises a new one.
+    recheck()
+    assert open_alerts() == 0
+    swapped.on("motor")
+    assert open_alerts() == 1 and Alert.objects.count() == 2
+
+    client.force_login(swapped.member)
+    html = client.get(reverse("activity-event", args=[event.pk])).content.decode()
+    assert "closed the alert for" in html and "as &quot;Record corrected&quot;" in html
+    assert "A different part was fitted and taken off again" in html
+    assert "Tapped the wrong motor" in html and "routine check" not in html
+
+
+def test_a_wrong_inspection_date_can_be_corrected(swapped):
+    swapped.move_inspection(swapped.mark, date(2027, 9, 20))
+    refuses(swapped, "still to come")
+    swapped.move_inspection(swapped.mark, date(2027, 9, 10))
+    close(swapped)
+    recheck()
+    assert open_alerts() == 0 and state(swapped.check).status == "compliant"
+
+
+def test_a_sensor_filed_as_a_camera_is_put_right_on_the_aircraft(active_check, site):
+    check = active_check("unit_count")
+    site.on("camera")
+    flow = site.on("camera")
+    refuses(site, "Over the limit")
+    site.edit(flow.part_type, category="sensor")
+    close(site)
+    assert open_alerts() == 0
+    assert (state(check).status, state(check).value) == ("compliant", 1)
+    site.on("camera")  # a real second camera is a new alert
+    assert open_alerts() == 1
+
+
+def test_no_other_open_alert_can_be_closed(active_check, swapped, site, clock):
+    refuses(swapped, "not fitted at the inspection")  # at risk
+    calendar.delete_deadline(site.admin, swapped.mark.pk, "Wrong")
+    refuses(swapped, "No inspection date")
+    swapped.inspection(date(2027, 9, 8))
+    refuses(swapped, "enter the time it was passed")
+
+
+@pytest.mark.parametrize("reason", ["not_logged", "unweighed", "error"])
+def test_missing_data_is_no_history(active_check, site, monkeypatch, reason):
+    if reason == "unweighed":
+        active_check("mass_max")
+        heavy = site.on("airframe", "4100")
+        site.edit(heavy.part_type, mass_g="")
+        refuses(site, "not weighed")
+        return
+    active_check("measurement_max")
+    entry = site.test(measured=[("failsafe_reaction", "9")])
+    if reason == "not_logged":
+        log.delete_entry(site.member, entry.pk, "Wrong")
+        refuses(site, "No measurement is logged")
+    else:
+        monkeypatch.setitem(checks._TYPES, "measurement_max", lambda *args: 1 / 0)
+        refuses(site, "could not run")
+
+
+def test_who_may_close_an_alert_and_how(swapped, make_user, new_events):
+    swapped.move(swapped.new, "spare")
+    swapped.move(swapped.old, "on_aircraft")
+    alert, start = Alert.objects.get(), len(new_events())
+    for user in (None, swapped.member, make_user(Role.VIEWER)):
+        with pytest.raises(PermissionDenied):
+            services.close_as_corrected(user, alert.pk, "Mistake")
+    for reason, message in ((" ", "Say what was recorded"), ("x" * 501, "500 characters")):
+        with pytest.raises(ValidationError, match=message):
+            services.close_as_corrected(swapped.admin, alert.pk, reason)
+    assert new_events()[start:] == [] and open_alerts() == 1
+    close(swapped)
+    with pytest.raises(ValidationError, match="already closed"):
+        services.close_as_corrected(swapped.admin, alert.pk, "Again")
 
 
 # --- a check that cannot run ------------------

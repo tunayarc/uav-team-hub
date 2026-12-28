@@ -8,7 +8,7 @@ here writes; `rules.services.recheck` stores the result and raises the alerts.
 """
 
 from dataclasses import dataclass, field, replace
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from django.db import models
@@ -44,15 +44,47 @@ class Reason(models.TextChoices):
     NOT_IN_MODEL = "not_in_model", "The capability is no longer in the model"
     NO_INSPECTION = "no_inspection", "No inspection date is on the calendar"
     INSPECTION_AHEAD = "inspection_ahead", "The inspection is still to come"
+    INSPECTION_TODAY = (
+        "inspection_today",
+        "The inspection is today: enter the time it was passed on the calendar",
+    )
     PART_CHANGED = "part_changed", "A part that was not fitted at the inspection"
     REVISION_CHANGED = "revision_changed", "The revision of a fitted part has changed"
-    CHANGED_THAT_DAY = "changed_that_day", "A change on the day of the inspection"
+    CHANGED_THAT_DAY = (
+        "changed_that_day",
+        "A part changed on the day of the inspection: enter the time it was passed on the calendar",
+    )
     PART_EDITED = "part_edited", "The name, make or category of a fitted part was edited"
     SPARE_FITTED = "spare_fitted", "A spare of the same kind is fitted"
     CHANGED_BACK = "changed_back", "A different part was fitted and taken off again"
     PART_OFF = "part_off", "An inspected part is off the aircraft"
-    DATE_MOVED = "date_moved", "The inspection date was moved past the change"
+    DATE_MOVED = "date_moved", "The inspection was moved to after the change"
     REFILED = "refiled", "A part was filed under another category since the alert"
+
+
+# The data meets the rule now; only what happened before keeps an open alert open. An admin
+# may close such an alert as "Record corrected" (D73).
+HISTORY = {Reason.CHANGED_BACK, Reason.DATE_MOVED, Reason.REFILED}
+
+
+@dataclass(frozen=True)
+class Inspection:
+    """The calendar's mark, in the team's local time. `at` is when it was passed (D74)."""
+
+    day: date
+    at: time | None = None
+
+    @property
+    def start(self) -> datetime:
+        """Changes before this moment came before the inspection."""
+        return timezone.make_aware(datetime.combine(self.day, self.at or time.min))
+
+    @property
+    def passed(self) -> datetime:
+        """Changes from this moment on came after it. Without a time: when the day is over."""
+        if self.at is not None:
+            return self.start
+        return timezone.make_aware(datetime.combine(self.day + timedelta(days=1), time.min))
 
 
 @dataclass(frozen=True)
@@ -60,11 +92,21 @@ class Found:
     status: str
     reason: str
     value: Decimal | None = None
-    applies_from: date | None = None  # not checked up to and including this day
+    applies_from: datetime | None = None  # not checked before this moment
+    inspection: Inspection | None = None  # the mark it was compared with
     evidence: list = field(default_factory=list)  # [["unit", 12], ...]
 
-    def status_on(self, day: date) -> str:
-        return status_on(self.status, self.applies_from, day)
+    def status_on(self, now: datetime) -> str:
+        return status_on(self.status, self.applies_from, now)
+
+
+def reason_on(reason: str, applies_from: datetime | None, now: datetime) -> str:
+    """The reason to show for a stored result at this moment."""
+    if applies_from is None or now >= applies_from:
+        return reason
+    untimed = timezone.localtime(applies_from).time() == time.min
+    today = timezone.localdate(applies_from) - timedelta(days=1) == timezone.localdate(now)
+    return Reason.INSPECTION_TODAY if untimed and today else Reason.INSPECTION_AHEAD
 
 
 def _ok(**extra) -> Found:
@@ -266,9 +308,8 @@ def _in(category: str, moment: dict[int, dict]) -> dict[int, dict]:
     return {pk: part for pk, part in moment.items() if part["category"] == category}
 
 
-def _events_since(day: date):
-    """What changed units and parts from the start of `day`, in the team's time, newest first."""
-    start = timezone.make_aware(datetime.combine(day, time.min))
+def _events_since(start: datetime):
+    """What changed units and parts from this moment on, newest first."""
     return AuditEvent.objects.filter(
         target_type__in=[_UNIT, _PART], action__in=_ACTIONS, at__gte=start
     ).order_by("-pk")
@@ -281,14 +322,15 @@ def _edited(old: dict, new: dict) -> bool:
     return bool(old["manufacturer"]) and old["manufacturer"] != new["manufacturer"]
 
 
-def unchanged_since(category: str, day: date) -> Found:
-    """The parts of one category on the aircraft now, against those on the day `day`."""
+def unchanged_since(category: str, mark: Inspection) -> Found:
+    """The parts of one category on the aircraft now, against those at the inspection: at the
+    time it was passed or, without a time, at any moment of its day."""
     fitted = _Fitted()
     parts_now, now = dict(fitted.parts), _in(category, fitted.moment())
-    later: dict[int, dict] = {}  # every unit that was fitted at some moment after the day
-    moments = []  # what was fitted at each moment of the day itself, latest first
-    for event in _events_since(day):
-        if timezone.localdate(event.at) > day:
+    later: dict[int, dict] = {}  # every unit that was fitted after the inspection
+    moments = []  # what may have been inspected, latest first: one moment if the time is known
+    for event in _events_since(mark.start):
+        if event.at >= mark.passed:
             later |= _in(category, fitted.moment())
         else:
             moments.append(fitted.moment())
@@ -322,25 +364,27 @@ def unchanged_since(category: str, day: date) -> Found:
         return _unknown(Reason.PART_EDITED, **about(edited))
     if spares := now.keys() - inspected.keys():
         return _unknown(Reason.SPARE_FITTED, **about(spares))
-    if back := [pk for pk, part in later.items() if part["pk"] not in there]:
-        return _unknown(Reason.CHANGED_BACK, **about(back))
     if off := inspected.keys() - now.keys():
         return _unknown(Reason.PART_OFF, **about(off))
     if not now:
         return _unknown(Reason.NOTHING_FITTED)
+    # Last: it says that everything else is as it was inspected (HISTORY).
+    if back := [pk for pk, part in later.items() if part["pk"] not in there]:
+        return _unknown(Reason.CHANGED_BACK, **about(back))
     return _ok(**about(now))
 
 
-def inspection_day() -> date | None:
-    mark = Deadline.objects.live().filter(is_inspection=True).first()
-    return mark.start_date if mark else None
+def inspection() -> Inspection | None:
+    row = Deadline.objects.live().filter(is_inspection=True).first()
+    return Inspection(row.start_date, row.time) if row else None
 
 
 def _unchanged(check: RuleCheck, today: date) -> Found:
-    day = inspection_day()
-    if day is None:
+    mark = inspection()
+    if mark is None:
         return _unknown(Reason.NO_INSPECTION)
-    return replace(unchanged_since(check.category, day), applies_from=day)
+    found = unchanged_since(check.category, mark)
+    return replace(found, applies_from=mark.passed, inspection=mark)
 
 
 _TYPES = {

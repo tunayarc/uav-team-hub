@@ -545,3 +545,23 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The log refuses dates in the future: such an entry would stay "the latest" for months.
 - **Why:** otherwise deleting an entry or emptying a mass would hide a real violation.
 - **Alternatives rejected:** closing the alert as "not checked"; a new version for every correction, which would throw away all confirmations.
+
+## D73. An admin can close an alert as "Record corrected" (2026-12-29, PO decision; refines D43 and D72)
+
+- **Decision:**
+  - An alert is never closed automatically because the old state is back. An admin can close it as "Record corrected", with a required reason, audited under their name.
+  - Only when the current data meets the rule and nothing but history keeps the alert open: a different part fitted and taken off again (`changed_back`), the inspection moved (`date_moved`), a part filed under another category (`refiled`).
+  - Never while the check is at risk, could not run, or lacks data. The service looks at the data anew when the admin confirms.
+  - The form says: "Only if the aircraft itself never broke this rule."
+- **Why:** a motor that was really swapped, flown and swapped back looks the same in the data as a corrected typing mistake, and it is an elimination (V7 p. 27). Only a person can tell them apart. A sensor filed as Camera by mistake must be fixable without taking it off the aircraft.
+- **Consequence:** closing the alert does not make the check compliant. After `changed_back` it stays "not checked", because the app still cannot show that nothing changed.
+- **Alternatives rejected:** closing the alert once exactly the inspected units are back on.
+
+## D74. The time of the inspection date is when it was passed (2026-12-29, PO decision; refines D48)
+
+- **Decision:**
+  - The existing time field of the marked date is the time the inspection was passed, in the team's local time. A change recorded at or after it counts as after the inspection; a change before it does not. The check applies from that moment, on the same day.
+  - Without a time, a change on the day itself stays "not checked", and the reason asks for the time.
+- **Why:** the team may fly on the day it is inspected, so a swap that afternoon must raise the alert.
+- **Consequences:** the app compares with the time a change was **recorded**. A swap made before the inspection but entered after it raises an alert; the admin then corrects the time, and closes the alert under D73. `CheckState.applies_from` is a moment instead of a date.
+- **Alternatives rejected:** "not checked" for the whole day; a second time field only for the inspection.

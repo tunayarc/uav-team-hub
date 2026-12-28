@@ -77,9 +77,9 @@ class Compliance(models.TextChoices):
     NOT_CHECKED = "not_checked", "Not checked"
 
 
-def status_on(status: str, applies_from, day) -> str:
-    """An inspection check says nothing until the day of the inspection is over."""
-    if applies_from is not None and day <= applies_from:
+def status_on(status: str, applies_from, now) -> str:
+    """An inspection check says nothing until the inspection was passed (D74)."""
+    if applies_from is not None and now < applies_from:
         return Compliance.NOT_CHECKED.value
     return status
 
@@ -88,6 +88,7 @@ class ClearReason(models.TextChoices):
     COMPLIANT = "compliant", "The rule is met"
     RULE_CHANGED = "rule_changed", "The rule was corrected"
     VERSION = "version", "Another rulebook version was activated"
+    CORRECTED = "corrected", "Record corrected"
 
 
 class RulebookVersion(SoftDeletable):
@@ -346,8 +347,8 @@ class CheckState(models.Model):
     )
     reason = models.CharField(max_length=40, blank=True, help_text="A reason code.")
     value = models.DecimalField(max_digits=12, decimal_places=3, null=True, blank=True)
-    applies_from = models.DateField(
-        null=True, blank=True, help_text="Not checked up to and including this day."
+    applies_from = models.DateTimeField(
+        null=True, blank=True, help_text="Not checked before this moment."
     )
     evidence = models.JSONField(default=list, blank=True)
     checked_at = models.DateTimeField()
@@ -365,12 +366,13 @@ class CheckState(models.Model):
     def __str__(self):
         return f"{self.check_row_id}: {self.status}"
 
-    def status_on(self, day) -> str:
-        return status_on(self.status, self.applies_from, day)
+    def status_on(self, now) -> str:
+        return status_on(self.status, self.applies_from, now)
 
 
 class Alert(models.Model):
-    """One violation, from raised to cleared. Never deleted, never dismissed (D43, D72)."""
+    """One violation, from raised to cleared. Never deleted, never dismissed (D43, D72); who
+    closed it as "Record corrected", and why, is in the audit trail (D73)."""
 
     check_row = models.ForeignKey(
         RuleCheck, on_delete=models.PROTECT, related_name="alerts", db_column="check_id"
