@@ -318,6 +318,7 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 - A rule with several checks takes the worst: any `at_risk`, then any `not_checked`, then `compliant`.
 - A rule with an automatic check **cannot** be confirmed by hand. Otherwise a note could turn "not checked" into compliant.
 - A measurement type that a check of the active version uses cannot be retired or given another unit. That would stop new values and leave an old good one standing.
+- "Make" covers both the maker and bought or own design. Writing down a maker that was unknown is not a change. An inspected part that is off the aircraft is "not checked" until it is back.
 - The inspection check starts from what is fitted now and undoes the later events. "The day" is the team's local day.
 - Limit of `unit_count`: a camera filed under "Other" is not counted. The rule's page says what it counts.
 
@@ -342,7 +343,7 @@ Five types in code (`rules/checks.py`). Each returns `compliant`, `at_risk` or `
 1. A check becomes `at_risk` and has no open alert: one is raised, with one event.
 2. The value changes, 4120 g to 4150 g: `CheckState` changes, no new alert and no new event.
 3. The check becomes `compliant`: the alert is cleared, with one event.
-4. The check becomes `not_checked`: **the alert stays open.** Its line turns from red to "Not confirmed fixed: take-off mass was 4120 g, now 3500 g with 2 parts not weighed". So nobody can make an alert go away by deleting the entry, emptying a mass or moving the inspection date.
+4. The check becomes `not_checked`: **the alert stays open.** Its line turns from red to "Not confirmed fixed: take-off mass was 4120 g, now 3500 g with 2 parts not weighed". So nobody can make an alert go away by deleting the entry, emptying a mass or moving the inspection date. To close, an inspection alert must also be compliant for the date it was raised with.
 
 **Once only, under concurrent edits**
 1. `recheck` first locks the `RuleGuard` row. Only then does it read the data.

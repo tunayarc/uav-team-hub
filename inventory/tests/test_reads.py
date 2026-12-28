@@ -90,7 +90,7 @@ def test_only_units_on_the_aircraft_count(member, make_part, make_unit):
     assert budget.total_g == Decimal("0.3")  # exactly, not 0.30000000000000004
     assert budget.margin_g == Decimal("3999.7") and budget.units == 3
     assert budget.complete and not budget.over
-    assert services.on_aircraft_mass() == Decimal("0.3")
+    assert services.mass_budget().total_g == Decimal("0.3")
 
 
 def test_an_empty_aircraft_has_the_whole_margin(db):

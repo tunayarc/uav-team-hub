@@ -1,15 +1,28 @@
 """How rulebook changes read on the Activity page (RulesConfig.ready)."""
 
+from django.contrib.auth import get_user_model
+
 from audit.actions import Action
 from audit.targets import Phrase, Target
 
-from .models import CHECK_FIELDS, Outcome, Rule, RulebookVersion, Section
+from .models import (
+    CHECK_FIELDS,
+    Alert,
+    ClearReason,
+    Outcome,
+    Rule,
+    RulebookVersion,
+    RuleCheck,
+    Section,
+    VersionStatus,
+)
 
 VERSION_LABELS = {
     "source_name": "Rulebook file",
     "published_on": "Published on",
     "rules": "Rules",
     "order": "Order of the rules",
+    "status": "Status",
 }
 RULE_LABELS = {
     "section": "Section",
@@ -25,10 +38,25 @@ RULE_LABELS = {
     "capabilities": "Capabilities",
     "checks": "Automatic checks",
 }
-CHOICES = {"section": Section, "outcome": Outcome}
+ALERT_LABELS = {
+    "check": "Check",
+    "value": "Value",
+    "limit": "Limit",
+    "inspection": "Inspection date",
+    "clear_reason": "Cleared because",
+    "version": "Rulebook",
+}
+CHOICES = {
+    "section": Section,
+    "outcome": Outcome,
+    "status": VersionStatus,
+    "clear_reason": ClearReason,
+}
 VERBS = {
     Action.RULEBOOK_CREATE: "imported the rulebook",
     Action.RULEBOOK_UPDATE: "edited the rulebook",
+    Action.RULEBOOK_ACTIVATE: "activated the rulebook",
+    Action.RULEBOOK_ARCHIVE: "archived the rulebook",
     Action.RULE_CREATE: "added the rule",
     Action.RULE_UPDATE: "edited the rule",
     Action.RULE_DELETE: "removed the rule",
@@ -93,6 +121,75 @@ def describe_phrases(events):
     }
 
 
+def describe_checks(ids, viewer):
+    found = RuleCheck.objects.select_related("rule__version").in_bulk(_ids(ids))
+    return {
+        str(pk): Target(f"{check.rule.code} ({check.rule.version})", short=check.rule.code)
+        for pk, check in found.items()
+    }
+
+
+def describe_alerts(ids, viewer):
+    found = Alert.objects.select_related("check_row__rule__version").in_bulk(_ids(ids))
+    return {
+        str(pk): Target(
+            f"{alert.check_row.rule.code} ({alert.check_row.rule.version})",
+            short=alert.check_row.rule.code,
+        )
+        for pk, alert in found.items()
+    }
+
+
+def _finding(after: dict) -> str:
+    """ "Take-off mass 4120 g, limit 4000 g"; without numbers only what was checked."""
+    text, unit = after.get("check") or "", after.get("unit") or ""
+    if after.get("value") is None:
+        return text
+    text = f"{text} {after['value']} {unit}".rstrip()
+    limit = after.get("limit")
+    return text if limit is None else f"{text}, limit {limit} {unit}".rstrip()
+
+
+ALERT_VERBS = {
+    Action.ALERT_RAISE: "raised an alert for",
+    Action.ALERT_CLEAR: "cleared the alert for",
+    Action.CHECK_ERROR: "could not check",
+}
+
+
+def describe_alert_phrases(events):
+    """The system raises an alert; the sentence says whose change it followed."""
+    ids = {(event.after or {}).get("cause_actor") for event in events} - {None}
+    names = {user.pk: user.full_name for user in get_user_model().objects.filter(pk__in=ids)}
+    result = {}
+    for event in events:
+        after = event.after or {}
+        if after.get("cause") is None:
+            how = "in a routine check"
+        else:
+            how = f"after a change by {names.get(after.get('cause_actor'), 'the system')}"
+        result[event.pk] = Phrase(
+            ALERT_VERBS[event.action], f"{how}: {_finding(after)}", tag="Rules"
+        )
+    return result
+
+
+def describe_alert_changes(events):
+    result = {}
+    for event in events:
+        after = event.after or {}
+        unit = after.get("unit") or ""
+        rows = []
+        for key, label in ALERT_LABELS.items():
+            if after.get(key) is not None:
+                text = _value(key, after[key])
+                rows.append(
+                    (label, "–", f"{text} {unit}".rstrip() if key in ("value", "limit") else text)
+                )
+        result[event.pk] = rows
+    return result
+
+
 def register() -> None:
     from audit import targets
 
@@ -101,3 +198,8 @@ def register() -> None:
         targets.register(label, describer)
         targets.register_changes(label, describe_changes)
         targets.register_phrases(label, describe_phrases)
+    for model, describer in ((Alert, describe_alerts), (RuleCheck, describe_checks)):
+        label = model._meta.label_lower
+        targets.register(label, describer)
+        targets.register_changes(label, describe_alert_changes)
+        targets.register_phrases(label, describe_alert_phrases)

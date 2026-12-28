@@ -62,6 +62,8 @@ Then open http://127.0.0.1:8000/.
 
 `import_rules data/rules/2026-v7.json --actor you@metu.edu.tr` loads the rules of a rulebook version as a draft; `--dry-run` only says what would change. Import the model first: the rules refer to its requirements and capabilities. Rules are matched by `code`; a version that is active or archived is refused. The tests look up every Turkish quote on the page it cites, in the text next to the PDF in `docs/rules/2026/` (for a new rulebook: `pdftotext -enc UTF-8 -layout <file>.pdf`).
 
+`python manage.py check_rules` runs every check of the active version again and says what changed, for example after a restored backup.
+
 `import_seed` ticks the steps that `data/seed_state.json` marks as done, once. It never unticks, so it is safe to run again ("Ticked 0").
 
 `import_seed` also adds the seed's log entries (`l1`, `l2`, …) to the Project log. It only creates: an entry already there (edited or not) is never changed, so a second run prints "Log: added 0 entries; already there 7". The whole file is checked first; one bad entry writes nothing.
@@ -138,7 +140,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `audit/`: the append-only `AuditEvent`, `audit.services.record()`, the timeline component (`timeline.py`, `_timeline.html`) and the Activity page.
 - `deadlines/`: the calendar (`Deadline`), its services, the Calendar page and the countdown rules (`timeline.py`).
 - `arch/`: the system model (layers, elements, flows, requirements, glossary), `import_model` (`importer.py`), the owner services, and the Architecture and Glossary pages (`page.py` builds the page state).
-- `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). Milestone 3b, in progress.
+- `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). `checks.py` holds the five check types, `services.py` runs them (`recheck`), raises and clears alerts and activates a version. Its concurrency tests need PostgreSQL: they are skipped on SQLite. Milestone 3b, in progress.
 - `progress/`: the progress rail (phases, steps, ticks), its services, `import_seed` (`seed.py`) and the rail's write views.
 - `static/js/arch.js`: the layer diagram and the one-tap tick on the Architecture page only.
 - `templates/`: site-wide templates: `base.html` and the shell parts (`_topbar`, `_phases`, `_rail`, `_tabbar`, `_titleblock`, `_icons`).

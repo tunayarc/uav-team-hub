@@ -33,6 +33,7 @@ from core.documents import check_pdf, stored_document
 from core.images import check_batch, process_upload, stored_files
 from core.text import clean_line, clean_lines, fold
 
+from .mass import Unweighed, aircraft_mass
 from .models import (
     LABEL_LENGTH,
     NAME_LENGTH,
@@ -55,7 +56,6 @@ from .models import (
     SpecRow,
     Status,
     Unit,
-    revision_label,
 )
 
 # The take-off mass limit. It becomes rulebook data in Milestone 3b (SPEC §10b).
@@ -859,13 +859,6 @@ def unit_summary(units) -> str:
 
 
 @dataclass(frozen=True)
-class Unweighed:
-    part_id: int
-    name: str
-    units: int
-
-
-@dataclass(frozen=True)
 class MassBudget:
     """The weighed mass on the aircraft against the limit.
 
@@ -932,28 +925,8 @@ class MassBudget:
 
 
 def mass_budget() -> MassBudget:
-    """Only units on the aircraft count (SPEC §8). Added up in Python: SQLite would add
-    decimals as floating point."""
-    rows = (
-        Unit.objects.live()
-        .filter(status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True)
-        .order_by("part_type__name", "part_type_id")
-        .values_list("part_type_id", "part_type__name", "part_type__revision", "part_type__mass_g")
-    )
-    total, count, missing = Decimal(0), 0, Counter()
-    for part_id, name, revision, mass in rows:
-        count += 1
-        if mass is None:
-            missing[(part_id, f"{name} {revision_label(revision)}".strip())] += 1
-        else:
-            total += mass
-    unweighed = [Unweighed(part_id, name, n) for (part_id, name), n in missing.items()]
-    return MassBudget(total, count, unweighed)
-
-
-def on_aircraft_mass() -> Decimal:
-    """The number the take-off mass rule check reads (SPEC §10b, Milestone 3b)."""
-    return mass_budget().total_g
+    mass = aircraft_mass()
+    return MassBudget(mass.total_g, mass.units, mass.unweighed)
 
 
 @dataclass(frozen=True)

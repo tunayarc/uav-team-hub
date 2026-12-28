@@ -92,6 +92,7 @@ python manage.py createcachetable             # rate-limit counters (database ca
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json
 python manage.py import_rules data/rules/2026-v7.json --actor <admin email>   # after createsuperuser; a draft, --dry-run to preview
+python manage.py check_rules                  # run every rule check again, e.g. after a restore
 python manage.py createsuperuser
 python manage.py runserver
 pytest

@@ -1,0 +1,45 @@
+"""What the aircraft weighs, by its parts. The mass bar and the take-off mass check both
+read it here, so they cannot disagree. Reads models only: `rules` imports this module, and
+`inventory.services` imports `rules`."""
+
+from collections import Counter
+from dataclasses import dataclass
+from decimal import Decimal
+
+from .models import Status, Unit, revision_label
+
+
+@dataclass(frozen=True)
+class Unweighed:
+    part_id: int
+    name: str
+    units: int
+
+
+@dataclass(frozen=True)
+class AircraftMass:
+    """While a part is not weighed, the real mass is at least `total_g`."""
+
+    total_g: Decimal
+    units: int
+    unweighed: list[Unweighed]
+
+
+def aircraft_mass() -> AircraftMass:
+    """Only units on the aircraft count (SPEC §8). Added up in Python: SQLite would add
+    decimals as floating point."""
+    rows = (
+        Unit.objects.live()
+        .filter(status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True)
+        .order_by("part_type__name", "part_type_id")
+        .values_list("part_type_id", "part_type__name", "part_type__revision", "part_type__mass_g")
+    )
+    total, count, missing = Decimal(0), 0, Counter()
+    for part_id, name, revision, mass in rows:
+        count += 1
+        if mass is None:
+            missing[(part_id, f"{name} {revision_label(revision)}".strip())] += 1
+        else:
+            total += mass
+    unweighed = [Unweighed(part_id, name, n) for (part_id, name), n in missing.items()]
+    return AircraftMass(total, count, unweighed)

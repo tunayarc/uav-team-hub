@@ -17,15 +17,6 @@ FILE = settings.BASE_DIR / "data/rules/2026-v7.json"
 
 
 @pytest.fixture
-def imported(db):
-    from arch.importer import apply
-    from arch.importer import load as load_model
-
-    data, sha = load_model(settings.BASE_DIR / "data/model.json")
-    apply(data, file_sha256=sha)
-
-
-@pytest.fixture
 def data(imported):
     return load(FILE)[0]
 

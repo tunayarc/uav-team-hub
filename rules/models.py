@@ -77,6 +77,13 @@ class Compliance(models.TextChoices):
     NOT_CHECKED = "not_checked", "Not checked"
 
 
+def status_on(status: str, applies_from, day) -> str:
+    """An inspection check says nothing until the day of the inspection is over."""
+    if applies_from is not None and day <= applies_from:
+        return Compliance.NOT_CHECKED.value
+    return status
+
+
 class ClearReason(models.TextChoices):
     COMPLIANT = "compliant", "The rule is met"
     RULE_CHANGED = "rule_changed", "The rule was corrected"
@@ -357,6 +364,9 @@ class CheckState(models.Model):
 
     def __str__(self):
         return f"{self.check_row_id}: {self.status}"
+
+    def status_on(self, day) -> str:
+        return status_on(self.status, self.applies_from, day)
 
 
 class Alert(models.Model):

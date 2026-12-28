@@ -19,8 +19,6 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
-from django.contrib.auth import get_user_model
-from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.utils import timezone
 
@@ -43,10 +41,10 @@ from .models import (
     Rule,
     RulebookVersion,
     RuleCheck,
-    RuleGuard,
     Section,
     VersionStatus,
 )
+from .services import locked_admin
 
 MAX_BYTES = 1024 * 1024
 SOURCES = Path("docs/rules")
@@ -392,21 +390,11 @@ def _write_rule(rule: Rule, new: dict) -> None:
     rule.capabilities.set(new["capabilities"].values())
 
 
-def _locked_admin(actor):
-    """The guard first (the lock order of every rules write), then the role, read again."""
-    guard, _ = RuleGuard.objects.get_or_create(pk=1)
-    RuleGuard.objects.select_for_update().get(pk=guard.pk)
-    user = get_user_model().objects.filter(pk=getattr(actor, "pk", None)).first()
-    if user is None or not user.is_app_admin:
-        raise PermissionDenied("Only admins can change the rulebook.")
-    return user
-
-
 def import_rules(actor, data, *, file_sha256: str) -> Result:
     """Write the file's version as a draft, or bring the draft up to date with it."""
     fields, rules = check(data)
     with transaction.atomic():
-        actor = _locked_admin(actor)
+        actor = locked_admin(actor)
         version = (
             RulebookVersion.objects.live()
             .filter(year=fields["year"], revision__iexact=fields["revision"])
