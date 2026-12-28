@@ -64,7 +64,7 @@ def test_the_list_shows_each_part_its_units_and_what_to_verify(
     html = page(viewer_client)
 
     assert "Mass: at least 1,250 g of 4,000 g" in html and "Margin: at most 2,750 g" in html
-    assert f'href="#part-{esc.pk}">ESC 80A</a>' in html
+    assert f'href="{reverse("inventory-part", args=[esc.pk])}">ESC 80A</a>' in html
     assert "payloads" in html
     assert "1 on aircraft · 1 spare" in html
     assert "To verify: datasheet" in html and "To verify: mass, manufacturer" in html
@@ -146,5 +146,5 @@ def test_parts_are_found_by_the_search_page(viewer_client, make_part, make_unit)
 
     html = viewer_client.get(reverse("search"), {"q": "safti"}).content.decode()
 
-    assert f'href="{reverse("inventory")}#part-{part.pk}">Pervane Şaftı</a>' in html
+    assert f'href="{reverse("inventory-part", args=[part.pk])}">Pervane Şaftı</a>' in html
     assert "Propeller · Leopard Power · 1 unit" in html

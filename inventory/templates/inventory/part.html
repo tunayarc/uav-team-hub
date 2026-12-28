@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% load ui formerrors %}
+{% block lead %}
+<p class="part-head">
+  <span class="badge">{{ part.get_category_display }}</span>
+  {% if part.make == "custom" %}<span class="badge">Own design{% if part.revision %} · Rev {{ part.revision }}{% endif %}</span>{% endif %}
+  {% if missing %}<span class="badge pending">To verify: {{ missing|join:", " }}</span>{% endif %}
+  {% if not part.in_use %}<span class="badge">Not in use</span>{% endif %}
+</p>
+{% if can_edit %}
+<div class="part-acts">
+  <a class="btn sm" href="{% url 'inventory-edit' part.pk %}">Edit part</a>
+  <details class="manage" id="part-del"{% ferr_open "part-del" %}>
+    <summary>Delete part</summary>
+    <form method="post" action="{% url 'inventory-delete' part.pk %}" class="lf forms">{% csrf_token %}
+      <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Added twice…"{% ferr_attrs "part-del" %}></label>{% ferr "part-del" %}
+      <div class="acts"><button class="btn sm arm" type="submit">Delete this part</button></div>
+    </form>
+  </details>
+</div>
+{% endif %}
+{% endblock %}
+{% block content %}
+<dl class="facts part-facts">
+  <div><dt>Manufacturer</dt><dd>{{ part.manufacturer|default:"Unknown" }}</dd></div>
+  <div><dt>Mass per unit</dt><dd>{{ mass }}</dd></div>
+  <div><dt>Physical element</dt><dd>{% if node_url %}<a class="chip" href="{{ node_url }}"><span class="ly ly-pa" aria-hidden="true">PA</span>{{ part.pa_node.label }}</a>{% elif part.pa_node %}{{ part.pa_node.label }} (retired){% else %}Not linked yet{% endif %}</dd></div>
+  <div><dt>Datasheet link</dt><dd>{% if part.datasheet_url %}<a class="go" href="{{ part.datasheet_url }}" target="_blank" rel="noopener noreferrer">Datasheet · {{ datasheet_host }} ↗</a>{% else %}None{% endif %}</dd></div>
+  <div><dt>In use</dt><dd>{% if part.in_use %}Yes{% else %}No: {{ part.not_in_use_note }}{% endif %}</dd></div>
+  {% if part.notes %}<div class="wide"><dt>Notes</dt><dd>{{ part.notes|linebreaksbr }}</dd></div>{% endif %}
+</dl>
+
+<h2 class="sect" id="units">Units <span class="n">{{ units|length }}</span></h2>
+{% if units %}
+<ul class="units">
+  {% for unit in units %}{% include "inventory/_unit.html" %}{% endfor %}
+</ul>
+{% else %}
+<p class="muted">No units yet.{% if can_edit %} Add one for each piece the team has or has ordered.{% endif %}</p>
+{% endif %}
+{% if can_edit %}
+<details class="adder" id="unit-add"{% ferr_open "unit-add" %}>
+  <summary class="btn">Add a unit</summary>
+  <form method="post" action="{% url 'inventory-unit-add' part.pk %}" class="lf panel">{% csrf_token %}
+    <label>Label<input name="label" maxlength="40" value="{{ next_label }}" autocomplete="off"{% ferr_attrs "unit-add" %}></label>{% ferr "unit-add" %}
+    <label>Where it is<select name="status">{% for code, label in statuses %}<option value="{{ code }}"{% if code == "spare" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label>Serial number<input name="serial" maxlength="80" autocomplete="off"></label>
+    {% if battery %}<label>Charge cycles<input name="cycles" inputmode="numeric" maxlength="6" autocomplete="off"></label>{% endif %}
+    <label>Notes<input name="notes" maxlength="500" autocomplete="off"></label>
+    <div class="acts"><button class="btn" type="submit">Add unit</button></div>
+  </form>
+</details>
+{% endif %}
+
+<h2 class="sect" id="photos">Photos <span class="n">{{ photos|length }}</span></h2>
+{% if photos %}
+<ul class="gallery">
+  {% for photo in photos %}
+  <li>
+    <a href="{% url 'photo' 'part' photo.pk 'full' %}"><img src="{% url 'photo' 'part' photo.pk 'thumb' %}" width="400" height="300" alt="{{ photo.alt|default:'' }}{% if not photo.alt %}Photo {{ forloop.counter }} of {{ part }}{% endif %}" loading="lazy"></a>
+    {% if can_edit %}
+    <details class="manage"{% ferr_open "photo-" photo.pk "-del" %}>
+      <summary>Delete<span class="sr"> photo {{ forloop.counter }}</span></summary>
+      <form method="post" action="{% url 'inventory-photo-delete' part.pk photo.pk %}" class="lf forms" id="photo-{{ photo.pk }}-del">{% csrf_token %}
+        <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "photo-" photo.pk "-del" %}></label>{% ferr "photo-" photo.pk "-del" %}
+        <div class="acts"><button class="btn sm arm" type="submit">Delete photo</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No photos yet.</p>
+{% endif %}
+{% if can_edit and photos|length < max_photos %}
+<form method="post" action="{% url 'inventory-photo-add' part.pk %}" enctype="multipart/form-data" class="lf upload">{% csrf_token %}
+  <label>Add photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple required{% ferr_attrs "photos" %}></label>{% ferr "photos" %}
+  <p class="hint">JPEG, PNG or WebP, up to 15 MB each, at most {{ max_photos }} per part. Location data is removed.</p>
+  <div class="acts"><button class="btn" type="submit">Upload photos</button></div>
+</form>
+{% endif %}
+
+{% if specs %}
+<h2 class="sect">Specs</h2>
+<table class="tbl specs"><tbody>
+  {% for row in specs %}<tr><th scope="row">{{ row.key }}</th><td>{{ row.value }}</td></tr>{% endfor %}
+</tbody></table>
+{% endif %}
+
+<h2 class="sect" id="documents">Documents <span class="n">{{ documents|length }}</span></h2>
+{% if documents %}
+<ul class="mtypes docs">
+  {% for doc in documents %}
+  <li>
+    <span><b>{{ doc.title }}</b> <span class="hint">{{ doc.get_source_display }} · PDF, {{ doc.bytes|filesizeformat }}</span></span>
+    <a class="go" href="{% url 'part-document' doc.pk %}">Download<span class="sr"> {{ doc.title }}</span></a>
+    {% if can_edit %}
+    <details class="manage"{% ferr_open "doc-" doc.pk "-del" %}>
+      <summary>Delete<span class="sr"> {{ doc.title }}</span></summary>
+      <form method="post" action="{% url 'inventory-document-delete' part.pk doc.pk %}" class="lf forms" id="doc-{{ doc.pk }}-del">{% csrf_token %}
+        <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off"{% ferr_attrs "doc-" doc.pk "-del" %}></label>{% ferr "doc-" doc.pk "-del" %}
+        <div class="acts"><button class="btn sm arm" type="submit">Delete document</button></div>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="muted">No documents yet.</p>
+{% endif %}
+{% if can_edit and documents|length < max_documents %}
+<details class="adder" id="doc-add"{% ferr_open "doc-add" %}>
+  <summary class="btn">Add a document</summary>
+  <form method="post" action="{% url 'inventory-document-add' part.pk %}" enctype="multipart/form-data" class="lf panel">{% csrf_token %}
+    <label>Title<input name="title" required maxlength="120" autocomplete="off" placeholder="e.g. Wiring manual…"{% ferr_attrs "doc-add" %}></label>{% ferr "doc-add" %}
+    <label>Source<select name="source">{% for code, label in sources %}<option value="{{ code }}">{{ label }}</option>{% endfor %}</select></label>
+    <label>PDF file<input type="file" name="file" accept="application/pdf" required></label>
+    <p class="hint">PDF, up to 20 MB.</p>
+    <div class="acts"><button class="btn" type="submit">Upload document</button></div>
+  </form>
+</details>
+{% endif %}
+
+<h2 class="sect" id="history">History <span class="n">{{ page.paginator.count }}</span></h2>
+{% if days %}{% include "audit/_timeline.html" with nested=True %}{% else %}<div class="empty"><p>No changes yet.</p></div>{% endif %}
+{% endblock %}

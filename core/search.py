@@ -122,7 +122,7 @@ def _parts(words: list[str]) -> Group:
         results.append(
             Result(
                 title=str(part),
-                url=f"{reverse('inventory')}#part-{part.pk}",
+                url=reverse("inventory-part", args=[part.pk]),
                 detail=" · ".join(p for p in (*detail, f"{count} unit{'s' * (count != 1)}") if p),
                 layer="pa" if part.pa_node_id else "",
             )

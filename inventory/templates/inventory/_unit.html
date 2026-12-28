@@ -1,0 +1,36 @@
+{% load formerrors %}<li class="unit-row" id="unit-{{ unit.pk }}">
+  <div class="unit-h">
+    <h3>{{ unit.label }}</h3>
+    <span class="badge">{{ unit.get_status_display }}</span>
+  </div>
+  {% if unit.serial or unit.notes or unit.cycles is not None %}
+  <p class="unit-meta">{% if unit.serial %}<span>Serial {{ unit.serial }}</span>{% endif %}{% if unit.cycles is not None %}<span>{{ unit.cycles }} charge cycle{{ unit.cycles|pluralize }}</span>{% endif %}{% if unit.notes %}<span>{{ unit.notes }}</span>{% endif %}</p>
+  {% endif %}
+  {% if can_edit %}
+  <form method="post" action="{% url 'inventory-unit-move' part.pk unit.pk %}" class="lf unit-move" id="unit-{{ unit.pk }}-move">{% csrf_token %}
+    <label><span class="sr">Move {{ unit.label }} to</span><select name="status"{% ferr_attrs "unit-" unit.pk "-move" %}>{% for code, label in statuses %}<option value="{{ code }}"{% if code == unit.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+    <label><span class="sr">Why (optional)</span><input name="reason" maxlength="500" autocomplete="off" placeholder="Why (optional)…"></label>
+    <button class="btn sm" type="submit">Move<span class="sr"> {{ unit.label }}</span></button>
+    {% ferr "unit-" unit.pk "-move" %}
+  </form>
+  <div class="unit-acts">
+    <details class="manage"{% ferr_open "unit-" unit.pk "-edit" %}>
+      <summary>Edit<span class="sr"> {{ unit.label }}</span></summary>
+      <form method="post" action="{% url 'inventory-unit-edit' part.pk unit.pk %}" class="lf forms" id="unit-{{ unit.pk }}-edit">{% csrf_token %}
+        <label>Label<input name="label" required maxlength="40" value="{{ unit.label }}" autocomplete="off"{% ferr_attrs "unit-" unit.pk "-edit" %}></label>{% ferr "unit-" unit.pk "-edit" %}
+        <label>Serial number<input name="serial" maxlength="80" value="{{ unit.serial }}" autocomplete="off"></label>
+        {% if battery %}<label>Charge cycles<input name="cycles" inputmode="numeric" maxlength="6" value="{{ unit.cycles|default_if_none:'' }}" autocomplete="off"></label>{% endif %}
+        <label>Notes<input name="notes" maxlength="500" value="{{ unit.notes }}" autocomplete="off"></label>
+        <div class="acts"><button class="btn sm" type="submit">Save unit</button></div>
+      </form>
+    </details>
+    <details class="manage"{% ferr_open "unit-" unit.pk "-del" %}>
+      <summary>Delete<span class="sr"> {{ unit.label }}</span></summary>
+      <form method="post" action="{% url 'inventory-unit-delete' part.pk unit.pk %}" class="lf forms" id="unit-{{ unit.pk }}-del">{% csrf_token %}
+        <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Crashed…"{% ferr_attrs "unit-" unit.pk "-del" %}></label>{% ferr "unit-" unit.pk "-del" %}
+        <div class="acts"><button class="btn sm arm" type="submit">Delete unit</button></div>
+      </form>
+    </details>
+  </div>
+  {% endif %}
+</li>

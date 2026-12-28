@@ -241,6 +241,8 @@ MODEL_PAGES = {
     "log-entry",
     "analysis",
     "inventory",
+    "inventory-part",
+    "inventory-new",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -257,6 +259,8 @@ PAGES = {
     "log-new-test": ("admin", "/log/new/?type=test&capability=fs"),
     "analysis": ("admin", "/analysis/"),
     "inventory": ("admin", "/inventory/"),
+    "inventory-part": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/"),
+    "inventory-new": ("admin", "/inventory/new/"),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -278,6 +282,12 @@ def _seed_entry_pk() -> int:
     from logbook.models import LogEntry
 
     return LogEntry.objects.get(seed_key="l1").pk
+
+
+def _seed_part_pk() -> int:
+    from inventory.models import PartType
+
+    return PartType.objects.get(seed_key="i4").pk
 
 
 def _client(who: str | None, scene: Scene) -> Client:
@@ -378,8 +388,8 @@ SMALL_TARGETS = r"""() => {
         && el.parentElement.textContent.trim() !== el.textContent.trim()) continue;
     if (el.matches('label.chk input')) continue;
     if (el.closest('.track')) continue;
-    const box = el.matches('.person-row h3 a')
-      ? el.closest('.person-row').getBoundingClientRect() : r;
+    const box = el.matches('.person-row h3 a, .part h3 a')
+      ? el.closest('.person-row, .part').getBoundingClientRect() : r;
     // Nothing may sit on top of a control (a stretched link, a sticky bar).
     const x = r.left + r.width / 2, y = r.top + r.height / 2;
     // A tab scrolled out of the layer strip (the one strip allowed to scroll

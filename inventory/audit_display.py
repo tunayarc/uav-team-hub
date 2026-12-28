@@ -1,6 +1,7 @@
 """How inventory changes read on the Activity page (InventoryConfig.ready)."""
 
 from django.template.defaultfilters import filesizeformat
+from django.urls import reverse
 
 from audit.actions import Action
 from audit.targets import Phrase, Target
@@ -52,14 +53,21 @@ def _ints(ids):
     return [int(i) for i in ids if i.isdigit()]
 
 
+def _url(part: PartType) -> str | None:
+    return None if part.deleted_at else reverse("inventory-part", args=[part.pk])
+
+
 def describe_parts(ids, viewer):
-    # No link yet: the part page comes in step 6 of docs/plans/milestone-5.md.
-    return {str(pk): Target(str(p)) for pk, p in PartType.objects.in_bulk(_ints(ids)).items()}
+    found = PartType.objects.in_bulk(_ints(ids))
+    return {str(pk): Target(str(p), _url(p)) for pk, p in found.items()}
 
 
 def describe_units(ids, viewer):
     found = Unit.objects.select_related("part_type").in_bulk(_ints(ids))
-    return {str(pk): Target(f"{unit.part_type} {unit.label}") for pk, unit in found.items()}
+    return {
+        str(pk): Target(f"{unit.part_type} {unit.label}", _url(unit.part_type))
+        for pk, unit in found.items()
+    }
 
 
 def _value(field, value) -> str:

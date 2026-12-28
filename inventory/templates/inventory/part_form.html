@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="lf partform"{% if not part %} enctype="multipart/form-data"{% endif %} novalidate>{% csrf_token %}
+  {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "logbook/_field.html" with field=form.category %}
+  {% include "logbook/_field.html" with field=form.name %}
+  {% include "logbook/_field.html" with field=form.make %}
+  <div class="rev">{% include "logbook/_field.html" with field=form.revision %}</div>
+  {% include "logbook/_field.html" with field=form.manufacturer %}
+  {% include "logbook/_field.html" with field=form.mass_g %}
+  {% include "logbook/_field.html" with field=form.pa_node %}
+  {% include "logbook/_field.html" with field=form.datasheet_url %}
+  {% include "logbook/_field.html" with field=form.specs %}
+  {% include "logbook/_field.html" with field=form.notes %}
+  <label class="chk">{{ form.in_use }} {{ form.in_use.label }}</label>
+  {% if form.in_use.errors %}<p class="ferr" id="{{ form.in_use.auto_id }}_error" role="alert">{{ form.in_use.errors|join:" " }}</p>{% endif %}
+  <div class="why">{% include "logbook/_field.html" with field=form.not_in_use_note %}</div>
+  {% if not part %}
+  <label>Photos<input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+  <p class="hint">JPEG, PNG or WebP, up to 15 MB each, at most 6. Location data is removed.</p>
+  {% endif %}
+  <div class="acts">
+    <button class="btn pri" type="submit">Save part</button>
+    <a class="btn" href="{% if part %}{% url 'inventory-part' part.pk %}{% else %}{% url 'inventory' %}{% endif %}">Cancel</a>
+  </div>
+</form>
+{% endblock %}

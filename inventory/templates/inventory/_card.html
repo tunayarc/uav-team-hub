@@ -1,6 +1,6 @@
 <li class="part{% if not card.part.in_use %} off{% endif %}" id="part-{{ card.part.pk }}">
   <p class="part-top"><span class="badge">{{ card.part.get_category_display }}</span></p>
-  <h3>{{ card.part }}</h3>
+  <h3><a href="{{ card.url }}">{{ card.part }}</a></h3>
   <p class="part-meta">{{ card.part.manufacturer|default:"Manufacturer unknown" }} · {{ card.mass }}</p>
   {% if card.image %}<img src="{% url 'photo' 'part' card.image.pk 'thumb' %}" width="400" height="300" alt="{{ card.alt }}"{% if forloop.counter > 3 %} loading="lazy"{% endif %}>{% endif %}
   {% if card.missing %}<p><span class="badge pending">To verify: {{ card.missing|join:", " }}</span></p>{% endif %}

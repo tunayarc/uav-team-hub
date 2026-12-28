@@ -317,6 +317,44 @@ main{padding:0 48px 112px;width:100%;min-width:0}
 .part.off h3{color:var(--muted)}
 .part.off img{opacity:.65}
 .part:target{box-shadow:inset 0 0 0 2px var(--brand)}
+/* the whole card is the name link's target */
+.part{position:relative}
+.part h3 a{text-decoration:none}
+.part h3 a::before{content:"";position:absolute;inset:0;border-radius:var(--radius-lg)}
+.part h3 a:hover{text-decoration:underline}
+.secthead{display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
+
+/* one part: header badges, facts, unit rows, photo gallery */
+.part-head,.part-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:12px}
+.part-acts .manage{margin:0}
+.part-acts .manage[open]{flex-basis:100%}
+.part-acts .forms{max-width:34rem}
+.part-facts .wide{grid-column:1/-1}
+.units{list-style:none;margin:0 0 20px;padding:0;display:grid;gap:12px;max-width:calc(var(--measure) + 16rem)}
+.unit-row{display:grid;gap:10px;padding:16px 20px;border-radius:var(--radius-lg);background:var(--raised);overflow-wrap:anywhere}
+.unit-h{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.unit-h h3{font:600 var(--step-2)/1.25 var(--font-text);font-stretch:100%}
+.unit-meta{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:var(--step-0);color:var(--muted)}
+.lf.unit-move{display:flex;flex-wrap:wrap;align-items:center;gap:8px;max-width:none}
+.unit-move label:first-of-type{flex:0 1 12rem}
+@media (max-width:760px){.unit-move label:first-of-type{flex-basis:100%}}
+.unit-move label:nth-of-type(2){flex:1 1 14rem}
+.unit-move .ferr{flex-basis:100%;margin:0}
+.unit-acts{display:flex;flex-wrap:wrap;gap:8px 20px}
+.unit-acts .manage{margin:0}
+.unit-acts .manage[open]{flex-basis:100%}
+.unit-row:target{box-shadow:inset 0 0 0 2px var(--brand)}
+.gallery{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,14rem),1fr));gap:12px}
+.gallery img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:var(--radius)}
+.gallery .forms{display:grid;gap:12px}
+.lf input[type=file]{padding:9px 12px}
+.lf.upload{margin-top:16px}
+p.muted+.adder{margin-top:12px}
+.specs{max-width:var(--measure)}
+.specs th{width:14rem;padding-right:16px}
+.docs b{font-weight:600}
+.partform:not(:has(select[name=make] option[value=custom]:checked)) .rev{display:none}
+.partform:has(input[name=in_use]:checked) .why{display:none}
 
 /* people: Team, search results */
 .people{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px 32px}

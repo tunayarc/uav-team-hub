@@ -4,7 +4,7 @@
   <div class="mass-track" aria-hidden="true" style="--w:{{ budget.fill_percent }};--lim:{{ budget.limit_percent }}"><i></i><b></b></div>
   {% if not budget.units %}<p class="hint">No unit is on the aircraft yet.</p>{% endif %}
   {% if budget.unweighed %}
-  <p class="mass-un">Not weighed yet: {% for item in budget.unweighed %}<a class="go" href="#part-{{ item.part_id }}">{{ item.name }}{% if item.units > 1 %} ×{{ item.units }}{% endif %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+  <p class="mass-un">Not weighed yet: {% for item in budget.unweighed %}<a class="go" href="{% url 'inventory-part' item.part_id %}">{{ item.name }}{% if item.units > 1 %} ×{{ item.units }}{% endif %}</a>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
   {% endif %}
   <p class="hint">The 4 kg limit includes the payloads. Add each payload item as a part with an On aircraft unit, or it is not counted.</p>
 </section>

@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 {% if total %}{% include "inventory/_massbar.html" %}{% endif %}
-<h2 class="sect" id="parts-h">Parts <span class="n">{{ cards|length }}</span></h2>
+<div class="secthead">
+  <h2 class="sect" id="parts-h">Parts <span class="n">{{ cards|length }}</span></h2>
+  {% if can_add_entry and total %}<a class="btn pri" href="{% url 'inventory-new' %}">Add part</a>{% endif %}
+</div>
 {% if total %}
 <form method="get" action="{% url 'inventory' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,#parts-h,#clear-slot" aria-label="Filter the parts">
   <button class="btn sm filtbtn" type="button" aria-expanded="{% if active_filters %}true{% else %}false{% endif %}" aria-controls="filter-fields"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
@@ -24,7 +27,7 @@
 {% elif total %}
 <div class="empty"><h2>No parts match these filters</h2><p>Use fewer words, or pick another category or unit status.</p><a class="btn sm" href="{% url 'inventory' %}">Clear filters</a></div>
 {% else %}
-<div class="empty"><h2>No parts yet</h2><p>Every part type and each physical unit of it belong here, with its mass, specs and datasheet. The team’s starting list comes in with <code>import_seed</code>.</p></div>
+<div class="empty"><h2>No parts yet</h2><p>Every part type and each physical unit of it belong here, with its mass, specs and datasheet. The team’s starting list comes in with <code>import_seed</code>.</p>{% if can_add_entry %}<a class="btn pri" href="{% url 'inventory-new' %}">Add the first part</a>{% endif %}</div>
 {% endif %}
 </div>
 {% endblock %}
