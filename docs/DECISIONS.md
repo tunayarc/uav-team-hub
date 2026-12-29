@@ -649,3 +649,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Activating a version without a formula, when the old one had one, counts as something that gets weaker: the admin ticks that they have read it.
   - The V7 that is already active gets its numbers by a migration, found by the hash of its PDF.
 - **Alternatives rejected:** JSON (no checks in the database); the numbers in code (a new year would need a release).
+
+## D83. Base values and estimates (2026-12-29, Milestone 3c step 4)
+
+- **Decision:**
+  - A new app, `score`. `rules` never imports it.
+  - `BaseValue` has one row per number (40), because each has its own source and status. The order within a quantity (weak, typical, strong, lowest realistic) spans several rows, so the service locks them all and checks them together.
+  - The Activity page names a base value by its quantity ("changed the base values of Empty mass"): the audit target is the quantity, not one of its rows.
+  - `Estimate` has one row per value of ours. Taking it back empties the row; nothing is deleted. The note stays out of the audit trail, which can never be corrected.
+  - A value the formula divides by is refused at 0 by the database and by the service.
+  - The role is read from the database inside the transaction, as the rules services do. The score services never take `RuleGuard`, so they cannot deadlock with a rule change.
+- **Alternatives rejected:** a table with one column per field (no place for the source and status of each number); the starting numbers in code.

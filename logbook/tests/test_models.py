@@ -46,6 +46,9 @@ def test_the_types_and_the_rule_exist_after_migrating(db):
         "task2_time",
         "power_cut_time",
         "max_altitude",
+        # added by the score app, for the box volume
+        "box_diameter",
+        "box_length",
     }
     assert TestRules.objects.get(pk=1).verified_streak == 3
 
@@ -55,7 +58,7 @@ def test_the_first_types_were_recorded_as_made_by_the_system(db):
 
     events = AuditEvent.objects.filter(action="measurement_type.create")
 
-    assert events.count() == 12
+    assert events.count() == 14
     assert all(e.actor_id is None for e in events)
 
 

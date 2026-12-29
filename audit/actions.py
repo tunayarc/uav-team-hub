@@ -58,6 +58,8 @@ class Action(models.TextChoices):
     ALERT_RAISE = "alert.raise", "Raised a rule alert"
     ALERT_CLEAR = "alert.clear", "Cleared a rule alert"
     CHECK_ERROR = "check.error", "A rule check could not run"
+    SCORE_ESTIMATE = "score.estimate", "Estimated a score value"
+    SCORE_BASE_VALUE = "score.base_value", "Set a base value of the score"
     MEDIA_SWEEP = "media.sweep", "Removed orphan files"
 
 
