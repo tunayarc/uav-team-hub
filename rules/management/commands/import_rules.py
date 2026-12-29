@@ -40,7 +40,9 @@ class Command(BaseCommand):
             self.stdout.write(f"{result.version}: new draft with {len(result.added)} rules.")
         else:
             if result.updated:
-                self.stdout.write("Changed the version's own fields or the order of its rules.")
+                self.stdout.write(
+                    "Changed the version's own fields, its score formula or the order of its rules."
+                )
             for word, codes in (
                 ("Added", result.added),
                 ("Changed", result.changed),

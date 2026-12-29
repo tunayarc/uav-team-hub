@@ -3,6 +3,25 @@
  "revision": "V7",
  "published_on": "2026-09-06",
  "source": "docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.pdf",
+ "score": {
+  "structure": "fixed_wing_2026",
+  "page": 62,
+  "video_max": "10",
+  "task1_box": "6",
+  "task1_setup": "6",
+  "task1_mass": "6",
+  "task1_time": "12",
+  "task2_box": "4",
+  "task2_setup": "4",
+  "task2_mass": "4",
+  "task2_payload": "20",
+  "task2_drop_4x4": "10",
+  "task2_drop_2x2": "20",
+  "task2_time": "8",
+  "manual_factor": "0.7",
+  "pole_penalty": "10",
+  "conduct_penalty_max": "5"
+ },
  "rules": [
   {
    "code": "team-one-team",

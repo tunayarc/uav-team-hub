@@ -22,7 +22,15 @@ from core.models import SHA256
 from core.text import clean_line
 
 from . import confirmations, diff, importer, services
-from .models import Confirmation, Rule, RulebookVersion, RuleCheck, VersionStatus
+from .models import (
+    SCORE_FIELDS,
+    Confirmation,
+    Rule,
+    RulebookVersion,
+    RuleCheck,
+    ScoreFormula,
+    VersionStatus,
+)
 
 DRAFT, ACTIVE = VersionStatus.DRAFT, VersionStatus.ACTIVE
 # A correction of one of these asks something else of the team, so whoever confirmed the
@@ -101,7 +109,8 @@ def _refuse_twin(fields: dict, but=None) -> None:
 
 
 def copy_version(actor, source_pk, fields: dict, *, request=None) -> RulebookVersion:
-    """A draft with every rule, check and link of an active or archived version. States,
+    """A draft with every rule, check and link and the score formula of an active or archived
+    version. States,
     alerts and confirmations belong to the old version and stay there."""
     fields = _clean_header(fields)
     with transaction.atomic():
@@ -112,6 +121,7 @@ def copy_version(actor, source_pk, fields: dict, *, request=None) -> RulebookVer
         _refuse_twin(fields)
         version = RulebookVersion.objects.create(**fields)
         codes = _copy_rules(source, version)
+        _copy_formula(source, version)
         record(
             actor=actor,
             action=Action.RULEBOOK_CREATE,
@@ -119,11 +129,19 @@ def copy_version(actor, source_pk, fields: dict, *, request=None) -> RulebookVer
             after={
                 **importer.version_data(fields),
                 "rules": codes,
+                "score": importer.score_snapshot(version),
                 "copied_from": str(source),
             },
             request=request,
         )
     return version
+
+
+def _copy_formula(source, version) -> None:
+    formula = ScoreFormula.objects.filter(version=source).first()
+    if formula is not None:
+        columns = {name: getattr(formula, name) for name in SCORE_FIELDS}
+        ScoreFormula.objects.create(version=version, **columns)
 
 
 def _copy_rules(source, version) -> list[str]:

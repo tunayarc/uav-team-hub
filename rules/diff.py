@@ -18,8 +18,15 @@ from logbook.models import MeasurementType
 
 from . import services, status
 from .audit_display import CHOICES, RULE_LABELS
-from .importer import check_snapshot, rule_snapshot
-from .models import CheckType, Compliance, Outcome, RulebookVersion
+from .importer import check_snapshot, rule_snapshot, score_snapshot
+from .models import (
+    SCORE_FIELDS,
+    CheckType,
+    Compliance,
+    Outcome,
+    RulebookVersion,
+    ScoreStructure,
+)
 
 HEADER = ("year", "revision", "published_on", "source_name", "source_sha256")
 PAGE_FIELDS = {"page", "other_pages"}
@@ -103,6 +110,21 @@ def changes(old: dict, new: dict, types: dict[str, str]) -> list[Change]:
     ]
 
 
+def score_changes(old: dict | None, new: dict | None) -> list[Change]:
+    """The formula's numbers that differ; every one if only one version has a formula."""
+
+    def text(row, name):
+        if row is None:
+            return "–"
+        return ScoreStructure(row[name]).label if name == "structure" else str(row[name])
+
+    return [
+        Change(name, label, text(old, name), text(new, name))
+        for name, label in SCORE_FIELDS.items()
+        if (old or {}).get(name) != (new or {}).get(name)
+    ]
+
+
 # --- two versions ------------------------------------------------------------------------
 
 
@@ -137,11 +159,12 @@ class Diff:
     changed: list = field(default_factory=list)
     moved: list = field(default_factory=list)  # only the page is another one
     weaker: list = field(default_factory=list)
+    formula: list = field(default_factory=list)  # changes of the score formula
     same: int = 0
 
     @property
     def nothing(self) -> bool:
-        return not (self.added or self.removed or self.changed or self.moved)
+        return not (self.added or self.removed or self.changed or self.moved or self.formula)
 
 
 def _reads(check: dict) -> tuple:
@@ -214,6 +237,11 @@ def compare(old: RulebookVersion, new: RulebookVersion, before=None, after=None)
     for code, row in sorted(before.items(), key=lambda item: worst.index(item[1]["outcome"])):
         if texts := weaker(row, after.get(code), types):
             result.weaker.append(Weaker(code, texts))
+    was, now = score_snapshot(old), score_snapshot(new)
+    result.formula = score_changes(was, now)
+    if was and not now:
+        lost = f"{new} has none, so the site shows no score while it is active."
+        result.weaker.append(Weaker("score-formula", [lost]))
     return result
 
 
@@ -288,8 +316,14 @@ def activation(version: RulebookVersion) -> Activation:
         manual=sum(1 for row in after.values() if not row["checks"]),
         blockers=blockers,
         seen=fingerprint(
-            [version.pk, version.status, header(version), list(after.items())],
-            [old.pk, old.activated_at, list(before.items())] if old else None,
+            [
+                version.pk,
+                version.status,
+                header(version),
+                list(after.items()),
+                score_snapshot(version),
+            ],
+            [old.pk, old.activated_at, list(before.items()), score_snapshot(old)] if old else None,
             sorted([one.alert.pk, one.status, one.errored] for _, one in broken),
         ),
     )

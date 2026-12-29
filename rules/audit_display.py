@@ -9,12 +9,14 @@ from audit.targets import Phrase, Target
 from .checks import Reason
 from .models import (
     CHECK_FIELDS,
+    SCORE_FIELDS,
     Alert,
     ClearReason,
     Outcome,
     Rule,
     RulebookVersion,
     RuleCheck,
+    ScoreStructure,
     Section,
     VersionStatus,
 )
@@ -29,6 +31,7 @@ VERSION_LABELS = {
     "published_on": "Published on",
     "rules": "Rules",
     "order": "Order of the rules",
+    "score": "Score formula",
     "status": "Status",
 }
 RULE_LABELS = {
@@ -115,6 +118,16 @@ def _check(row: dict) -> str:
     return " ".join(str(value) for value in values if value not in (None, ""))
 
 
+def _formula(row: dict) -> str:
+    """ "Fixed wing 2026; Page 62; Video, maximum 10; ..." in the order of the table."""
+    row = {**row, "structure": ScoreStructure(row["structure"]).label}
+    return "; ".join(
+        row[name] if name == "structure" else f"{label} {row[name]}"
+        for name, label in SCORE_FIELDS.items()
+        if name in row
+    )
+
+
 def _value(field, value) -> str:
     if value in (None, "", []):
         return "–"
@@ -122,6 +135,8 @@ def _value(field, value) -> str:
         return "Yes" if value else "No"
     if field == "rules":
         return f"{len(value)} rules"
+    if field == "score":
+        return _formula(value)
     if field == "checks":
         return "; ".join(_check(row) for row in value)
     if field in CHOICES and value in CHOICES[field].values:

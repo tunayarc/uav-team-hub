@@ -37,12 +37,18 @@ from .models import (
     PAGES,
     QUESTION_LENGTH,
     QUOTE_LENGTH,
+    SCORE_FIELDS,
+    SCORE_NUMBERS,
+    SCORE_TOTALS,
     SUMMARY_LENGTH,
+    TASK_WEIGHTS,
     CheckType,
     Outcome,
     Rule,
     RulebookVersion,
     RuleCheck,
+    ScoreFormula,
+    ScoreStructure,
     Section,
     VersionStatus,
 )
@@ -50,7 +56,7 @@ from .services import locked_admin
 
 MAX_BYTES = 1024 * 1024
 SOURCES = Path("docs/rules")
-FILE_KEYS = {"year", "revision", "published_on", "source", "rules"}
+FILE_KEYS = {"year", "revision", "published_on", "source", "rules", "score"}
 RULE_KEYS = {
     "code",
     "section",
@@ -94,7 +100,7 @@ class RulesFileError(ValueError):
 class Result:
     version: RulebookVersion
     created: bool  # False: the version was there as a draft
-    updated: bool  # its own fields or the order of its rules changed
+    updated: bool  # its own fields, its score formula or the order of its rules changed
     added: list[str]
     changed: list[str]
     removed: list[str]
@@ -203,6 +209,48 @@ class _Checker:
             return None
         return number
 
+    def number(self, where, row, key) -> Decimal | None:
+        value = row.get(key)
+        try:
+            number = Decimal(value) if isinstance(value, str) else None
+        except InvalidOperation:
+            number = None
+        if number is None or not number.is_finite() or not 0 <= number < 1000:
+            self.fail(where, f'{key} must be a number written as text, such as "6"')
+            return None
+        if number != round(number, 2):
+            self.fail(where, f"{key} has more than 2 decimals")
+            return None
+        return number
+
+    def score(self, data) -> dict | None:
+        """The columns of the version's ScoreFormula. The file must say `null` to have none:
+        a version without a formula shows no score."""
+        if "score" not in data:
+            self.fail("score", 'is missing; write "score": null if this rulebook has no formula')
+            return None
+        row = data["score"]
+        if row is None or not self.keys("score", row, SCORE_FIELDS):
+            return None
+        before = len(self.problems)
+        out = {
+            "structure": self.choice("score", row, "structure", ScoreStructure.values),
+            "page": self.whole("score", row, "page", 1, 999),
+            **{name: self.number("score", row, name) for name in SCORE_NUMBERS},
+        }
+        if len(self.problems) > before:
+            return None
+        if not 0 < out["manual_factor"] <= 1:
+            self.fail("score", "manual_factor must be more than 0 and at most 1")
+        totals = SCORE_TOTALS[out["structure"]]
+        if out["video_max"] != totals["video"]:
+            self.fail("score", f"video_max must be {totals['video']}")
+        for task, names in TASK_WEIGHTS.items():
+            total = sum(out[name] for name in names)
+            if total != totals[task]:
+                self.fail("score", f"the {task} weights add up to {total}, not {totals[task]}")
+        return out if len(self.problems) == before else None
+
     def check(self, where, row) -> dict | None:
         """The columns of a RuleCheck."""
         if not isinstance(row, dict):
@@ -306,8 +354,9 @@ def _source(c: _Checker, data: dict) -> tuple[str, str]:
     return path.name, hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def check(data) -> tuple[dict, list[dict]]:
-    """The version's fields and its rules, or RulesFileError with every problem."""
+def check(data) -> tuple[dict, list[dict], dict | None]:
+    """The version's fields, its rules and its score formula, or RulesFileError with every
+    problem."""
     c = _Checker()
     if not c.keys("file", data, FILE_KEYS):
         raise RulesFileError(c.problems)
@@ -334,9 +383,10 @@ def check(data) -> tuple[dict, list[dict]]:
     for code, n in Counter(rule["code"] for rule in rules).items():
         if n > 1 and code:
             c.fail(code, "appears twice")
+    score = c.score(data)
     if c.problems:
         raise RulesFileError(c.problems)
-    return version, rules
+    return version, rules, score
 
 
 # --- writing ---------------------------------------------------------------------------
@@ -394,6 +444,20 @@ def rule_snapshot(rule: Rule) -> dict:
     }
 
 
+def score_data(row: dict) -> dict:
+    """A formula as the audit trail keeps it."""
+    return {
+        name: f"{row[name].normalize():f}" if name in SCORE_NUMBERS else row[name]
+        for name in SCORE_FIELDS
+    }
+
+
+def score_snapshot(version: RulebookVersion) -> dict | None:
+    """The version's formula, or None if it has none."""
+    formula = ScoreFormula.objects.filter(version=version).first()
+    return formula and score_data({name: getattr(formula, name) for name in SCORE_FIELDS})
+
+
 def add_checks(rule: Rule, checks: list[dict], capabilities: dict[str, int]) -> None:
     for row in checks:
         columns = {**row, "capability_id": capabilities.get(row["capability"])}
@@ -412,7 +476,7 @@ def write_rule(rule: Rule, new: dict) -> None:
 
 def import_rules(actor, data, *, file_sha256: str) -> Result:
     """Write the file's version as a draft, or bring the draft up to date with it."""
-    fields, rules = check(data)
+    fields, rules, score = check(data)
     with transaction.atomic():
         actor = locked_admin(actor)
         version = (
@@ -421,21 +485,23 @@ def import_rules(actor, data, *, file_sha256: str) -> Result:
             .first()
         )
         if version is None:
-            return _create(actor, fields, rules, file_sha256)
+            return _create(actor, fields, rules, score, file_sha256)
         if version.status != VersionStatus.DRAFT:
             raise RulesFileError(
                 [f"{version} is {version.get_status_display().lower()}: only a draft can change."]
             )
-        return _update(actor, version, fields, rules)
+        return _update(actor, version, fields, rules, score)
 
 
-def _create(actor, fields, rules, file_sha256) -> Result:
+def _create(actor, fields, rules, score, file_sha256) -> Result:
     capabilities = dict(Capability.objects.live().values_list("key", "pk"))
     version = RulebookVersion.objects.create(**fields)
     for new in rules:
         rule = Rule(version=version, code=new["code"])
         write_rule(rule, new)
         add_checks(rule, new["checks"], capabilities)
+    if score:
+        ScoreFormula.objects.create(version=version, **score)
     codes = [new["code"] for new in rules]
     record(
         actor=actor,
@@ -445,6 +511,7 @@ def _create(actor, fields, rules, file_sha256) -> Result:
             **version_data(fields),
             "file_sha256": file_sha256,
             "rules": codes,
+            "score": score and score_data(score),
         },
     )
     return Result(version, True, False, codes, [], [])
@@ -455,7 +522,27 @@ def version_data(fields: dict) -> dict:
     return {**fields, "published_on": published.isoformat() if published else None}
 
 
-def _update(actor, version, fields, rules) -> Result:
+def _update_score(actor, version, score: dict | None) -> bool:
+    before = score_snapshot(version)
+    after = score and score_data(score)
+    if before == after:
+        return False
+    if after is None:
+        raise RulesFileError(
+            [f"score: {version} has a formula. To drop it, discard the draft and import again."]
+        )
+    ScoreFormula.objects.update_or_create(version=version, defaults=score)
+    record(
+        actor=actor,
+        action=Action.RULEBOOK_UPDATE,
+        target=version,
+        before={"score": before},
+        after={"score": after},
+    )
+    return True
+
+
+def _update(actor, version, fields, rules, score) -> Result:
     capabilities = dict(Capability.objects.live().values_list("key", "pk"))
     before = {key: getattr(version, key) for key in fields}
     header = {key for key in fields if before[key] != fields[key]}
@@ -478,6 +565,7 @@ def _update(actor, version, fields, rules) -> Result:
         )
     }
     moved = _reorder(actor, version, have, rules)
+    scored = _update_score(actor, version, score)
     added, changed, removed = [], [], []
     for new in rules:
         rule = have.pop(new["code"], None)
@@ -516,7 +604,7 @@ def _update(actor, version, fields, rules) -> Result:
             reason=NOT_IN_FILE,
         )
         removed.append(rule.code)
-    return Result(version, False, bool(header) or moved, added, changed, removed)
+    return Result(version, False, bool(header) or moved or scored, added, changed, removed)
 
 
 def _reorder(actor, version, have, rules) -> bool:

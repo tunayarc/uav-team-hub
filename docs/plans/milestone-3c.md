@@ -265,7 +265,7 @@ Checked in the view and again in the service, which reads the role from the data
 - Tables and data go into separate migrations; PostgreSQL can refuse both in one.
 - `score` adds the starting base values, one audit event per quantity by the system, skipping what exists. Going back does nothing: the table goes with the step before.
 - `score` adds the two box measurement types the way `rules/0002` did: it skips an existing code, reports a name that is taken, writes an event, and going back removes only unused types.
-- `rules` gives the formula to **every version made from the V7 PDF** (found by the file's hash) that is not deleted and has none, whatever its status, with an event each (Q3). A draft copied from V7 is covered too. Going back removes only rows with exactly these numbers. A new database gets it from the JSON file.
+- `rules` gives the formula to **every version made from the V7 PDF** (found by the file's hash) that is not deleted and has none, whatever its status, with an event each (Q3). Any other version without a formula, such as a draft with the 2027 PDF, is only named: its formula is not ours to guess. Going back removes only rows with exactly these numbers. A new database gets it from the JSON file.
 
 ## Tests
 

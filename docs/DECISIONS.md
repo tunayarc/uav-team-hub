@@ -638,3 +638,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - A result that nobody logged is "not logged". The page then shows what the flight would score if it had succeeded, never 0. Only a logged failure, or a logged time over the task's limit, gives 0.
   - The same holds for the take-off, landing and detection results of a flight.
 - **Alternatives rejected:** multiplying by a chance of success (one more guess); reading a missing result as a failure, which would punish an honest but short log entry.
+
+## D82. The score formula's numbers belong to the rulebook version (2026-12-29, Milestone 3c step 2)
+
+- **Decision:**
+  - `rules.ScoreFormula` has one typed column per number; which formula they belong to is a code (`fixed_wing_2026`), and the formula itself is Python. The 2025 rulebook had the same weights but the penalty inside the bracket, so the structure cannot be shared by all years.
+  - The database checks that the weights add up to the rulebook's own totals (10, 30, 70), so a typing error cannot be stored by the import, a copy or a migration.
+  - Import, copy, comparison and audit go through the list of the table's columns. A test fails if a new column is not copied.
+  - The rules file must have a `score`; `null` says on purpose that there is none. An import never removes a draft's formula.
+  - Activating a version without a formula, when the old one had one, counts as something that gets weaker: the admin ticks that they have read it.
+  - The V7 that is already active gets its numbers by a migration, found by the hash of its PDF.
+- **Alternatives rejected:** JSON (no checks in the database); the numbers in code (a new year would need a release).

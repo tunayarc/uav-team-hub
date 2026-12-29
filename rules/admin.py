@@ -26,6 +26,12 @@ class RuleCheckAdmin(ReadOnlyAdmin):
     list_select_related = ("rule",)
 
 
+@admin.register(models.ScoreFormula)
+class ScoreFormulaAdmin(ReadOnlyAdmin):
+    list_display = ("version", "structure", "page")
+    list_select_related = ("version",)
+
+
 @admin.register(models.Confirmation)
 class ConfirmationAdmin(ReadOnlyAdmin):
     list_display = ("rule", "confirmed_by", "confirmed_at", "withdrawn_at")

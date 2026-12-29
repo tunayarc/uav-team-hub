@@ -11,8 +11,8 @@ Pages are the ones printed at the foot of the rulebook's pages.
 from django.conf import settings
 from django.db import models
 from django.db.models import F, Q
-from django.db.models.functions import Length, Lower, Trim
-from django.db.models.lookups import GreaterThan
+from django.db.models.functions import Length, Lower, Round, Trim
+from django.db.models.lookups import Exact, GreaterThan
 
 from arch.models import Capability, Requirement, not_blank
 from core.models import SHA256, SoftDeletable
@@ -145,6 +145,113 @@ class RulebookVersion(SoftDeletable):
 
     def __str__(self):
         return f"{self.year} {self.revision}"
+
+
+class ScoreStructure(models.TextChoices):
+    """Which formula, written in code (`score.formulas`). Its numbers are a `ScoreFormula`."""
+
+    FIXED_WING_2026 = "fixed_wing_2026", "Fixed wing 2026"
+
+
+# What the weights of a structure add up to, as the rulebook's own table says (V7, p. 61).
+SCORE_TOTALS = {
+    ScoreStructure.FIXED_WING_2026.value: {"video": 10, "task1": 30, "task2": 70},
+}
+TASK_WEIGHTS = {
+    "task1": ("task1_box", "task1_setup", "task1_mass", "task1_time"),
+    "task2": (
+        "task2_box",
+        "task2_setup",
+        "task2_mass",
+        "task2_payload",
+        "task2_drop_4x4",
+        "task2_drop_2x2",
+        "task2_time",
+    ),
+}
+
+
+def _weight(label: str) -> models.DecimalField:
+    return models.DecimalField(label, max_digits=5, decimal_places=2)
+
+
+def _adds_up(structure: str, task: str) -> models.CheckConstraint:
+    # Rounded, because SQLite adds decimals as floating point.
+    first, *rest = TASK_WEIGHTS[task]
+    total = F(first)
+    for name in rest:
+        total = total + F(name)
+    return models.CheckConstraint(
+        condition=~Q(structure=structure)
+        | Exact(Round(total, precision=2), SCORE_TOTALS[structure][task]),
+        name=f"rules_formula_{task}_adds_up",
+    )
+
+
+class ScoreFormula(models.Model):
+    """The numbers of a version's score formula (SPEC §10b, §10e; D82). The structure is code.
+
+    Import, copy, comparison and audit read the list of columns (`SCORE_FIELDS`), so a new
+    column cannot be forgotten in one of them. Only a draft's formula ever changes."""
+
+    version = models.OneToOneField(
+        RulebookVersion, on_delete=models.PROTECT, related_name="score_formula"
+    )
+    structure = models.CharField("Formula", max_length=20, choices=ScoreStructure.choices)
+    page = models.PositiveSmallIntegerField("Page", help_text="The printed page of the formulas.")
+    video_max = _weight("Video, maximum")
+    task1_box = _weight("Task 1: box volume")
+    task1_setup = _weight("Task 1: setup time")
+    task1_mass = _weight("Task 1: empty mass")
+    task1_time = _weight("Task 1: flight time")
+    task2_box = _weight("Task 2: box volume")
+    task2_setup = _weight("Task 2: setup time")
+    task2_mass = _weight("Task 2: empty mass")
+    task2_payload = _weight("Task 2: payload")
+    task2_drop_4x4 = _weight("Task 2: 4×4 drop")
+    task2_drop_2x2 = _weight("Task 2: 2×2 drop")
+    task2_time = _weight("Task 2: flight time")
+    manual_factor = _weight("Factor with a manual take-off or landing")
+    pole_penalty = _weight("Penalty for a pole passed on the inside")
+    conduct_penalty_max = _weight("Penalty for conduct, maximum")
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(structure__in=ScoreStructure.values),
+                name="rules_formula_structure_valid",
+            ),
+            models.CheckConstraint(
+                condition=Q(
+                    **{f"{name}__gte": 0 for names in TASK_WEIGHTS.values() for name in names},
+                    video_max__gte=0,
+                    pole_penalty__gte=0,
+                    conduct_penalty_max__gte=0,
+                ),
+                name="rules_formula_not_negative",
+            ),
+            models.CheckConstraint(
+                condition=Q(manual_factor__gt=0, manual_factor__lte=1),
+                name="rules_formula_factor_range",
+            ),
+            models.CheckConstraint(
+                condition=~Q(structure="fixed_wing_2026") | Q(video_max=10),
+                name="rules_formula_video_adds_up",
+            ),
+            _adds_up("fixed_wing_2026", "task1"),
+            _adds_up("fixed_wing_2026", "task2"),
+        ]
+
+    def __str__(self):
+        return f"{self.version_id}: {self.structure}"
+
+
+SCORE_FIELDS = {
+    field.name: str(field.verbose_name)
+    for field in ScoreFormula._meta.concrete_fields
+    if field.name not in ("id", "version")
+}
+SCORE_NUMBERS = tuple(name for name in SCORE_FIELDS if name not in ("structure", "page"))
 
 
 class Rule(SoftDeletable):
