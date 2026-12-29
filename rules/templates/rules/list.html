@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not version %}
+<div class="empty"><h2>No rulebook is active</h2><p>Nothing is checked until an admin imports a rulebook and activates it.</p></div>
+{% else %}
+<p class="rulebook"><b>{{ version }}</b>, active since {{ version.activated_at|date:"j M Y" }}.
+{% with year=timeline.competition.stage.deadline.start_date.year %}{% if year and year != version.year %} The {{ year }} rulebook is not loaded. These are the {{ version.year }} rules.{% endif %}{% endwith %}</p>
+<ul class="week rsum" aria-label="Summary">
+  <li{% if counts.broken %} class="lit st-fail-c"{% endif %}><a href="?status=broken"><b>{{ counts.broken }}</b> <span>Broken</span></a></li>
+  <li><a href="?status=not_checked"><b>{{ counts.not_checked }}</b> <span>Not checked</span></a></li>
+  <li><a href="?status=compliant"><b>{{ counts.compliant }}</b> <span>Compliant</span></a></li>
+</ul>
+<form method="get" action="{% url 'rules' %}" class="filters{% if active_filters %} open{% endif %}" data-auto data-swap="#results,#clear-slot" aria-label="Filter the rules">
+  <button class="btn sm filtbtn" type="button" aria-expanded="{% if active_filters %}true{% else %}false{% endif %}" aria-controls="filter-fields"><svg class="i" aria-hidden="true"><use href="#i-filter"/></svg>Filters{% if active_filters %} <span class="n">{{ active_filters }}</span>{% endif %}</button>
+  <div class="ff" id="filter-fields">
+    <label><span class="sr">Search</span>{{ form.q }}</label>
+    <label><span class="sr">Status</span>{{ form.status }}</label>
+    <label><span class="sr">Outcome</span>{{ form.outcome }}</label>
+    <label><span class="sr">Section</span>{{ form.section }}</label>
+    <button class="btn sm apply" type="submit">Apply</button>
+    <span id="clear-slot">{% if active_filters %}<a class="clear" href="{% url 'rules' %}">Clear</a>{% endif %}</span>
+  </div>
+</form>
+<div id="results" data-status="{{ shown }} rule{{ shown|pluralize }}">
+{% for group in groups %}
+  {% if group.closed %}
+  <details class="rgroup" id="g-{{ group.key }}">
+    <summary><h2 class="sect">{{ group.title }} <span class="n">{{ group.rows|length }}</span></h2></summary>
+    {% include "rules/_table.html" %}
+  </details>
+  {% else %}
+  <section class="rgroup" id="g-{{ group.key }}" aria-labelledby="h-{{ group.key }}">
+    <h2 class="sect" id="h-{{ group.key }}"><span>{{ group.title }}{% if group.tr %} <span class="tr" lang="tr">{{ group.tr }}</span>{% endif %}</span> <span class="n">{{ group.rows|length }}</span></h2>
+    {% include "rules/_table.html" %}
+  </section>
+  {% endif %}
+{% empty %}
+  <div class="empty"><h2>No rules match these filters</h2><p>Use fewer words, or pick another status, outcome or section.</p><a class="btn sm" href="{% url 'rules' %}">Clear filters</a></div>
+{% endfor %}
+</div>
+{% if not active_filters %}
+<details class="rgroup guide-only">
+  <summary><h2 class="sect">Guide only <span class="n">{{ guide_only|length }}</span></h2></summary>
+  <p class="muted">Said by the report or video guide, not by the rulebook. No status and no alert.</p>
+  <ul class="plain">{% for text, source in guide_only %}<li>{{ text }} <span class="muted">{{ source }}</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endif %}
+{% endblock %}

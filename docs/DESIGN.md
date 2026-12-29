@@ -93,6 +93,7 @@ Every colour means one thing. The four families never share a colour, and a colo
 | Status | `--pass` `--partial` `--fail` `--todo` (+ `-fill`) | icon plus word `.st.st-pass` (✓ ◐ ✕ ○) | test results, capability state, progress items |
 | Brand | `--brand` | the primary button, active states, focus ring | the one primary action, and what is active (§2) |
 
+- **Rule status:** Compliant is teal. At risk is red for eliminated, cannot fly, loses attempt, flight failed and task chain, violet for the rest. "Not confirmed fixed" (an open alert without proof either way) is violet, and so is an elimination risk that is not checked; other unchecked rules are grey (D71).
 - **Status colours:** Passed is teal, Partial violet, Failed red, Not started grey. The layers keep the diagram's colours (OA orange, SA green, LA blue, PA yellow), so status cannot use green and yellow.
 - **Text variants vs fills:** the plain token (e.g. `--sa`) is for coloured text, icons and dots on the page, solved per mode to ≥ 4.5:1 against `--bg` and `--raised`. The `-fill` token is a vivid background for tags and monograms. It is the same in both modes and carries `--on-fill` (#111316) at ≥ 4.8:1.
 - **Kept apart by more than hue:** subteams are muted (deeper in light mode, paler in dark mode) and the signal colours are vivid. The closest pair from two families is ΔE 0.080 (OKLab), four times the just-noticeable difference.
@@ -210,6 +211,10 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Unsaved changes | `form[data-guard]` | A long form (Add part, Edit part) asks before the page is left with changes in it (`site.js`). |
 | Part count | `.dia .ptag`, `.parts-n` | How many inventory part types a physical element has: a small neutral tag on the bottom edge of its box (the progress tag has the top edge) and the same words in the element list. Nothing is shown for none. |
 | Component list | `.tbl.comp` | The parts in use, one table for On aircraft and one for Ground equipment, with a Download CSV button. On a phone each part is a labelled block in two columns. |
+| Rule table | `.tbl.rt` (`rules/_table.html`) | One row per rule: the summary (the link), what a broken check found under it, the status as `.st`, how it is checked, the page. No card per rule. On a phone each row is the summary with its facts on one wrapping line. |
+| Rule groups | `.rgroup` | Elimination risks stand open and first; other outcomes, compliant rules and "Guide only" are `<details>` with their count. A filter shows one flat table instead. |
+| Rule summary | `.week.rsum` | Broken, not checked, compliant: each a link that filters. Only Broken lights (`--fail`). Three across on a phone too. |
+| Check card | `.rchecks li.panel` | What the check found in large condensed figures, the data behind it as links, and for an open alert what is needed to close it. **Close as "Record corrected"** is a disclosure for admins, only when the service would accept it (D73). |
 | Icons | `templates/_icons.html` | 24 px grid, 1.8 px strokes, `currentColor`. Use `<svg class="i"><use href="#i-name"/></svg>` with `aria-hidden="true"` next to a visible word. |
 
 The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#date-3`) with a light brand wash that fades in. After a change, redirect to the changed item's anchor, so the person sees what they just changed.

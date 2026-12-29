@@ -871,6 +871,47 @@ button.tick:disabled{cursor:progress}
 .mtypes .manage[open]{flex-basis:100%}
 .mt-n.off{color:var(--muted)}
 
+/* ---- rules --------------------------------------------------------------------- */
+.rulebook{margin-bottom:var(--space-5);color:var(--muted)}
+.rulebook b{color:var(--ink)}
+ul.week{list-style:none;padding:0}
+.week li{background:var(--raised);border-radius:var(--radius-lg)}
+.week li a{display:block;padding:16px 20px;text-decoration:none}
+.week li a:hover span{text-decoration:underline}
+.week .st-fail-c{--c:var(--fail)}
+.rgroup>summary{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none}
+.rgroup>summary::-webkit-details-marker{display:none}
+.rgroup>summary .sect{margin:var(--space-5) 0 var(--space-3)}
+.rgroup>summary::after{content:"";width:8px;height:8px;margin-top:var(--space-3);border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--fast) var(--ease)}
+.rgroup[open]>summary::after{transform:rotate(225deg)}
+.sect .tr{font-size:var(--step-1);color:var(--muted);font-stretch:100%}
+.rt{table-layout:fixed}
+.rt .c-out{width:11rem}.rt .c-st{width:13rem}.rt .c-how{width:8rem}.rt .c-page{width:8rem}
+.rt tbody th{font-weight:400}
+.rt tbody th a{font-weight:600;text-decoration-color:transparent}
+.rt tbody th a:hover{text-decoration-color:currentColor}
+.rt-find{display:block;margin-top:var(--space-1);color:var(--muted)}
+.rt td{color:var(--muted)}
+.guide-only .plain{max-width:var(--measure)}
+.rule-top{display:grid;gap:var(--space-4);max-width:calc(var(--measure) + 16rem)}
+.rule-st .st{font-size:var(--step-2)}
+.rule-top .facts{grid-template-columns:1fr}
+.rule-top blockquote{margin:0;max-width:var(--measure)}
+.rchecks{list-style:none;margin:0;padding:0;display:grid;gap:var(--space-3);max-width:calc(var(--measure) + 16rem)}
+.rchecks li.panel,.rconf{display:grid;gap:var(--space-3);overflow-wrap:anywhere}
+.rchecks h3{font-size:var(--step-1)}
+.rc-find{font:700 var(--step-2)/1.3 var(--font-display);font-stretch:var(--tight-stretch)}
+.rchecks li.panel:target{box-shadow:inset 0 0 0 2px var(--brand)}
+.rchecks .manage .forms,.rconf .manage .forms{margin-top:var(--space-2)}
+div.rconf{max-width:calc(var(--measure) + 16rem)}
+@media (max-width:760px){
+  .rt tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--space-4)}
+  .rt tbody th{flex-basis:100%}
+  .week.rsum{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--space-6)}
+  .week.rsum a{padding:var(--space-3) var(--space-4)}
+  .rt td{font-size:var(--step--1)}
+}
+
 /* ---- motion: transform and opacity only, under 200 ms, none when reduced -------- */
 .menu{transition:opacity var(--fast) var(--ease),transform var(--fast) var(--ease),display var(--fast) allow-discrete,overlay var(--fast) allow-discrete;opacity:0;transform:translateY(-4px)}
 .menu:popover-open{opacity:1;transform:none}

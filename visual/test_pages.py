@@ -353,6 +353,12 @@ MODEL_PAGES = {
     "inventory-new",
     "inventory-edit",
     "components",
+    "rules",
+    "rules-one",
+    "rules-five",
+    "rules-rule",
+    "rules-rule-confirm",
+    "rules-rule-correct",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -376,6 +382,12 @@ PAGES = {
     "inventory-new": ("admin", "/inventory/new/"),
     "inventory-edit": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/edit/"),
     "components": ("admin", "/inventory/components/"),
+    "rules": ("admin", "/rules/"),
+    "rules-one": ("admin", lambda s: _alerts(s, 1, "/rules/")),
+    "rules-five": ("admin", lambda s: _alerts(s, 5, "/rules/")),
+    "rules-rule": ("admin", lambda s: _alerts(s, 1, _rule_path("mass-limit"))),
+    "rules-rule-confirm": ("member", lambda s: _confirmed(s, "team-size", "helmets")),
+    "rules-rule-correct": ("admin", lambda s: _refiled(s)),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -420,6 +432,79 @@ def _overweight(scene: Scene, path: str) -> str:
     part = inventory.create_part_type(scene.admin, data)
     inventory.add_unit(scene.admin, part.pk, "", "on_aircraft")
     return path
+
+
+def _alerts(scene: Scene, count: int, path: str) -> str:
+    """The first `count` of the five checks that raise the banner, broken by test data."""
+    from inventory import services as inventory
+    from logbook import services as log
+    from logbook.models import MeasurementType
+
+    def fit(category, name, mass):
+        data = {"category": category, "name": name, "make": "cots", "mass_g": mass}
+        part = inventory.create_part_type(scene.admin, data)
+        inventory.add_unit(scene.admin, part.pk, "", "on_aircraft")
+
+    def measure(code, value, title):
+        from arch.models import Capability
+
+        entry = {"date": date(2026, 12, 5), "type": "test", "title": title}
+        zero = Capability.objects.get(key="zero")
+        rows = [(MeasurementType.objects.get(code=code), value)]
+        log.create_entry(scene.admin, entry, [(zero, "success")], rows)
+
+    if count >= 5:
+        calendar.create_deadline(
+            scene.admin,
+            {
+                "name": "Technical inspection",
+                "kind": Kind.TEAM,
+                "start_date": date(2026, 12, 1),
+                "is_inspection": True,
+            },
+        )
+    fit("airframe", "Fuselage segment", "4120")
+    if count >= 5:
+        fit("camera", "Survey camera", "62")
+        fit("camera", "Nose camera", "18")
+        measure("failsafe_reaction", "6.2", "Failsafe timing")
+        measure("power_cut_time", "2.8", "Power switch timing")
+        fit("motor", "Spare-box motor", "190")
+    return path
+
+
+def _rule_path(code: str) -> str:
+    from rules.models import Rule
+
+    rule = Rule.objects.get(code=code, version__status="active")
+    return f"/rules/{rule.version_id}/{code}/"
+
+
+def _confirmed(scene: Scene, shown: str, other: str) -> str:
+    """A rule confirmed, withdrawn and confirmed again."""
+    from rules import confirmations
+    from rules.models import Rule
+
+    rule = Rule.objects.get(code=shown, version__status="active")
+    first = confirmations.confirm(scene.deniz, rule.pk, "Eight names in the application.")
+    confirmations.withdraw(scene.deniz, rule.pk, first.pk, "A member joined")
+    confirmations.confirm(scene.deniz, rule.pk, "Nine people, counted on the roster.")
+    return _rule_path(shown)
+
+
+def _refiled(scene: Scene) -> str:
+    """Two cameras, then one filed as a sensor: the alert an admin can close."""
+    from inventory import services as inventory
+
+    parts = []
+    for name in ("Survey camera", "Optical flow sensor"):
+        data = {"category": "camera", "name": name, "make": "cots", "mass_g": "20"}
+        part = inventory.create_part_type(scene.admin, data)
+        inventory.add_unit(scene.admin, part.pk, "", "on_aircraft")
+        parts.append((part, data))
+    part, data = parts[1]
+    inventory.update_part_type(scene.admin, part.pk, {**data, "category": "other", "in_use": True})
+    return _rule_path("single-camera")
 
 
 def _client(who: str | None, scene: Scene) -> Client:

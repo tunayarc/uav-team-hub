@@ -33,8 +33,9 @@ class DeadlineForm(forms.ModelForm):
             "order": "",
             "start_date": "",
             "is_inspection": "One team milestone, on a single day. The rules compare the motor, "
-            "propeller and ESC with those of this day. Once it is passed, enter the time: a part "
-            "changed after it counts as changed after the inspection.",
+            "propeller and ESC with those of this day. Record every part change first, then enter "
+            "the time it was really passed: a change recorded after that time counts as made "
+            "after the inspection.",
         }
         widgets = {
             "start_date": forms.DateInput(attrs={"type": "date"}),

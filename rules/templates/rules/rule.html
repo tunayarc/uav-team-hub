@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% load ui formerrors %}
+{% block content %}
+<p><a class="go" href="{% url 'rules' %}">All rules</a></p>
+<section class="panel rule-top" aria-label="Status">
+  {% if active %}<p class="rule-st"><span class="st {{ view.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ view.icon }}"/></svg>{{ view.label }}</span></p>
+  {% else %}<p class="muted">{{ rule.version }} is not the active rulebook: nothing is checked against it.</p>{% endif %}
+  <dl class="facts">
+    <div><dt>If broken</dt><dd>{{ rule.get_outcome_display }}{% if outcome_tr %} (<span lang="tr">{{ outcome_tr }}</span>){% endif %}{% if rule.discretionary %}, if the officials decide so{% endif %}{% if inferred_from %}. Inferred from p. {{ inferred_from }}: the rule's own page names no consequence{% endif %}</dd></div>
+    <div><dt>Section</dt><dd>{{ view.section_label }}</dd></div>
+    <div><dt>Rulebook text, p. {{ rule.page }}</dt><dd><blockquote lang="tr">{{ rule.quote_tr }}</blockquote></dd></div>
+    {% if rule.open_question %}<div><dt>Open question</dt><dd>{{ rule.open_question }}</dd></div>{% endif %}
+  </dl>
+</section>
+
+{% if checks %}
+<h2 class="sect" id="checks">Automatic check{{ checks|length|pluralize }} <span class="n">{{ checks|length }}</span></h2>
+<ul class="rchecks">
+  {% for row in checks %}{% with one=row.v %}
+  <li class="panel"{% if one.alert %} id="alert-{{ one.alert.pk }}"{% endif %}>
+    <h3>{{ one.subject }}</h3>
+    <p class="rc-find">{{ one.finding.text }}</p>
+    {% if one.errored %}<p class="st st-partial"><svg class="i" aria-hidden="true"><use href="#i-partial"/></svg>The check could not run. This is its last result.</p>
+    {% elif not one.alert %}<p class="muted">{{ one.reason_text }}{% if one.since %}, since {{ one.since|human }}{% endif %}.</p>{% endif %}
+    {% if row.sources %}<ul class="plain rc-src" aria-label="Data behind it">{% for source in row.sources %}<li><a class="go" href="{{ source.url }}">{{ source.label }}</a>{% if source.note %} <span class="muted">{{ source.note }}</span>{% endif %}</li>{% endfor %}</ul>{% endif %}
+    {% if active and one.alert %}
+      <p><b>Alert open since {{ one.alert.raised_at|human }}.</b> {{ one.to_close }}</p>
+      {% if can_close and one.can_correct %}
+      <details class="manage"{% ferr_open "correct-" one.alert.pk %}>
+        <summary>Close as “Record corrected”</summary>
+        <form method="post" action="{% url 'rules-correct' rule.version_id rule.code one.alert.pk %}" class="lf forms">{% csrf_token %}
+          <p>Only if the aircraft itself never broke this rule.</p>
+          <label>What was recorded wrongly?<input name="reason" maxlength="500" required autocomplete="off"{% ferr_attrs "correct-" one.alert.pk %}></label>
+          {% ferr "correct-" one.alert.pk %}
+          <p class="hint">{{ privacy }}</p>
+          <div class="acts"><button class="btn" type="submit">Close the alert</button></div>
+        </form>
+      </details>
+      {% endif %}
+    {% endif %}
+    {% if row.test and can_add_entry and one.status != "compliant" %}<p><a class="go" href="{% url 'log-new' %}{{ row.test }}">Log a test</a></p>{% endif %}
+  </li>
+  {% endwith %}{% endfor %}
+</ul>
+{% else %}
+<h2 class="sect" id="confirm">Confirmation</h2>
+{% with c=view.confirmation %}
+{% if c %}
+<div class="panel rconf">
+  <p><b>Confirmed by {{ c.confirmed_by.full_name }}</b> <span class="muted">{{ c.confirmed_at|human }}, {{ confirmed_ago }}</span></p>
+  <p class="note">{{ c.note|linebreaksbr }}</p>
+  {% if can_confirm %}
+  <details class="manage"{% ferr_open "withdraw-" c.pk %}>
+    <summary>Withdraw</summary>
+    <form method="post" action="{% url 'rules-withdraw' rule.version_id rule.code c.pk %}" class="lf forms">{% csrf_token %}
+      <label>Why does it no longer hold?<input name="reason" maxlength="500" required autocomplete="off"{% ferr_attrs "withdraw-" c.pk %}></label>
+      {% ferr "withdraw-" c.pk %}
+      <p class="hint">{{ privacy }}</p>
+      <div class="acts"><button class="btn arm" type="submit">Withdraw confirmation</button></div>
+    </form>
+  </details>
+  {% endif %}
+</div>
+{% elif can_confirm %}
+<form method="post" action="{% url 'rules-confirm' rule.version_id rule.code %}" class="lf panel rconf">{% csrf_token %}
+  <label>{% if view.confirm_label == "Confirm" %}What did you check?{% else %}Who was told, and when?{% endif %}<textarea name="note" rows="3" maxlength="1000" required{% ferr_attrs "confirm-" rule.pk %}></textarea></label>
+  {% ferr "confirm-" rule.pk %}
+  <p class="hint">{{ privacy }}</p>
+  <div class="acts"><button class="btn pri" type="submit">{{ view.confirm_label }}</button></div>
+</form>
+{% elif active %}
+<div class="empty"><p>Nobody has confirmed this rule. A member confirms it once it is checked.</p></div>
+{% else %}
+<div class="empty"><p>Rules are confirmed in the active rulebook only.</p></div>
+{% endif %}
+{% endwith %}
+{% if earlier %}
+<details class="manage">
+  <summary>Earlier confirmations ({{ earlier|length }})</summary>
+  <ul class="plain forms">{% for c in earlier %}<li>{{ c.confirmed_by.full_name }}, {{ c.confirmed_at|human }}: {{ c.note }}{% if c.withdrawn_at %} <span class="muted">Withdrawn by {{ c.withdrawn_by.full_name }}, {{ c.withdrawn_at|human }}: {{ c.withdraw_reason }}</span>{% endif %}</li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endif %}
+
+{% if requirements or capabilities %}
+<h2 class="sect">Linked to</h2>
+<div class="chips">
+  {% for r in requirements %}<a class="chip req" href="{% url 'architecture' %}?layer=sa#req-{{ r.key }}">{{ r.key }} {{ r.text }}</a>{% endfor %}
+  {% for c in capabilities %}<a class="chip req" href="{% url 'log' %}?capability={{ c.key }}">{{ c.label }}</a>{% endfor %}
+</div>
+{% endif %}
+
+<h2 class="sect" id="history">History <span class="n">{{ page.paginator.count }}</span></h2>
+{% if days %}{% include "audit/_timeline.html" with nested=True %}{% else %}<div class="empty"><p>No alert or confirmation yet.</p></div>{% endif %}
+{% endblock %}

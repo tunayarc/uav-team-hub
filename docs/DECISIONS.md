@@ -563,5 +563,17 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The existing time field of the marked date is the time the inspection was passed, in the team's local time. A change recorded at or after it counts as after the inspection; a change before it does not. The check applies from that moment, on the same day.
   - Without a time, a change on the day itself stays "not checked", and the reason asks for the time.
 - **Why:** the team may fly on the day it is inspected, so a swap that afternoon must raise the alert.
-- **Consequences:** the app compares with the time a change was **recorded**. A swap made before the inspection but entered after it raises an alert; the admin then corrects the time, and closes the alert under D73. `CheckState.applies_from` is a moment instead of a date.
+- **Consequences:** the app compares with the time a change was **recorded**. A swap made before the inspection but recorded after it raises an alert. **The inspection time is never changed to make it go away: it stays the time the inspection was really passed.** Such a late entry cannot be resolved today: the alert stays open, because the app has no honest record of when the swap was made (open question). Part changes should therefore be recorded as they are made, and before the time is entered. `CheckState.applies_from` is a moment instead of a date.
 - **Alternatives rejected:** "not checked" for the whole day; a second time field only for the inspection.
+
+## D75. The Rules pages (2026-12-29, Milestone 3b step 7)
+
+- **Decision:**
+  - The list groups instead of listing 105 equal rows: broken rules, then elimination and cannot-fly rules not checked, open; everything else closed by outcome. A filter or search gives one flat table.
+  - Search folds the rules' text in Python at request time. There are about 105 rows, all loaded anyway, so no `search_text` column and no migration.
+  - A rule's heading is its code in words ("Mass limit"); the summary is the lead. Rules have no title of their own.
+  - "The team has been briefed" is the button for the conduct section and for six acts listed in `rules.status.BRIEFED` (D69).
+  - Reading a page never runs a check. The "Record corrected" form is shown from the stored state; a test compares it with what the service accepts.
+  - Confirmations are a new module (`rules/confirmations.py`); the reviewed services and checks are unchanged.
+- **Alternatives rejected:** cards for every rule; a stored title or search column.
+

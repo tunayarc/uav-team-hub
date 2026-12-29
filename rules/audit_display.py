@@ -64,6 +64,8 @@ VERBS = {
     Action.RULE_CREATE: "added the rule",
     Action.RULE_UPDATE: "edited the rule",
     Action.RULE_DELETE: "removed the rule",
+    Action.RULE_CONFIRM: "confirmed the rule",
+    Action.RULE_WITHDRAW: "withdrew the confirmation of the rule",
 }
 
 
