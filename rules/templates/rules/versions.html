@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui %}
 {% block content %}
-<p><a class="go" href="{% url 'rules' %}">All rules</a></p>
+<p class="rule-nav"><a class="go" href="{% url 'rules' %}">All rules</a></p>
 {% if versions %}
 <ul class="plain rvers">
   {% for v in versions %}

@@ -27,7 +27,7 @@ from logbook.models import EntryType
 from . import confirmations, diff, services, status
 from .forms import RuleFilterForm
 from .importer import rule_snapshot
-from .models import Alert, Confirmation, Outcome, Rule, VersionStatus
+from .models import Alert, CheckType, Confirmation, Outcome, Rule, VersionStatus
 
 HISTORY_PAGE = 20
 
@@ -81,7 +81,13 @@ def _groups(views) -> list[dict]:
         rows = _worst_first(v for v in unchecked if v.rule.outcome == outcome)
         if rows and outcome not in status.SERIOUS:
             groups.append(
-                {"key": outcome.value, "title": outcome.label, "rows": rows, "closed": True}
+                {
+                    "key": outcome.value,
+                    "title": outcome.label,
+                    "tr": status.OUTCOME_TR[outcome],
+                    "rows": rows,
+                    "closed": True,
+                }
             )
     if compliant:
         groups.append(
@@ -216,10 +222,15 @@ def rule_page(request, version: int, code: str):
             "view": view,
             "rule": rule,
             "active": active,
-            "outcome_tr": status.OUTCOME_TR.get(rule.outcome, ""),
             "inferred_from": status.pages_of(rule)[-1] if rule.outcome_inferred else "",
             "checks": [
-                {"v": one, "sources": status.sources(one.evidence), "test": _test_for(one)}
+                {
+                    "v": one,
+                    "sources": status.sources(
+                        one.evidence, masses=one.check.type == CheckType.MASS_MAX
+                    ),
+                    "test": _test_for(one),
+                }
                 for one in view.checks
             ],
             "earlier": list(earlier),

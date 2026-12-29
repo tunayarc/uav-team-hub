@@ -26,7 +26,7 @@
 {% for group in groups %}
   {% if group.closed %}
   <details class="rgroup" id="g-{{ group.key }}">
-    <summary><h2 class="sect">{{ group.title }} <span class="n">{{ group.rows|length }}</span></h2></summary>
+    <summary><h2 class="sect"><span>{{ group.title }}{% if group.tr %} <span class="tr" lang="tr">{{ group.tr }}</span>{% endif %}</span> <span class="n">{{ group.rows|length }}</span></h2></summary>
     {% include "rules/_table.html" %}
   </details>
   {% else %}

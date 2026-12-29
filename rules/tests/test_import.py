@@ -302,5 +302,5 @@ def test_the_activity_page_tells_it(client, admin_user, few):
     client.force_login(admin_user)
     html = client.get("/activity/").content.decode()
     assert "imported the rulebook" in html and "2026 V7" in html
-    assert "edited the rule" in html and "mass-limit" in html
+    assert "edited the rule" in html and "Mass limit" in html
     assert "mass_max 3500 g payload 2 takeoff_mass" in html

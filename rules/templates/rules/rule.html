@@ -6,7 +6,7 @@
   {% if active %}<p class="rule-st"><span class="st {{ view.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ view.icon }}"/></svg>{{ view.label }}</span></p>
   {% else %}<p class="muted">{{ rule.version }} is not the active rulebook: nothing is checked against it.</p>{% endif %}
   <dl class="facts">
-    <div><dt>If broken</dt><dd>{{ rule.get_outcome_display }}{% if outcome_tr %} (<span lang="tr">{{ outcome_tr }}</span>){% endif %}{% if rule.discretionary %}, if the officials decide so{% endif %}{% if inferred_from %}. Inferred from p. {{ inferred_from }}: the rule's own page names no consequence{% endif %}</dd></div>
+    <div><dt>If broken</dt><dd>{{ rule.get_outcome_display }} (<span lang="tr">{{ view.outcome_tr }}</span>){% if rule.discretionary %}, if the officials decide so{% endif %}{% if inferred_from %}. Inferred from p. {{ inferred_from }}: the rule's own page names no consequence{% endif %}</dd></div>
     <div><dt>Section</dt><dd>{{ view.section_label }}</dd></div>
     <div><dt>Rulebook text, p. {{ rule.page }}</dt><dd><blockquote lang="tr">{{ rule.quote_tr }}</blockquote></dd></div>
     {% if rule.open_question %}<div><dt>Open question</dt><dd>{{ rule.open_question }}</dd></div>{% endif %}

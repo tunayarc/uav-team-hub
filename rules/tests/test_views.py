@@ -13,7 +13,8 @@ from django.utils import timezone
 
 from accounts.models import Role
 from rules import confirmations, importer, services, status
-from rules.models import Alert, CheckState, Confirmation, RulebookVersion
+from rules.audit_display import describe_rules
+from rules.models import Alert, CheckState, Confirmation, Outcome, RulebookVersion
 
 
 @pytest.fixture
@@ -97,6 +98,41 @@ def test_a_broken_rule_is_listed_first_with_what_it_found(viewer_client, ruleboo
 
     assert html.index('id="g-broken"') < html.index('id="g-eliminated"')
     assert "Camera units on the aircraft: 2, limit 1" in html
+
+
+def test_every_outcome_shows_its_turkish_term(viewer_client, rulebook):
+    """D42: beside the English label, in the groups, in a filtered table and on the rule."""
+    assert set(status.OUTCOME_TR) == set(Outcome)
+    html = page(viewer_client, reverse("rules"))
+    for term in status.OUTCOME_TR.values():
+        assert f'<span class="tr" lang="tr">{term}</span>' in html
+    found = page(viewer_client, reverse("rules") + "?q=team-size")
+    assert '<td>Mandatory (<span lang="tr">ŞART</span>)</td>' in found
+    rule = rulebook.rules.get(code="team-size")
+    assert 'Mandatory (<span lang="tr">ŞART</span>)' in page(viewer_client, url(rule))
+
+
+def test_a_mass_over_the_limit_lists_the_parts_behind_it(viewer_client, rulebook, site):
+    light, heavy = site.on("other", "120.5"), site.on("airframe", "4120")
+
+    html = page(viewer_client, url(rulebook.rules.get(code="mass-limit")))
+
+    assert html.index(f"#unit-{heavy.pk}") < html.index(f"#unit-{light.pk}")
+    assert '<span class="muted">4120 g</span>' in html and "120.5 g" in html
+
+
+@pytest.mark.parametrize(("role", "links"), [("viewer", 0), ("admin", 1)])
+def test_activity_links_a_rule_only_to_who_may_open_it(
+    client, make_user, rulebook, rows, role, links
+):
+    """SPEC §3: each event links to its target. A draft is not found for others."""
+    draft = rows.rule()
+    user = make_user(Role(role))
+    shown = describe_rules({str(draft.pk), str(rulebook.rules.get(code="helmets").pk)}, user)
+    urls = {target.name: target.url for target in shown.values()}
+
+    assert client_of(client, make_user, role).get(urls.pop("Helmets")).status_code == 200
+    assert len([one for one in urls.values() if one]) == links
 
 
 def test_the_filters_and_the_turkish_search(viewer_client, rulebook):

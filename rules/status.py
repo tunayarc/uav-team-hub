@@ -41,7 +41,17 @@ MAJOR = {
 }
 # The elimination risks: listed first, and the only ones that raise the banner (D70).
 SERIOUS = [Outcome.ELIMINATED, Outcome.CANNOT_FLY]
-OUTCOME_TR = {Outcome.ELIMINATED: "ELEME", Outcome.CANNOT_FLY: "UÇAMAZ"}
+# The team's Turkish word beside each English label (D42).
+OUTCOME_TR = {
+    Outcome.ELIMINATED: "ELEME",
+    Outcome.CANNOT_FLY: "UÇAMAZ",
+    Outcome.LOSES_ATTEMPT: "UÇUŞ HAKKI KAYBI",
+    Outcome.FLIGHT_FAILED: "UÇUŞ BAŞARISIZ",
+    Outcome.TASK_CHAIN: "GÖREV ZİNCİRİ",
+    Outcome.MANDATORY: "ŞART",
+    Outcome.SCORE_LOSS: "PUAN KAYBI",
+    Outcome.PENALTY: "CEZA",
+}
 # Confirming one of these means the team has been told (D69): no fact can be checked yet.
 BRIEFED = {
     "no-interference",
@@ -266,6 +276,10 @@ class RuleView:
         return self.rule.outcome in SERIOUS
 
     @property
+    def outcome_tr(self) -> str:
+        return OUTCOME_TR[self.rule.outcome]
+
+    @property
     def major(self) -> bool:
         return self.rule.outcome in MAJOR
 
@@ -386,9 +400,9 @@ class Source:
     note: str = ""
 
 
-def sources(evidence: list) -> list[Source]:
+def sources(evidence: list, masses: bool = False) -> list[Source]:
     """The data behind a finding, as links. Deleted items are left out. Three queries at
-    most."""
+    most. `masses`: what each unit weighs, heaviest first."""
     ids: dict[str, list[int]] = {}
     for kind, pk in evidence:
         ids.setdefault(kind, []).append(pk)
@@ -401,9 +415,12 @@ def sources(evidence: list) -> list[Source]:
             out.append(Source(entry.title, reverse("log-entry", args=[entry.pk]), note))
     if ids.get("unit"):
         rows = Unit.objects.live().filter(pk__in=ids["unit"]).select_related("part_type")
-        for unit in rows.order_by("part_type__name", "pk"):
+        order = ["-part_type__mass_g"] if masses else []
+        for unit in rows.order_by(*order, "part_type__name", "pk"):
             url = f"{reverse('inventory-part', args=[unit.part_type_id])}#unit-{unit.pk}"
-            out.append(Source(f"{unit.part_type} {unit.label}", url))
+            mass = unit.part_type.mass_g if masses else None
+            note = "" if mass is None else f"{number(mass)} g"
+            out.append(Source(f"{unit.part_type} {unit.label}", url, note))
     if ids.get("part"):
         for part in PartType.objects.live().filter(pk__in=ids["part"]).order_by("name", "pk"):
             out.append(Source(str(part), reverse("inventory-part", args=[part.pk])))

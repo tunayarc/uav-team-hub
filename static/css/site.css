@@ -906,6 +906,7 @@ ul.week{list-style:none;padding:0}
 .rchecks .manage .forms,.rconf .manage .forms{margin-top:var(--space-2)}
 div.rconf{max-width:calc(var(--measure) + 16rem)}
 .rule-nav{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4)}
+main>.rule-nav{margin-bottom:var(--space-3)}
 .rcorr{display:grid;gap:var(--space-3);margin-top:var(--space-3);max-width:calc(var(--measure) + 16rem)}
 .rvers,.rchg{gap:var(--space-3);max-width:calc(var(--measure) + 24rem)}
 .rvers li{display:grid;gap:var(--space-2);overflow-wrap:anywhere}
@@ -936,6 +937,7 @@ div.rconf{max-width:calc(var(--measure) + 16rem)}
   .week.rsum.four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rt td{font-size:var(--step--1)}
   .rlist li{grid-template-columns:minmax(0,1fr)}
+  .rdiff tr:last-child{border-bottom:0;padding-bottom:0}
 }
 
 /* ---- the status light and the banner (every signed-in page) --------------------- */

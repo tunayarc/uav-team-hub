@@ -3,7 +3,7 @@ read it here, so they cannot disagree. Reads models only: `rules` imports this m
 `inventory.services` imports `rules`."""
 
 from collections import Counter
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from decimal import Decimal
 
 from .models import Status, Unit, revision_label
@@ -23,6 +23,7 @@ class AircraftMass:
     total_g: Decimal
     units: int
     unweighed: list[Unweighed]
+    weighed_units: list[int] = field(default_factory=list)  # heaviest first
 
 
 def aircraft_mass() -> AircraftMass:
@@ -32,14 +33,21 @@ def aircraft_mass() -> AircraftMass:
         Unit.objects.live()
         .filter(status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True)
         .order_by("part_type__name", "part_type_id")
-        .values_list("part_type_id", "part_type__name", "part_type__revision", "part_type__mass_g")
+        .values_list(
+            "pk",
+            "part_type_id",
+            "part_type__name",
+            "part_type__revision",
+            "part_type__mass_g",
+        )
     )
-    total, count, missing = Decimal(0), 0, Counter()
-    for part_id, name, revision, mass in rows:
+    total, count, missing, weighed = Decimal(0), 0, Counter(), []
+    for unit_id, part_id, name, revision, mass in rows:
         count += 1
         if mass is None:
             missing[(part_id, f"{name} {revision_label(revision)}".strip())] += 1
         else:
             total += mass
+            weighed.append((-mass, unit_id))
     unweighed = [Unweighed(part_id, name, n) for (part_id, name), n in missing.items()]
-    return AircraftMass(total, count, unweighed)
+    return AircraftMass(total, count, unweighed, [pk for _, pk in sorted(weighed)])

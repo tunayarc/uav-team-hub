@@ -57,10 +57,15 @@ def test_one_figure_over_the_limit_is_enough(mass, plane, figure):
     plane.test(measured=[("takeoff_mass", "4000.1" if figure == "scale" else "3990")])
     if figure == "parts":
         plane.on("other", "0.1")
+    entry = LogEntry.objects.get()
     found = checks.run(mass, timezone.localdate())
     assert (found.status, found.reason) == OVER
     assert found.value == Decimal("4000.1")
-    assert bool(found.evidence) == (figure == "scale")
+    if figure == "scale":
+        assert found.evidence == [["entry", entry.pk]]
+    else:  # every weighed unit on the aircraft, heaviest first
+        assert [kind for kind, _ in found.evidence] == ["unit"] * 4
+        assert found.evidence[0] == ["unit", plane.airframe.pk]
 
 
 def test_over_the_limit_counts_even_while_parts_are_not_weighed(mass, plane):

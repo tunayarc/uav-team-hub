@@ -601,3 +601,12 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The PDF's name and SHA-256 are typed, or filled in by the browser from a local file that is never sent. So for a copied version the hash is the admin's word; the import computes it.
   - Draft pages are for admins. The Activity page shows edits of a draft to the whole team: the rulebook is public, and the trail hides nothing.
 - **Alternatives rejected:** last save wins; a file upload; a new check row for each correction.
+
+## D78. What the 3b review added (2026-12-29, Milestone 3b step 10)
+
+- **Decision:**
+  - A mass over the limit names the weighed units on the aircraft as its data, heaviest first with their grams, besides the weighing if that is over too. They are stored with the check's result, so a result from before this change shows them after the next save or `check_rules`.
+  - All eight outcomes show their Turkish term (D42) in the rule groups, the rule tables and on the rule page. Filters, forms and the comparison of versions keep the English label alone.
+  - Rule events on the Activity page name the rule in words and link to it. A draft is linked for admins only, because its page is "not found" for others.
+  - The quote test reads every file in `data/rules/` and the text next to the PDF each one names, so the 2027 file is tested without a code change.
+- **Alternatives rejected:** computing the parts when the page is read, which could show other parts than the ones the alert was raised for.

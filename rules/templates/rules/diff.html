@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block content %}
-<p><a class="go" href="{% url 'rules-versions' %}">All versions</a></p>
+<p class="rule-nav"><a class="go" href="{% url 'rules-versions' %}">All versions</a></p>
 <p class="rulebook"><b>{{ diff.changed|length }}</b> changed, <b>{{ diff.added|length }}</b> added, <b>{{ diff.removed|length }}</b> removed, <b>{{ diff.moved|length }}</b> only on another page, {{ diff.same }} the same.</p>
 {% if diff.nothing %}<div class="empty"><h2>No difference</h2><p>Every rule of {{ diff.new }} reads as in {{ diff.old }}.</p></div>{% endif %}
 {% if diff.removed %}

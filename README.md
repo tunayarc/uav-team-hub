@@ -16,7 +16,8 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Design pass (before Milestone 3): the design system in `docs/DESIGN.md`; the Calendar page with the countdowns and phase bar; global search (people for now); light/dark per account. Then the minimal pass: rounder and quieter, the one-line phase bar, Activity as a day-grouped timeline with an address per event (`/activity/<id>/`), local time in Cyprus, and a performance budget checked by the tests.
 - Milestone 3 (model and progress): the system model imported from `data/model.json`; the Architecture page (V-model, the four layers, the diagram, element details with traceability, owners on LA/PA elements and PA interfaces, the owner filter); the progress rail with ticks, unticks, added and deleted steps, every change audited; the Glossary. Search also finds model elements and requirements.
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
-- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page. Next: export and backup (Milestone 6).
+- Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
+- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page. Next: the score (Milestone 3c).
 
 ## Run it locally
 
@@ -35,6 +36,7 @@ python manage.py createcachetable
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json
 python manage.py createsuperuser
+python manage.py import_rules data/rules/2026-v7.json --actor <the email you just entered>
 python manage.py runserver
 ```
 
@@ -51,24 +53,53 @@ python manage.py createcachetable
 python manage.py import_model data/model.json
 python manage.py import_seed data/seed_state.json
 python manage.py createsuperuser
+python manage.py import_rules data/rules/2026-v7.json --actor <the email you just entered>
 python manage.py runserver
 ```
 
-Then open http://127.0.0.1:8000/.
+Then open http://127.0.0.1:8000/. The rules are a draft until an admin activates them: see [The rulebook](#the-rulebook).
 
 ### The model and the starting progress
 
 `import_model` loads the four layers, their elements, flows, requirements and glossary from `data/model.json`. Run it again whenever the file changes: it updates what changed, retires what left the file (nothing is deleted), keeps owners and ticks, and writes one audit event. With an unchanged file it prints "No changes." and writes nothing. `--actor you@metu.edu.tr` records an admin as the one who ran it; without it the event says "system".
-
-`import_rules data/rules/2026-v7.json --actor you@metu.edu.tr` loads the rules of a rulebook version as a draft; `--dry-run` only says what would change. Import the model first: the rules refer to its requirements and capabilities. Rules are matched by `code`; a version that is active or archived is refused. The tests look up every Turkish quote on the page it cites, in the text next to the PDF in `docs/rules/2026/` (for a new rulebook: `pdftotext -enc UTF-8 -layout <file>.pdf`).
-
-`python manage.py check_rules` runs every check of the active version again and says what changed, for example after a restored backup.
 
 `import_seed` ticks the steps that `data/seed_state.json` marks as done, once. It never unticks, so it is safe to run again ("Ticked 0").
 
 `import_seed` also adds the seed's log entries (`l1`, `l2`, …) to the Project log. It only creates: an entry already there (edited or not) is never changed, so a second run prints "Log: added 0 entries; already there 7". The whole file is checked first; one bad entry writes nothing.
 
 It also adds the seed's parts (`i1`, `i2`, …) and their units to the inventory, create-only in the same way: a part that is there already (edited, deleted, or added by hand under the same name) is left alone with its units. A wrong category, status, physical node or link writes nothing, from any part of the file.
+
+### The rulebook
+
+The rules are data: one version per rulebook, and exactly one version is active. The site checks the team's data against the active one. `/rules/` lists its rules, broken ones and elimination risks first. A rule's page shows the Turkish quote, what its checks found and the data behind it; members confirm there the rules that no check can read.
+
+**Load the 2026 rules (once, by an admin)**
+
+1. Import the model first (`import_model`): the rules refer to its requirements and capabilities.
+2. See what would happen: `python manage.py import_rules data/rules/2026-v7.json --actor <admin email> --dry-run`
+3. Run it again without `--dry-run`. It makes a draft: nothing is checked yet, and only admins see it.
+4. In the browser: **Rules → Rulebook versions → 2026 V7 → Activate…**, write why, and confirm.
+
+**Run every check again:** `python manage.py check_rules`. Saving parts, log entries and dates runs the checks by itself. Use the command after restoring a backup, or after an update that changes a check. It says what changed; without an active version it has nothing to check.
+
+**Load the 2027 rulebook (or any new version)**
+
+In the browser, when little changed:
+
+1. **Rules → Rulebook versions → New version from 2026 V7.** Enter the year, the revision and the PDF's name. Choosing the PDF fills in its name and fingerprint (SHA-256); the file itself is not uploaded.
+2. In the new draft, go through the PDF and edit, add or remove rules: quote, page, outcome, limits.
+3. **Compare with 2026 V7** and read every difference.
+4. **Activate…** It lists what gets weaker and which alerts close. The 2026 version is archived and stays readable. No confirmation carries over: members confirm again.
+
+From a file, when much changed (the tests then check every quote against the PDF):
+
+1. Put the PDF in `docs/rules/2027/` and make its text next to it: `pdftotext -enc UTF-8 -layout <file>.pdf`
+2. Copy `data/rules/2026-v7.json` to `data/rules/2027-v1.json`. Change `year`, `revision`, `published_on` and `source` at its top, then the rules. A rule that is the same rule keeps its `code`.
+3. `pytest rules/tests/test_rule_data.py` finds each quote on the page it cites.
+4. `import_rules data/rules/2027-v1.json --actor <admin email> --dry-run`, then without `--dry-run`. Running it again updates the draft; an active or archived version is refused.
+5. Compare and activate in the browser, as in steps 3 and 4 above.
+
+A mistake in the **active** version is corrected on the rule's own page (**Correct this rule**, with a reason).
 
 ### Project log and test analysis
 
@@ -140,7 +171,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `audit/`: the append-only `AuditEvent`, `audit.services.record()`, the timeline component (`timeline.py`, `_timeline.html`) and the Activity page.
 - `deadlines/`: the calendar (`Deadline`), its services, the Calendar page and the countdown rules (`timeline.py`).
 - `arch/`: the system model (layers, elements, flows, requirements, glossary), `import_model` (`importer.py`), the owner services, and the Architecture and Glossary pages (`page.py` builds the page state).
-- `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). `checks.py` holds the five check types, `services.py` runs them (`recheck`), raises and clears alerts and activates a version. `versions.py` copies, edits and corrects versions, `diff.py` compares two and lists what an activation changes. Its concurrency tests need PostgreSQL: they are skipped on SQLite. Milestone 3b, in progress.
+- `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). `checks.py` holds the five check types, `services.py` runs them (`recheck`), raises and clears alerts and activates a version. `versions.py` copies, edits and corrects versions, `diff.py` compares two and lists what an activation changes. Its concurrency tests need PostgreSQL: they are skipped on SQLite.
 - `progress/`: the progress rail (phases, steps, ticks), its services, `import_seed` (`seed.py`) and the rail's write views.
 - `static/js/arch.js`: the layer diagram and the one-tap tick on the Architecture page only.
 - `templates/`: site-wide templates: `base.html` and the shell parts (`_topbar`, `_phases`, `_rail`, `_tabbar`, `_titleblock`, `_icons`).

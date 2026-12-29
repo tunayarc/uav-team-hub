@@ -1,14 +1,19 @@
-"""The 2026 rules say what the rulebook says. Every quote is looked up on the page it cites,
-in the text of the official PDF (made once with `pdftotext -enc UTF-8 -layout`)."""
+"""The rules files say what their rulebooks say. Every quote is looked up on the page it cites,
+in the text next to the official PDF (made once with `pdftotext -enc UTF-8 -layout`). A new
+file in data/rules/ is covered without a change here."""
 
+import functools
 import json
 import re
 
 import pytest
 from django.conf import settings
 
-RULES = json.loads((settings.BASE_DIR / "data/rules/2026-v7.json").read_text(encoding="utf-8"))
-TEXT = settings.BASE_DIR / "docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_TR_V7.txt"
+FILES = {
+    path.stem: json.loads(path.read_text(encoding="utf-8"))
+    for path in sorted((settings.BASE_DIR / "data/rules").glob("*.json"))
+}
+RULES = FILES["2026-v7"]
 FOOTER = re.compile(r"TÜBİTAK İHA Yarışmaları\s+www\.teknofest\.org\s+\d*")
 
 
@@ -17,15 +22,23 @@ def plain(text):
     return " ".join(text.split())
 
 
-@pytest.fixture(scope="module")
-def pages():
+@functools.cache
+def pages_of(name):
     """The text of printed page N, by N: the file's first page, the cover, is page 0."""
-    return TEXT.read_text(encoding="utf-8").split("\f")
+    pdf = settings.BASE_DIR / FILES[name]["source"]
+    return pdf.with_suffix(".txt").read_text(encoding="utf-8").split("\f")
 
 
-@pytest.mark.parametrize("rule", RULES["rules"], ids=lambda rule: rule["code"])
-def test_the_quote_is_on_its_page(rule, pages):
-    page = rule["page"]
+QUOTES = [
+    pytest.param(name, rule, id=f"{name}-{rule['code']}")
+    for name, data in FILES.items()
+    for rule in data["rules"]
+]
+
+
+@pytest.mark.parametrize(("name", "rule"), QUOTES)
+def test_the_quote_is_on_its_page(name, rule):
+    pages, page = pages_of(name), rule["page"]
     quote = plain(rule["quote_tr"])
     assert quote in plain(pages[page]) or quote in plain(pages[page] + " " + pages[page + 1])
     assert re.search(rf"\b{page}\s*$", pages[page].rstrip()), "the printed page number"

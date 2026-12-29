@@ -469,6 +469,7 @@ The version is named on the Rules page, in every banner line, in the status ligh
 8. The banner, the status lights and the save messages; DESIGN.md.
 9. Versions: copy, edit, diff, activate.
 10. The full design QA loop, README and the review outcomes.
+    Done 2026-12-29: `docs/design/qa/2026-12-29-milestone-3b.md`, D78. The review outcomes are below, under "Review findings".
 
 After each step: ruff, pytest, `manage.py check` and the affected snapshots. The full design QA loop runs once, in step 10.
 

@@ -161,7 +161,7 @@ class CheckForm(forms.Form):
         required=False,
         min_value=1,
         max_value=1000,
-        help_text="For the mass: how many payloads must be on the aircraft.",
+        help_text="How many the rule asks for. For the mass: the payloads that must be on.",
     )
     measurement_type = forms.ChoiceField(label="Measurement", required=False)
     capability = forms.ChoiceField(label="Capability", required=False)

@@ -229,7 +229,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 2. **Users and audit.** Custom user model (first/last name required) created **before the first migration**; registration with admin approval; roles; `AuditEvent` and the audit service helper; Activity page. Tests.
 3. **Model import and architecture page.** Model tables, `import_model`, architecture page reusing the prototype JS/CSS, progress rail with tick/untick + reason; ownership, node progress, the Everyone / Me / subteam filter and the ICD Owner column (§4.1). Tests.
 
-**3b. Rules.** Rulebook versions, rules as data with outcome categories, compliance, automatic checks and violation alerts (banner, status lights), version diff (§10b). Tests.
+**3b. Rules.** *(Done 2026-12-29, pending Tunay's review in the browser.)* Rulebook versions, rules as data with outcome categories, compliance, automatic checks and violation alerts (banner, status lights), version diff (§10b). Tests.
 
 **3c. Score.** Our values, base values (presets, generator, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
 

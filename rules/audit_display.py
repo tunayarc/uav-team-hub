@@ -1,6 +1,7 @@
 """How rulebook changes read on the Activity page (RulesConfig.ready)."""
 
 from django.contrib.auth import get_user_model
+from django.urls import reverse
 
 from audit.actions import Action
 from audit.targets import Phrase, Target
@@ -17,6 +18,7 @@ from .models import (
     Section,
     VersionStatus,
 )
+from .status import title_of
 
 VERSION_LABELS = {
     "copied_from": "Copied from",
@@ -78,17 +80,33 @@ def _ids(ids):
     return [int(one) for one in ids if one.isdigit()]
 
 
+def _hidden(version, viewer) -> bool:
+    """Whether the version's pages answer "not found" to this person: no link then."""
+    draft = version.status == VersionStatus.DRAFT
+    return version.deleted_at is not None or (draft and not viewer.is_app_admin)
+
+
+def _rule_target(rule, viewer) -> Target:
+    gone = rule.deleted_at is not None or _hidden(rule.version, viewer)
+    url = None if gone else reverse("rules-rule", args=[rule.version_id, rule.code])
+    title = title_of(rule.code)
+    return Target(f"{title} ({rule.version})", url, title)
+
+
 def describe_versions(ids, viewer):
     found = RulebookVersion.objects.in_bulk(_ids(ids))
-    return {str(pk): Target(str(version)) for pk, version in found.items()}
+    return {
+        str(pk): Target(
+            str(version),
+            None if _hidden(version, viewer) else reverse("rules-version", args=[pk]),
+        )
+        for pk, version in found.items()
+    }
 
 
 def describe_rules(ids, viewer):
     found = Rule.objects.select_related("version").in_bulk(_ids(ids))
-    return {
-        str(pk): Target(f"{rule.code} ({rule.version})", short=rule.code)
-        for pk, rule in found.items()
-    }
+    return {str(pk): _rule_target(rule, viewer) for pk, rule in found.items()}
 
 
 def _check(row: dict) -> str:
@@ -142,21 +160,12 @@ def describe_phrases(events):
 
 def describe_checks(ids, viewer):
     found = RuleCheck.objects.select_related("rule__version").in_bulk(_ids(ids))
-    return {
-        str(pk): Target(f"{check.rule.code} ({check.rule.version})", short=check.rule.code)
-        for pk, check in found.items()
-    }
+    return {str(pk): _rule_target(check.rule, viewer) for pk, check in found.items()}
 
 
 def describe_alerts(ids, viewer):
     found = Alert.objects.select_related("check_row__rule__version").in_bulk(_ids(ids))
-    return {
-        str(pk): Target(
-            f"{alert.check_row.rule.code} ({alert.check_row.rule.version})",
-            short=alert.check_row.rule.code,
-        )
-        for pk, alert in found.items()
-    }
+    return {str(pk): _rule_target(alert.check_row.rule, viewer) for pk, alert in found.items()}
 
 
 def finding(after: dict) -> str:

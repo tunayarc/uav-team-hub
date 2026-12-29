@@ -4,7 +4,7 @@
   {% for v in group.rows %}
   <tr>
     <th scope="row"><a class="go" href="{{ v.url }}">{{ v.rule.summary_en }}</a>{% for finding in v.findings %}<span class="rt-find">{{ finding.text }}</span>{% endfor %}</th>
-    {% if group.outcome %}<td>{{ v.rule.get_outcome_display }}</td>{% endif %}
+    {% if group.outcome %}<td>{{ v.rule.get_outcome_display }} (<span lang="tr">{{ v.outcome_tr }}</span>)</td>{% endif %}
     {% if not no_status %}<td><span class="st {{ v.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ v.icon }}"/></svg>{{ v.label }}</span></td>{% endif %}
     <td>{{ v.how }}</td>
     <td class="pg-n">{{ v.page_label }}</td>

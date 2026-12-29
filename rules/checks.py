@@ -164,6 +164,8 @@ def _mass_max(check: RuleCheck, today: date) -> Found:
     if value > check.limit:
         # Even while parts are not weighed: they can only add to it.
         over = entry if weighed is not None and weighed > check.limit else []
+        if parts.total_g > check.limit:
+            over = over + [["unit", pk] for pk in parts.weighed_units]
         return _risk(Reason.OVER, value=value, evidence=over)
     if not parts.units:
         return _unknown(Reason.NOTHING_FITTED, value=weighed, evidence=entry)

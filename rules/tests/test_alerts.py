@@ -18,7 +18,7 @@ from audit.models import AuditEvent
 from deadlines import services as calendar
 from logbook import services as log
 from logbook.models import Measurement
-from rules import checks, services
+from rules import checks, services, status
 from rules.models import Alert, CheckState, RulebookVersion
 
 
@@ -623,17 +623,17 @@ def test_the_activity_page_tells_it(client, reaction, site, monkeypatch):
     site.test(day=1, measured=[("failsafe_reaction", "6.2")])
     html = sentence("alert.raise")
     name = site.member.full_name
-    code = reaction.rule.code
-    assert f"raised an alert for <b>{code}</b> after a change by {name}: " in html
+    title = status.title_of(reaction.rule.code)
+    assert f"raised an alert for <b>{title}</b> after a change by {name}: " in html
     assert "Failsafe reaction time 6.2 s, limit 5 s" in html
     Measurement.objects.update(value=4)
     recheck("log")
     html = sentence("alert.clear")
-    assert f"cleared the alert for <b>{code}</b> in a routine check: " in html
+    assert f"cleared the alert for <b>{title}</b> in a routine check: " in html
     assert "The rule is met" in html
     monkeypatch.setitem(checks._TYPES, "measurement_max", lambda *args: 1 / 0)
     recheck("log")
-    assert f"could not check <b>{code}</b>" in sentence("check.error")
+    assert f"could not check <b>{title}</b>" in sentence("check.error")
 
 
 def test_a_recheck_costs_a_few_queries(active_check, site):
