@@ -110,19 +110,19 @@ abbr.est{text-decoration:none}
 .ph-toggle .i{transition:transform var(--fast) var(--ease)}
 html:not(.js) .ph-toggle{visibility:hidden}
 /* Expanded: every date with its name, more space, and the way to the Calendar. */
-.ph-full{display:none;padding:16px 0 10px}
+.ph-full{--ph-gap:20px;display:none;padding:16px 0 10px}
 html[data-phases=open] .ph-full{display:block}
 html[data-phases=open] .ph-toggle .i{transform:rotate(180deg)}
-.ph-full ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:20px}
+.ph-full ol{list-style:none;margin:0;padding:0;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--ph-gap)}
 .ph{position:relative;display:grid;align-content:start;gap:3px;padding-top:20px;color:var(--muted);font-size:var(--step--1);line-height:1.3}
-.ph::before{content:"";position:absolute;left:0;right:-20px;top:5px;height:2px;border-radius:2px;background:var(--line)}
+.ph::before{content:"";position:absolute;left:0;right:calc(-1*var(--ph-gap));top:5px;height:2px;border-radius:2px;background:var(--line)}
 .ph:last-child::before{right:0}
 .ph.done::before{background:var(--ink)}
 .mk{position:absolute;left:0;top:1px;width:10px;height:10px;border-radius:50%;background:var(--raised);box-shadow:inset 0 0 0 1.5px var(--muted)}
 .ph.team .mk{border-radius:1px;transform:rotate(45deg) scale(.9)}
 .ph.done .mk{background:var(--ink);box-shadow:none}
 .ph.current .mk{box-shadow:inset 0 0 0 2.5px var(--ink)}
-.ph-d{font:600 13px/1.2 var(--font-display);font-stretch:var(--tight-stretch);color:var(--ink);white-space:nowrap}
+.ph-d{font:600 13px/1.2 var(--font-display);font-stretch:var(--tight-stretch);color:var(--ink)}
 .ph-d .est{font-size:11px;padding:1px 6px}
 .ph-n{color:var(--ink)}
 .ph.done .ph-n,.ph.done .ph-d{color:var(--muted)}
@@ -360,8 +360,8 @@ p.muted+.adder{margin-top:12px}
 .docs b{font-weight:600}
 .docs .go{margin-left:auto}
 .list-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
-.comp th[scope=row]{font-weight:600}
-.comp td{font-variant-numeric:tabular-nums}
+.tbl.comp th[scope=row]{font-weight:600}
+.tbl.comp td{font-variant-numeric:tabular-nums}
 .total{margin-top:12px}
 .partform:not(:has(select[name=make] option[value=custom]:checked)) .rev{display:none}
 .partform:has(input[name=in_use]:checked) .why{display:none}
@@ -602,9 +602,9 @@ ol.steps li::before{content:counter(s);position:absolute;left:0;top:2px;font:700
 .pbar i{display:block;height:100%;width:var(--w);background:var(--pass)}
 .phase header{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
 .phase h3{font-size:var(--step-1)}
-.ph-n{font:700 var(--step-0)/1 var(--font-display);font-stretch:var(--tight-stretch);color:var(--muted);white-space:nowrap}
-.phase.complete .ph-n{color:var(--pass)}
-.ph-lead{font-size:var(--step--1);color:var(--muted);margin-top:2px}
+.phase-n{font:700 var(--step-0)/1 var(--font-display);font-stretch:var(--tight-stretch);color:var(--muted);white-space:nowrap}
+.phase.complete .phase-n{color:var(--pass)}
+.phase-lead{font-size:var(--step--1);color:var(--muted);margin-top:2px}
 .steps-r{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:2px}
 .step{display:grid;grid-template-columns:32px minmax(0,1fr);gap:8px;align-items:start;padding:6px 0;border-radius:var(--radius-sm)}
 .step-t{font-size:var(--step-0);line-height:1.4}
@@ -655,8 +655,8 @@ button.tick:disabled{cursor:progress}
   .tbl tbody [data-label]::before{content:attr(data-label);display:block;font-size:var(--step--1);font-weight:600;color:var(--muted)}
   .an tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 12px}
   .an th,.an td:nth-child(2),.an td:nth-child(6),.an td:nth-child(7){grid-column:1/-1}
-  .comp tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-  .comp th,.comp td:nth-child(4){grid-column:1/-1}
+  .tbl.comp tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+  .tbl.comp th,.tbl.comp td:nth-child(4){grid-column:1/-1}
   .tbl.comp tbody th::before{display:none}
   .icd tr{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
   .tbl.icd tbody [data-label^=Side]::before{display:none}
@@ -680,12 +680,14 @@ button.tick:disabled{cursor:progress}
   .countdowns{gap:20px}
   main{padding:0 32px 112px}
   .ph-bar{grid-template-columns:13rem minmax(0,1fr) auto}
+  .ph-d{line-height:1.6}  /* the "est." pill may stand on a second line */
   .logo{flex-basis:auto}
 }
 @media (max-width:980px){
   .search{display:none}
   .searchbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:50%;color:var(--ink);margin-left:auto}
   .countdowns{margin-left:0}
+  .ph-full{--ph-gap:10px}  /* ten columns: the longest word still fits its own */
   .pagehead{grid-template-columns:1fr;gap:20px}
   .tblock{justify-self:start}
 }
@@ -716,6 +718,7 @@ button.tick:disabled{cursor:progress}
   .ph-toggle:hover{background:transparent}
   .ph-next{grid-area:next;max-width:none;font-size:12.5px}
   .ph-full ol{grid-auto-flow:row;gap:12px}
+  .ph-d{line-height:1.2}
   .ph{grid-template-columns:7.5rem minmax(0,1fr);padding:0 0 0 22px;gap:2px 12px}
   .ph::before{left:4px;right:auto;top:14px;bottom:-14px;width:2px;height:auto}
   .ph:last-child::before{display:none}

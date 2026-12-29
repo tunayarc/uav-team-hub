@@ -262,7 +262,7 @@ The calendar is data (`deadlines.Deadline`), edited by admins on the Calendar pa
 - **Markers:** ● circle = competition stage, ◆ diamond = team milestone. Done markers are filled ink; the current one is a thick ink ring.
 - **Tooltip:** hovering, focusing or tapping a dot shows its name, dates and time of day, Estimated or Official, and the days left or ago.
 - **Keyboard:** the dots are one tab stop (a roving tabindex). Tab lands on the dot for now (the current date, else the next one); the arrow keys, Home and End move along the line and show each tooltip. On a phone the dots are out of the tab order: the phase-line button is the stop. Without JavaScript every dot is its own stop.
-- **Expanded:** the chevron at the right end opens every date with its name, "est." pill and days, with more space, and a link to the Calendar. The choice is remembered in this browser (`localStorage`, applied before paint, like the rail).
+- **Expanded:** the chevron at the right end opens every date with its name, "est." pill and days, with more space, and a link to the Calendar. On a desktop each date is a column and its texts wrap inside it, down to the phone list at 760 px; no two labels may touch (tested from 800 to 1920 px). The choice is remembered in this browser (`localStorage`, applied before paint, like the rail).
 - **Estimated dates** carry "est." in the countdowns and the expanded list, and "Estimated" in the tooltip and on the Calendar, until an admin marks them Official.
 - **Time of day (optional):** a competition stage's time is Turkish time, as TEKNOFEST publishes it; a team milestone's is local time. When the clocks differ (Cyprus winter), both are shown: "23:59 Turkish time (22:59 Cyprus time)" (D35).
 

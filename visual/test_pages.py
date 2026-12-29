@@ -811,6 +811,65 @@ def test_desktop_fills_the_window(name, width, scene, browser, request):
         context.close()
 
 
+OPEN_PHASES = "localStorage.setItem('phases', 'open')"
+
+# Every label of the expanded phase bar as it is painted: the boxes of its lines, not the
+# element's own box, which stays inside its column when the text runs out of it.
+PHASE_LABELS = """() => {
+  const labels = [...document.querySelectorAll('.ph > span')].map((el) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const r = range.getBoundingClientRect(), column = el.closest('.ph').getBoundingClientRect();
+    return {text: el.textContent.trim().replace(/\\s+/g, ' '), r, out: r.right - column.right};
+  });
+  const bad = labels.filter((a) => a.out > 1).map((a) => `out of its column: ${a.text}`);
+  labels.forEach((a, i) => labels.slice(i + 1).forEach((b) => {
+    if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom - 1
+        && b.r.top < a.r.bottom - 1) bad.push(`${a.text} / ${b.text}`);
+  }));
+  return {count: labels.length, bad};
+}"""
+
+
+def _open_phases(browser, scene, request, width, **options):
+    """The Architecture page, whose progress rail once restyled the bar, with every date open."""
+    path, client, response = _response("architecture", scene, request)
+    context = browser.new_context(viewport={"width": width, "height": 900}, **options)
+    context.add_init_script(OPEN_PHASES)
+    page = context.new_page()
+    page.route("http://testserver/**", _serve(response.content))
+    page.goto(f"http://testserver{path}")
+    page.evaluate("document.fonts.ready")
+    return page
+
+
+@pytest.mark.parametrize("theme", THEMES)
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_expanded_phase_bar(viewport, theme, scene, browser, assert_snapshot, request):
+    width = VIEWPORTS[viewport][0]
+    page = _open_phases(browser, scene, request, width, color_scheme=theme, reduced_motion="reduce")
+    try:
+        assert_snapshot(
+            page.locator(".phases").screenshot(animations="disabled"),
+            name=f"phases-open-{viewport}-{theme}-{sys.platform}.png",
+        )
+    finally:
+        page.context.close()
+
+
+def test_expanded_phase_labels_never_intersect(scene, browser, request):
+    """DESIGN.md §6: long names and dates wrap inside their own column, from 800 to 1920 px."""
+    page = _open_phases(browser, scene, request, 800)
+    try:
+        for width in range(800, 1921, 20):
+            page.set_viewport_size({"width": width, "height": 900})
+            got = page.evaluate(PHASE_LABELS)
+            assert got["count"] == 3 * page.locator(".ph").count() > 0
+            assert got["bad"] == [], width
+    finally:
+        page.context.close()
+
+
 PHASE_STOPS = "[...document.querySelectorAll('.dot button')].filter(b => b.tabIndex === 0).length"
 FOCUSED = "document.activeElement.closest('.dot')?.querySelector('.tip b')?.textContent ?? ''"
 

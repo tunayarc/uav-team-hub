@@ -9,8 +9,8 @@ right-hand column; on a phone it follows the model, and More → Progress jumps 
   </header>
   {% for row in rail.phases %}{% with p=row.phase %}
   <section class="phase{% if row.complete %} complete{% endif %}" id="phase-{{ p.key }}" aria-labelledby="ph-{{ p.key }}">
-    <header><h3 id="ph-{{ p.key }}">{{ p.name }}</h3><span class="ph-n">{{ row.done }} / {{ row.total }}</span></header>
-    {% if p.lead %}<p class="ph-lead">{{ p.lead }}</p>{% endif %}
+    <header><h3 id="ph-{{ p.key }}">{{ p.name }}</h3><span class="phase-n">{{ row.done }} / {{ row.total }}</span></header>
+    {% if p.lead %}<p class="phase-lead">{{ p.lead }}</p>{% endif %}
     <ul class="steps-r">
       {% for item in row.items %}
       <li class="step{% if item.is_checked %} done{% endif %}" id="item-{{ item.pk }}">
