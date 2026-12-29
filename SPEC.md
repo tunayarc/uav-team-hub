@@ -27,7 +27,7 @@ About 8 team members, plus possibly an academic advisor.
 |---|---|
 | `viewer` | read everything |
 | `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images, set the owner of model nodes and interfaces (§4), confirm rule compliance (§10b), save score scenarios (§10c), add/edit own analyses (§10d) |
-| `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, import or edit rulebook versions, edit score presets and generator bounds, run imports/exports |
+| `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, import or edit rulebook versions, edit the score's base values (§10c), run imports/exports |
 
 - **M** Authentication with **django-allauth**. Two ways to sign in:
   - **Google** ("Sign in with Google"), any Google account. Credentials (client id/secret) come from environment variables; the site works without them and hides the Google button until they are configured.
@@ -170,15 +170,15 @@ Source: the official rulebook, `docs/rules/2026/2026_IHA_Yarismalari_Sartnamesi_
 
 A separate tab from Rules: a decision tool that applies the selected rulebook version's score formulas.
 
-- **M** **Our values**: prefilled from the mass budget, test entries and flight entries; values that are missing are entered by hand and labelled "estimate".
-- **M** **Base values** (the competitors' and best team's values that the relative formulas need), three ways:
+- **M** **Our values**: prefilled from the mass budget, test entries and flight entries; values that are missing are entered by hand and labelled "estimate". The storage box's diameter and length are two measurement types (§10e).
+- **M** **Base values** (the competitors' and best team's values that the relative formulas need):
   - **Presets**: two or three fields (e.g. weak, typical, strong), calibrated on published past results where available, otherwise derived from rulebook limits.
-  - **Generator**: plausible random fields within per-category bounds (rulebook limits plus engineering judgement, e.g. no 1 s or 20 min laps), run as a Monte Carlo of e.g. 1000 simulated fields. It shows our score as a distribution and an estimated rank percentile, not as one number.
+  - **S** **Generator** (was Must; PO decision 2026-12-29, D79: its result would rest only on assumptions; not in Milestone 3c): plausible random fields within per-category bounds (rulebook limits plus engineering judgement, e.g. no 1 s or 20 min laps), run as a Monte Carlo of e.g. 1000 simulated fields. It shows our score as a distribution and an estimated rank percentile, not as one number.
   - **Manual entry.**
-  - Preset values and generator bounds are data that admins edit (audited), each with a source note and a status: `assumption` (the default, shown with a visible badge) or `calibrated` (based on published results or our own measurements). Changing them never needs code.
-- **M** **Flight simulation**: the competition score each logged test flight would have earned, computed from its results. Scenarios and flights can be saved and compared side by side over time.
+  - Preset values, and later the generator's bounds, are data that admins edit (audited), each with a source note and a status: `assumption` (the default, shown with a visible badge) or `calibrated` (based on published results or our own measurements). Changing them never needs code.
+- **M** **Flight simulation**: the competition score each logged test flight would have earned, computed from its results. A result that was not logged is not a failure: without a figure-eight result the page shows "not logged" and what the flight would score if it succeeded; only a logged failure gives 0 (D81). Scenarios and flights can be saved and compared side by side over time.
 - **S** **Improvement advice**: the sensitivity of the total to each input, as "points gained per realistic improvement" (e.g. −100 g empty mass, −1 m error on the 2×2 drop), sorted by gain, with the formula behind each number visible.
-- **M** Every figure says whether it comes from data, an estimate or an assumption. The total is shown out of 110, with a per-item breakdown.
+- **M** Every figure says whether it comes from data, an estimate or an assumption. The total is shown out of 110, with a per-item breakdown. It is called "Total if both tasks succeed", never "expected"; under it stand the field, "no penalties", and how many values come from data, estimates and assumptions (D81).
 
 ## 10d. Analyses and simulations (added 2026-12-06, PO decision; priority Should; Milestone 8)
 
@@ -205,10 +205,11 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
   - `takeoff_mass` (g): loaded, with the heaviest payload set; the only weighing the 4 kg limit reads;
   - `takeoff_mass_unloaded` (g): Task 1, without payloads; never counts for the limit;
   - `prep_time`, `task1_time`, `task2_time`, `power_cut_time` (s);
-  - `max_altitude` (m).
+  - `max_altitude` (m);
+  - `box_diameter`, `box_length` (mm): the storage box's outermost measures, for the score (Milestone 3c, D80).
 - **M** A test or flight log entry carries measurements: a type chosen from the registry, a value, and the unit given by the type (§6). Rule checks (§10b) and the score (§10c) read **only** these typed measurements. Free extra key/value/unit rows are allowed for information; nothing computes with them. (D47)
 - **M** **Technical-inspection date:** each team is inspected on its own day, so it is a **team** calendar date marked "technical inspection", entered by an admin; at most one live date carries the mark. Part changes (a motor, ESC or propeller unit coming on or off the aircraft) come from the inventory's audit trail. Its time of day is when the inspection was passed, in local time: changes from then on count as after it. Without a time, a change on the day itself is "not checked". With no date set, the check shows "not checked". (D48, D74)
-- **M** Score presets and generator bounds all start as `assumption`: no calibrated past results are known. Finding published results is part of Milestone 3c. (D49)
+- **M** The score's base values all start as `assumption`: no calibrated past results are known. The search in Milestone 3c found no published values that could be used (D49, D79).
 - Score formulas: their structure is code per rulebook version, their coefficients are data (§10b).
 
 ## 11. Non-functional
@@ -231,7 +232,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 
 **3b. Rules.** *(Done 2026-12-29, pending Tunay's review in the browser.)* Rulebook versions, rules as data with outcome categories, compliance, automatic checks and violation alerts (banner, status lights), version diff (§10b). Tests.
 
-**3c. Score.** Our values, base values (presets, generator, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
+**3c. Score.** Our values, base values (presets, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
 
 4. **Project log and test analysis.** *(Done 2026-12-08, pending Tunay's review in the browser.)* First, before the log forms: a form that fails after a redirect shows its message next to that form, where the page lands, not only at the top of the page (found in the Milestone 3 design QA; WCAG 3.3.1). Then `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** *(Done 2026-12-28, pending Tunay's review in the browser.)* Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.

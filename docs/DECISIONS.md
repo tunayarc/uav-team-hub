@@ -611,3 +611,30 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The quote test reads every file in `data/rules/` and the text next to the PDF each one names, so the 2027 file is tested without a code change.
   - The elimination and cannot-fly rules not checked are folded by section, one line each with "N not checked" (approved by Tunay; changes D75, where their rows stood open). Broken and not confirmed rules are never folded.
 - **Alternatives rejected:** computing the parts when the page is read, which could show other parts than the ones the alert was raised for.
+
+## D79. The score without a generator, and base values that are assumptions (2026-12-29, Milestone 3c, PO decision)
+
+- **Decision:**
+  - The generator of random fields moves from Must to Should and is not built in Milestone 3c. Its result would rest only on assumptions: a rank computed from invented bounds says something about the bounds, not about us.
+  - The field we compare with is a preset (weak, typical, strong) or typed in. An admin edits each number on a page; each has its own source and its own status.
+  - The search for published results of past years found rankings and names only: no box size, mass, time, drop distance or task score. So all starting numbers are judgement and start as `assumption` (D49). The links are in `docs/plans/milestone-3c.md`.
+  - Real values are asked from a 2026 finalist team: `docs/score/questions-to-finalists.md`.
+- **Alternatives rejected:** the generator as the last commit of this milestone; presets that look calibrated because they are round.
+
+## D80. How we read what V7 leaves open in the score (2026-12-29, Milestone 3c, PO decision)
+
+- **Decision:** the formulas of p. 62 apply as printed. Where V7 is silent, the readings S1 to S11 of `docs/plans/milestone-3c.md` hold until the organisers answer, and the page marks the figures concerned. The four that matter most are in the letter to the organisers:
+  - S1: the payload is both payloads together, for us and for the best team.
+  - S2: the empty mass is the highest unloaded mass reached in the competition (p. 41), for both tasks.
+  - S3: our own drop at distance 0 gets the full points; a rival's gives everybody else 0.
+  - S4: "all teams" are the teams of the fixed-wing category; payload and drops only from teams that flew Task 2, times only from successful teams.
+- The box volume comes from two measurement types, `box_diameter` and `box_length`, logged at a setup test: V7 measures the outermost sizes of a cylinder (pp. 28, 29).
+- **Alternatives rejected:** one payload only (nobody could then reach more than half of the 20 points); a volume typed in on the Score page, which has no date and no entry behind it.
+
+## D81. "Total if both tasks succeed", and not logged is not failed (2026-12-29, Milestone 3c, PO decision)
+
+- **Decision:**
+  - The large number is labelled "Total if both tasks succeed". Under it: which field, no penalties, and how many values come from data, estimates and assumptions. It is not an expectation: nothing on the site knows how likely a success is.
+  - A result that nobody logged is "not logged". The page then shows what the flight would score if it had succeeded, never 0. Only a logged failure, or a logged time over the task's limit, gives 0.
+  - The same holds for the take-off, landing and detection results of a flight.
+- **Alternatives rejected:** multiplying by a chance of success (one more guess); reading a missing result as a failure, which would punish an honest but short log entry.
