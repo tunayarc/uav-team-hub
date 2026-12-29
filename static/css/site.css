@@ -885,6 +885,17 @@ ul.week{list-style:none;padding:0}
 .rgroup>summary .sect{margin:var(--space-5) 0 var(--space-3)}
 .rgroup>summary::after{content:"";width:8px;height:8px;margin-top:var(--space-3);border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--fast) var(--ease)}
 .rgroup[open]>summary::after{transform:rotate(225deg)}
+/* the same 36 px between any two groups, open or closed: a closed heading brings 24 px of its own */
+section.rgroup,.rgroup[open]{margin-bottom:var(--space-3)}
+.rgroup+.rgroup>.sect{margin-top:calc(var(--space-5) + var(--space-3))}
+.rsec{border-bottom:1px solid var(--line)}
+.rsec>summary{display:grid;grid-template-columns:minmax(0,24rem) auto 1fr;align-items:center;gap:var(--space-3);min-height:48px;cursor:pointer;list-style:none}
+.rsec>summary::-webkit-details-marker{display:none}
+.rsec>summary::after{content:"";width:8px;height:8px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);transition:transform var(--fast) var(--ease)}
+.rsec[open]>summary::after{transform:rotate(225deg)}
+.rsec>summary:hover h3{text-decoration:underline}
+.rsec h3{font-size:var(--step-0)}
+.rsec .rt{margin:var(--space-2) 0 var(--space-4)}
 .sect .tr{font-size:var(--step-1);color:var(--muted);font-stretch:100%}
 .rt{table-layout:fixed}
 .rt .c-out{width:11rem}.rt .c-st{width:13rem}.rt .c-how{width:8rem}.rt .c-page{width:8rem}
@@ -937,6 +948,7 @@ main>.rule-nav{margin-bottom:var(--space-3)}
   .week.rsum.four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rt td{font-size:var(--step--1)}
   .rlist li{grid-template-columns:minmax(0,1fr)}
+  .rsec>summary{grid-template-columns:minmax(0,1fr) auto auto}
   .rdiff tr:last-child{border-bottom:0;padding-bottom:0}
 }
 

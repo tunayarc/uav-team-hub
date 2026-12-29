@@ -1,6 +1,7 @@
 """The Rules page, the rule page, confirmations and "Record corrected": every role on the
 server, what each page offers, and a fixed number of queries."""
 
+import re
 from datetime import time, timedelta
 
 import pytest
@@ -98,6 +99,20 @@ def test_a_broken_rule_is_listed_first_with_what_it_found(viewer_client, ruleboo
 
     assert html.index('id="g-broken"') < html.index('id="g-eliminated"')
     assert "Camera units on the aircraft: 2, limit 1" in html
+
+
+def test_open_risks_are_folded_by_section_and_say_they_are_not_checked(
+    viewer_client, rulebook, site
+):
+    site.on("camera", units=2)
+    html = page(viewer_client, reverse("rules"))
+    folds = html.split('<details class="rsec">')[1:]
+    lines = [re.search(r"</svg>(\d+) not checked</span></summary>", one)[1] for one in folds]
+
+    assert sum(int(one) for one in lines) == 37  # 38 without the broken one
+    broken = html[html.index('id="g-broken"') : html.index('id="g-eliminated"')]
+    assert "rsec" not in broken
+    assert "rsec" not in page(viewer_client, reverse("rules") + "?status=not_checked")
 
 
 def test_every_outcome_shows_its_turkish_term(viewer_client, rulebook):

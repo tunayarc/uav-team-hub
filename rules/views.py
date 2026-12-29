@@ -27,7 +27,7 @@ from logbook.models import EntryType
 from . import confirmations, diff, services, status
 from .forms import RuleFilterForm
 from .importer import rule_snapshot
-from .models import Alert, CheckType, Confirmation, Outcome, Rule, VersionStatus
+from .models import Alert, CheckType, Confirmation, Outcome, Rule, Section, VersionStatus
 
 HISTORY_PAGE = 20
 
@@ -75,6 +75,7 @@ def _groups(views) -> list[dict]:
                     "title": f"{outcome.label}, not checked",
                     "tr": status.OUTCOME_TR[outcome],
                     "rows": rows,
+                    "sections": _by_section(rows),
                 }
             )
     for outcome in Outcome:
@@ -100,6 +101,12 @@ def _groups(views) -> list[dict]:
             }
         )
     return groups
+
+
+def _by_section(rows) -> list[dict]:
+    """One line per section, in the rulebook's order, so that the open groups stay short."""
+    found = ((one.label, [v for v in rows if v.rule.section == one]) for one in Section)
+    return [{"title": title, "rows": part} for title, part in found if part]
 
 
 @role_required(Role.VIEWER)

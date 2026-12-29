@@ -609,4 +609,5 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - All eight outcomes show their Turkish term (D42) in the rule groups, the rule tables and on the rule page. Filters, forms and the comparison of versions keep the English label alone.
   - Rule events on the Activity page name the rule in words and link to it. A draft is linked for admins only, because its page is "not found" for others.
   - The quote test reads every file in `data/rules/` and the text next to the PDF each one names, so the 2027 file is tested without a code change.
+  - The elimination and cannot-fly rules not checked are folded by section, one line each with "N not checked" (approved by Tunay; changes D75, where their rows stood open). Broken and not confirmed rules are never folded.
 - **Alternatives rejected:** computing the parts when the page is read, which could show other parts than the ones the alert was raised for.

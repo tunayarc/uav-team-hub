@@ -32,7 +32,12 @@
   {% else %}
   <section class="rgroup" id="g-{{ group.key }}" aria-labelledby="h-{{ group.key }}">
     <h2 class="sect" id="h-{{ group.key }}"><span>{{ group.title }}{% if group.tr %} <span class="tr" lang="tr">{{ group.tr }}</span>{% endif %}</span> <span class="n">{{ group.rows|length }}</span></h2>
-    {% include "rules/_table.html" %}
+    {% for part in group.sections %}
+    <details class="rsec">
+      <summary><h3>{{ part.title }}</h3>{% with v=part.rows.0 %}<span class="st {{ v.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ v.icon }}"/></svg>{{ part.rows|length }} not checked</span>{% endwith %}</summary>
+      {% include "rules/_table.html" with group=part %}
+    </details>
+    {% empty %}{% include "rules/_table.html" %}{% endfor %}
   </section>
   {% endif %}
 {% empty %}

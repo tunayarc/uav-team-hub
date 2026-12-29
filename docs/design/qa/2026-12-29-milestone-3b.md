@@ -42,9 +42,13 @@ Nothing else is missing. The score coefficients per rulebook belong to Milestone
 - **P3:** the links above a card sat tight on it; the last row of an old-and-new block had two lines under it on a phone.
 - The quote test reads every file in `data/rules/`, so the 2027 file is covered.
 
+## After the review
+
+- The Rules page was long: 38 open rows. Tunay approved folding them by section, each line saying "N not checked" (D78). It is 1,848 px instead of 5,856 px on a phone before the spacing fix below.
+- The gaps between rule groups are now all 36 px; the one above "Loses the flight attempt" was tighter.
+
 ## Left open
 
-- The Rules page is long: 38 elimination risks are open. A proposal with screenshots is with Tunay.
 - **P3:** the filters, forms and the comparison name outcomes in English only (D78).
 - **P3:** on a phone, long texts are cut in short text boxes of the rule form (they scroll and resize); a title can leave "V1" alone on its line; the count of a wrapped heading stands apart from it.
 - **P3:** a check card repeats the name of what it checks when something was found.
