@@ -1020,3 +1020,35 @@ p.rb-off{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* ---- score --------------------------------------------------------------------- */
+.score-top{display:grid;gap:var(--space-4);align-items:start}
+.stotal{display:grid;gap:var(--space-3);justify-items:start}
+.stotal h2{font-size:var(--step-1)}
+.bignum{font:800 var(--step-5)/1 var(--font-display);font-stretch:var(--display-stretch);letter-spacing:-.02em}
+.bignum .pre,.bignum .of{font-size:var(--step-2);color:var(--muted);letter-spacing:0}
+.bignum b{font-size:1.6em}
+.sover{color:var(--fail)}
+p.sover{display:flex;gap:var(--space-2);align-items:flex-start;font-weight:600}
+p.sover .i{flex:none;width:20px;height:20px}
+.bignum.sover{display:block}
+.fieldsw{display:flex;gap:var(--space-1);flex-wrap:wrap}
+.fieldsw a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--space-4);border-radius:var(--radius-pill);text-decoration:none;font-weight:600;font-size:var(--step-0);color:var(--muted)}
+.fieldsw a:hover{color:var(--ink)}
+.fieldsw a[aria-current]{color:var(--ink);box-shadow:inset 0 0 0 2px var(--brand)}
+.scoreh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-2);margin:var(--space-6) 0 var(--space-3);max-width:calc(var(--measure) + 24rem);font-size:var(--step-2)}
+.sc{max-width:calc(var(--measure) + 24rem);table-layout:fixed}
+.sc thead th:first-child{width:36%}
+.sc tbody th{font-weight:400}
+.svals{gap:0;max-width:calc(var(--measure) + 24rem);margin:var(--space-3) 0 var(--space-5)}
+.svals li{display:grid;grid-template-columns:15rem 12rem minmax(0,1fr);gap:0 var(--space-4);padding:var(--space-2) 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.svals .go{margin-right:var(--space-3)}
+.sform{max-width:calc(var(--measure) + 24rem)}
+.sform .row{align-items:start}
+@media (max-width:760px){
+  .svals li{grid-template-columns:minmax(0,1fr) auto}
+  .svals li>:last-child{grid-column:1/-1}
+  .sc tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-1) var(--space-3)}
+  .sc tbody th,.sc tbody td:last-child{grid-column:1/-1}
+  .sc a.badge,.scv a.badge{min-height:44px}
+}

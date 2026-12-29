@@ -367,6 +367,9 @@ MODEL_PAGES = {
     "rules-activate",
     "rules-edit",
     "rules-edit-active",
+    "score",
+    "score-estimates",
+    "score-over",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -404,6 +407,9 @@ PAGES = {
     "rules-activate": ("admin", lambda s: _draft(s, "/rules/versions/{new}/activate/", alerts=5)),
     "rules-edit": ("admin", lambda s: _draft(s, "/rules/{new}/mass-limit/edit/")),
     "rules-edit-active": ("admin", lambda s: _draft(s, "/rules/{old}/single-camera/edit/")),
+    "score": ("admin", "/score/"),
+    "score-estimates": ("member", lambda s: _estimates(s, "/score/?values=1")),
+    "score-over": ("admin", lambda s: _estimates(s, "/score/", mass="2320")),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -486,6 +492,18 @@ def _alerts(scene: Scene, count: int, path: str) -> str:
         measure("failsafe_reaction", "6.2", "Failsafe timing")
         measure("power_cut_time", "2.8", "Power switch timing")
         fit("motor", "Spare-box motor", "190")
+    return path
+
+
+def _estimates(scene: Scene, path: str, **changes) -> str:
+    """Invented values, for the test database only."""
+    from score import services as score
+
+    values = {"box": "50", "setup1": "160", "setup2": "200", "mass": "1600", "payload": "1800"}
+    values |= {"time1": "80", "time2": "200", "drop_4x4": "1", "drop_2x2": "2", "video": "8"}
+    values |= {"autonomous": "1", **changes}
+    for quantity, value in values.items():
+        score.set_estimate(scene.deniz, quantity, value)
     return path
 
 

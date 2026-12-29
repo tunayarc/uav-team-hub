@@ -25,5 +25,6 @@ urlpatterns = [
     path("", include("logbook.urls")),
     path("inventory/", include("inventory.urls")),
     path("rules/", include("rules.urls")),
+    path("score/", include("score.urls")),
     path("", include("core.urls")),
 ]

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% if not version %}
+<div class="empty"><h2>No rulebook is active</h2><p>The score uses the formula of the active rulebook.</p><a class="go" href="{% url 'rules-versions' %}">Rulebook versions</a></div>
+{% elif not formula %}
+<div class="empty"><h2>{{ version }} has no score formula yet</h2><p>No score is shown until the active rulebook has one.</p><a class="go" href="{% url 'rules-versions' %}">Rulebook versions</a></div>
+{% else %}
+<div class="score-top">
+  <section class="panel stotal" aria-labelledby="h-total">
+    <h2 id="h-total">Total if both tasks succeed</h2>
+    {% if score.over %}
+    <p class="bignum sover">No score</p>
+    <p class="sover"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ score.over }}</p>
+    {% else %}
+    <p class="bignum">{% if score.at_least %}<span class="pre">At least</span> {% endif %}<b>{{ score.headline }}</b> <span class="of">of {{ score.maximum }}</span></p>
+    {% endif %}
+    <p class="muted">{{ preset_label }}, no penalties. {{ score.counts }}.</p>
+    {% if score.missing %}
+    <p><b>{{ score.missing|length }} value{{ score.missing|length|pluralize }} missing:</b> {{ score.missing|join:"; " }}.{% if form %} <a class="go" href="#values">Enter estimates</a>{% endif %}</p>
+    {% endif %}
+    <nav class="fieldsw" aria-label="Field to compare with">
+      {% for name, label in presets %}<a href="?field={{ name }}"{% if name == preset %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    </nav>
+  </section>
+</div>
+
+<details class="rgroup" id="breakdown">
+  <summary><h2 class="sect">Breakdown</h2></summary>
+  <p class="muted">Video, Task 1 and Task 2, each value against the best of the {{ preset_label|lower }}. Ours counts as the best where it is. V7, p. {{ formula.page }}.</p>
+  <h3 class="scoreh">Video <span>{% if score.video.value %}{{ score.video.value }}{% else %}0.0{% endif %} of {{ score.video.maximum }}</span></h3>
+  <p class="muted scv">{% if score.video.origin %}<em class="est">estimate</em>{% if score.video.note %} {{ score.video.note }}{% endif %}{% else %}No value of ours: no points yet.{% endif %} <a class="badge" href="#open">V7 leaves this open</a></p>
+  {% for task in score.tasks %}
+  <h3 class="scoreh">{{ task.name }} <span>{{ task.points }} of {{ task.maximum }}</span></h3>
+  {% if task.factor %}<p class="muted">Manual take-off or landing: the terms are multiplied by {{ task.factor }}.</p>{% endif %}
+  <table class="tbl sc">
+    <thead><tr><th scope="col">Item</th><th scope="col">Ours</th><th scope="col">Best of the others</th><th scope="col">Points</th></tr></thead>
+    <tbody>
+    {% for row in task.rows %}
+      <tr>
+        <th scope="row">{{ row.name }}{% if row.open %} <a class="badge" href="#open">V7 leaves this open</a>{% endif %}{% if row.why %}<span class="rt-find">{{ row.why }}</span>{% endif %}</th>
+        <td data-label="Ours">{% if row.ours %}{{ row.ours }} {% include "score/_origin.html" with origin=row.origin %}{% else %}Missing{% endif %}</td>
+        <td data-label="Best of the others">{% if row.others %}{{ row.others }} {% include "score/_origin.html" with origin=row.basis %}{% else %}None{% endif %}</td>
+        <td data-label="Points">{{ row.points }} of {{ row.weight }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% endfor %}
+</details>
+
+<details class="rgroup"{% if open_values %} open{% endif %}>
+  <summary><h2 class="sect">Our values</h2></summary>
+  <div id="values">
+  <p class="muted">Data comes from the project log and the inventory. An estimate is used only while there is no data.</p>
+  <ul class="plain svals">
+    {% for one in values %}
+    <li><b>{{ one.label }}</b>
+      <span>{% if one.value %}{{ one.value }} {% include "score/_origin.html" with origin=one.origin %}{% else %}Missing{% endif %}</span>
+      <span class="muted">{% for source in one.sources %}{% if source.entry_id %}<a class="go" href="{% url 'log' %}?open={{ source.entry_id }}#entry-{{ source.entry_id }}">{{ source.text }}</a>{% else %}<a class="go" href="{% url 'inventory' %}">{{ source.text }}</a>{% endif %} {% endfor %}{% if one.note %}{{ one.note }} {% endif %}{% if one.estimate %}{% if one.origin == "data" %}Estimate {{ one.estimated }} {% endif %}by {{ one.estimate.updated_by.get_full_name }}, {{ one.estimate.updated_at|human }}{% if one.estimate.note %}: {{ one.estimate.note }}{% endif %}{% endif %}</span></li>
+    {% endfor %}
+  </ul>
+  {% if form.quantities %}
+  <form method="post" action="{% url 'score-estimates' %}" class="lf panel sform" novalidate>
+    {% csrf_token %}<input type="hidden" name="field" value="{{ preset }}">
+    <h3>Estimates</h3>
+    <p class="hint">Fill in what you can. Leave a field empty if nobody can tell; clear it to take an estimate back.</p>
+    {% if form.errors %}<p class="nfe" role="alert">Nothing was saved. Correct the marked fields.</p>{% endif %}
+    <div class="row">
+    {% for field in form.rows %}
+      <label for="{{ field.id_for_label }}">{{ field.label }}{% if field.errors %}<span class="ferr" id="{{ field.id_for_label }}-e">{{ field.errors|join:" " }}</span>{% endif %}{{ field }}{% if field.help_text %}<span class="hint">{{ field.help_text }}</span>{% endif %}</label>
+    {% endfor %}
+    </div>
+    {% for field in form.hidden_rows %}{{ field }}{% endfor %}
+    <div class="acts"><button class="btn pri" type="submit">Save estimates</button></div>
+  </form>
+  {% elif form %}<p class="muted">Every value comes from data.</p>{% endif %}
+  </div>
+</details>
+
+<details class="rgroup" id="open">
+  <summary><h2 class="sect">Open questions in V7</h2></summary>
+  <p class="muted">Until the organisers answer, the score reads them like this.</p>
+  <ul class="plain rlist">{% for code, question, reading in open_questions %}<li><b>{{ question }}</b> <span>{{ reading }}</span></li>{% endfor %}</ul>
+</details>
+{% endif %}
+{% endblock %}

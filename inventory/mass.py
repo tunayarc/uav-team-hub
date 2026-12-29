@@ -26,20 +26,22 @@ class AircraftMass:
     weighed_units: list[int] = field(default_factory=list)  # heaviest first
 
 
-def aircraft_mass() -> AircraftMass:
+def aircraft_mass(*, category: str = "", without: str = "") -> AircraftMass:
     """Only units on the aircraft count (SPEC §8). Added up in Python: SQLite would add
     decimals as floating point."""
-    rows = (
-        Unit.objects.live()
-        .filter(status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True)
-        .order_by("part_type__name", "part_type_id")
-        .values_list(
-            "pk",
-            "part_type_id",
-            "part_type__name",
-            "part_type__revision",
-            "part_type__mass_g",
-        )
+    units = Unit.objects.live().filter(
+        status=Status.ON_AIRCRAFT, part_type__deleted_at__isnull=True
+    )
+    if category:
+        units = units.filter(part_type__category=category)
+    if without:
+        units = units.exclude(part_type__category=without)
+    rows = units.order_by("part_type__name", "part_type_id").values_list(
+        "pk",
+        "part_type_id",
+        "part_type__name",
+        "part_type__revision",
+        "part_type__mass_g",
     )
     total, count, missing, weighed = Decimal(0), 0, Counter(), []
     for unit_id, part_id, name, revision, mass in rows:

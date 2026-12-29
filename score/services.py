@@ -128,7 +128,8 @@ def set_base_value(
 # --- our estimates ------------------------------------------------------------------------------
 
 
-def _estimated(quantity: str, value) -> Decimal | None:
+def clean_estimate(quantity: str, value) -> Decimal | None:
+    """The number to store; None for an empty field."""
     if value is None or str(value).strip() == "":
         return None
     number = _number(value)
@@ -145,7 +146,7 @@ def set_estimate(actor, quantity: str, value, note: str = "", *, request=None) -
     """An empty value takes the estimate back. None: there was nothing to take back."""
     if quantity not in OWN_QUANTITIES:
         raise ValidationError("There is no such value. Reload the page.")
-    number, note = _estimated(quantity, value), clean_line(note)
+    number, note = clean_estimate(quantity, value), clean_line(note)
     if len(note) > NOTE_LENGTH:
         raise ValidationError({"note": f"Keep the note to {NOTE_LENGTH} characters."})
     with transaction.atomic():

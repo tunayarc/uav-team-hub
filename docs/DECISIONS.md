@@ -660,3 +660,12 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - A value the formula divides by is refused at 0 by the database and by the service.
   - The role is read from the database inside the transaction, as the rules services do. The score services never take `RuleGuard`, so they cannot deadlock with a rule change.
 - **Alternatives rejected:** a table with one column per field (no place for the source and status of each number); the starting numbers in code.
+
+## D84. Reading our values and showing the total (2026-12-30, Milestone 3c step 5)
+
+- **Decision:**
+  - The score reads measurements and test results through the rule checks' own queries (`rules.checks.live_measurements`, `live_results`), so "latest" cannot differ between the two pages.
+  - The empty mass from the parts counts the parts that are not payloads, and only when every one of them is weighed. The source line says how many parts that was, because a part that was never filed cannot be noticed.
+  - While a value is missing, the large number is the floor ("At least"), which also takes a take-off or landing nobody logged as manual. Over the mass limit of the version there is no number at all.
+  - The estimate form saves only the fields that were changed in it, so a page left open cannot put old values back.
+- **Alternatives rejected:** a number that assumes something for a missing value; hiding the total until everything is entered (the first weeks would show nothing).

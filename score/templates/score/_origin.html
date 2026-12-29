@@ -1,0 +1,1 @@
+{% if origin == "estimate" or origin == "assumption" %}<em class="est">{{ origin }}</em>{% elif origin == "calibrated" %}<span class="badge">calibrated</span>{% elif origin %}<span class="muted">{{ origin }}</span>{% endif %}

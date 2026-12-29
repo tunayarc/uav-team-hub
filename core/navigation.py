@@ -28,6 +28,7 @@ NAV_ITEMS = (
     NavItem("analysis", "Test analysis", "Tests", "tests", tab=True),
     NavItem("inventory", "Inventory", "Inventory", "box", tab=True),
     NavItem("rules", "Rules", "Rules", "rules"),
+    NavItem("score", "Score", "Score", "score"),
     NavItem("glossary", "Glossary", "Glossary", "book"),
     NavItem("calendar", "Calendar", "Calendar", "calendar"),
     NavItem("team", "Team", "Team", "people"),

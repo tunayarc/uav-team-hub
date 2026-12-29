@@ -121,15 +121,23 @@ def _unknown(reason, **extra) -> Found:
     return Found(Compliance.NOT_CHECKED, reason, **extra)
 
 
-def _latest_measurement(type_id: int, today: date) -> Measurement | None:
-    """The worst value of the latest live entry that has one."""
-    return (
-        Measurement.objects.filter(
-            type_id=type_id, entry__deleted_at__isnull=True, entry__date__lte=today
-        )
-        .order_by("-entry__date", "-entry_id", "-value")
-        .first()
-    )
+def live_measurements(today: date):
+    """Latest first: by entry date, then the entry typed in last, then the worst value of
+    that entry (D59). The rule checks and the score both read through this."""
+    return Measurement.objects.filter(
+        entry__deleted_at__isnull=True, entry__date__lte=today
+    ).order_by("-entry__date", "-entry_id", "-value")
+
+
+def latest_measurement(type_id: int, today: date) -> Measurement | None:
+    return live_measurements(today).filter(type_id=type_id).first()
+
+
+def live_results(today: date):
+    """Latest first, as `live_measurements`."""
+    return CapabilityResult.objects.filter(
+        entry__deleted_at__isnull=True, entry__date__lte=today
+    ).order_by("-entry__date", "-entry_id")
 
 
 # --- the take-off mass -------------------------------------------------------------------
@@ -156,7 +164,7 @@ def _mass_max(check: RuleCheck, today: date) -> Found:
     if check.unit != "g":  # the masses of the parts are in grams
         return _unknown(Reason.OTHER_UNIT)
     parts = aircraft_mass()
-    weighing = _latest_measurement(check.measurement_type_id, today)
+    weighing = latest_measurement(check.measurement_type_id, today)
     same_unit = check.measurement_type.unit == check.unit
     weighed = weighing.value if weighing and same_unit else None
     value = parts.total_g if weighed is None else max(parts.total_g, weighed)
@@ -236,7 +244,7 @@ def refiled_since(check: RuleCheck, event_pk: int) -> Found | None:
 
 
 def _measurement_max(check: RuleCheck, today: date) -> Found:
-    latest = _latest_measurement(check.measurement_type_id, today)
+    latest = latest_measurement(check.measurement_type_id, today)
     if latest is None:
         return _unknown(Reason.NOT_LOGGED)
     evidence = [["entry", latest.entry_id]]
@@ -250,15 +258,7 @@ def _measurement_max(check: RuleCheck, today: date) -> Found:
 def _capability(check: RuleCheck, today: date) -> Found:
     if check.capability.retired_at is not None:
         return _unknown(Reason.NOT_IN_MODEL)
-    latest = (
-        CapabilityResult.objects.filter(
-            capability_id=check.capability_id,
-            entry__deleted_at__isnull=True,
-            entry__date__lte=today,
-        )
-        .order_by("-entry__date", "-entry_id")
-        .first()
-    )
+    latest = live_results(today).filter(capability_id=check.capability_id).first()
     if latest is None:
         return _unknown(Reason.NO_RESULT)
     evidence = [["entry", latest.entry_id]]
