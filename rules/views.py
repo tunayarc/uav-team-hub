@@ -45,13 +45,23 @@ def _worst_first(views):
 def _groups(views) -> list[dict]:
     """Elimination risks first; what needs no reading now stays closed."""
     broken = [v for v in views if v.status == status.BROKEN]
-    rest = [v for v in views if v.status != status.BROKEN]
+    unconfirmed = [v for v in views if v.status == status.UNCONFIRMED]
+    rest = [v for v in views if v not in broken and v not in unconfirmed]
     compliant = [v for v in rest if v.status == status.COMPLIANT]
     unchecked = [v for v in rest if v.status == status.NOT_CHECKED]
     groups = []
     if broken:
         groups.append(
             {"key": "broken", "title": "Broken", "rows": _worst_first(broken), "outcome": True}
+        )
+    if unconfirmed:
+        groups.append(
+            {
+                "key": "unconfirmed",
+                "title": "Not confirmed fixed",
+                "rows": _worst_first(unconfirmed),
+                "outcome": True,
+            }
         )
     for outcome in status.SERIOUS:
         rows = _worst_first(v for v in unchecked if v.rule.outcome == outcome)

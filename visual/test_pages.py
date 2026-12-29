@@ -874,3 +874,120 @@ def test_filtering_tells_a_screen_reader_how_many_are_left(scene, browser, reque
         assert page.locator(".parts > .part").count() == 2
     finally:
         context.close()
+
+
+@pytest.mark.parametrize("viewport", VIEWPORTS)
+def test_what_a_screen_reader_hears_about_the_rules(viewport, scene, browser, request):
+    """The banner is a landmark named with its count, each line one sentence; the status light
+    is one link named with both counts. A phone shows one line, a desktop three."""
+    request.getfixturevalue("model")
+    path = _alerts(scene, 5, "/glossary/")
+    response = _client("admin", scene).get(path)
+    width, height = VIEWPORTS[viewport]
+    context = browser.new_context(viewport={"width": width, "height": height})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        banner = page.get_by_role("region", name="Broken rules, 5")
+        links = banner.get_by_role("link")
+        assert links.count() == (4 if viewport == "desktop" else 2)  # the lines and "more"
+        first = (
+            "Eliminated, ELEME. Take-off mass 4390 grams, limit 4000 grams. "
+            "2026 V7, pages 26, 34 and 61, inferred from page 61"
+        )
+        assert banner.get_by_role("link", name=first, exact=True).count() == 1
+        more = "2 more broken rules" if viewport == "desktop" else "4 more broken rules"
+        assert banner.get_by_role("link", name=more, exact=True).is_visible()
+        light = page.get_by_role("link", name=re.compile(r"^Rules, 2026 V7: 5 broken, \d+ to"))
+        assert light.count() == 1 and light.is_visible()
+    finally:
+        context.close()
+
+
+# Every visible line of text and icon in the top bar, by the part of the bar it belongs to.
+# Boxes of different parts must not touch, the "est." pill must not sit on other text, and
+# nothing may leave the window.
+TOPBAR_OVERLAPS = r"""() => {
+  const boxes = [];
+  const add = (el, r, what) => {
+    if (r.width < 2) return;
+    const part = el.closest('.cd') || [...document.querySelector('.topbar').children]
+      .find((c) => c.contains(el));
+    boxes.push({ el, r, what, part });
+  };
+  const shown = (el) => !el.closest('.sr,[popover],.app .logo span, .tip')
+    && el.checkVisibility();
+  const bar = document.querySelector('.topbar');
+  const walk = document.createTreeWalker(bar, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walk.nextNode());) {
+    const el = n.parentElement;
+    if (!n.textContent.trim() || !shown(el)) continue;
+    const range = document.createRange();
+    range.selectNodeContents(n);
+    for (const r of range.getClientRects()) add(el, r, n.textContent.trim());
+  }
+  for (const el of bar.querySelectorAll('.i, .est, .searchbtn, .mono, .search input')) {
+    if (shown(el)) add(el, el.getBoundingClientRect(), el.classList[0] || el.tagName);
+  }
+  const out = [];
+  const touch = (a, b) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5
+    && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+  boxes.forEach((p, i) => {
+    if (p.r.left < -0.5 || p.r.right > innerWidth + 0.5) out.push(`outside: ${p.what}`);
+    boxes.slice(i + 1).forEach((q) => {
+      if (p.el.contains(q.el) || q.el.contains(p.el)) return;
+      const pill = p.el.matches('.est') || q.el.matches('.est');
+      if ((p.part !== q.part || pill) && touch(p.r, q.r)) out.push(`${p.what} / ${q.what}`);
+    });
+  });
+  return out;
+}"""
+
+# The longest the bar can get: three-digit days, two-digit counts, every count shown.
+LONGEST = r"""() => {
+  const [next, comp] = document.querySelectorAll('.cd');
+  next.querySelector('.cd-n b').textContent = '365';
+  comp.querySelector('.cd-n b').textContent = 'T−365';
+  document.querySelectorAll('.lights b').forEach((b) => { b.textContent = '99'; });
+}"""
+
+
+def _broken(scene: Scene, request, *, underway: bool) -> str:
+    """Five broken rules, one of them no longer proven, so that the light shows its longest
+    set of counts. `underway`: a range has begun, and the countdown reads "days left"."""
+    from logbook import services as log
+    from logbook.models import LogEntry
+
+    request.getfixturevalue("model")
+    path = _alerts(scene, 5, "/glossary/")
+    if underway:
+        window = {"name": "Submission window", "kind": Kind.TEAM}
+        window |= {"start_date": date(2026, 12, 1), "end_date": date(2027, 12, 5)}
+        calendar.create_deadline(scene.admin, window)
+    entry = LogEntry.objects.get(title="Power switch timing")
+    log.delete_entry(scene.admin, entry.pk, "Typo")
+    assert b"not confirmed" in _client("admin", scene).get(path).content
+    return path
+
+
+@pytest.mark.parametrize("width", [320, 360, 375, 390, 761, 981, 1181, 1280, 1401, 1440])
+@pytest.mark.parametrize("state", ["to-go", "left", "no-rulebook"])
+def test_nothing_overlaps_in_the_top_bar(width, state, scene, browser, request):
+    """Countdowns, "est." and the rule status light keep apart at every width."""
+    path = "/calendar/"  # no rulebook is active
+    if state != "no-rulebook":
+        path = _broken(scene, request, underway=state == "left")
+    response = _client("admin", scene).get(path)
+    assert (b"no rulebook" in response.content) is (state == "no-rulebook")
+    context = browser.new_context(viewport={"width": width, "height": 800})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        page.evaluate("document.fonts.ready")
+        page.evaluate(LONGEST)
+        found = page.evaluate(TOPBAR_OVERLAPS)
+        assert not found, f"{found}"
+    finally:
+        context.close()

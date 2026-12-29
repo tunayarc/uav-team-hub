@@ -1,0 +1,14 @@
+{% comment %}The status light (top bar): one link to the Rules page. Never green.{% endcomment %}
+{% with s=rule_status %}
+<a class="lights" href="{% url 'rules' %}" aria-label="{{ s.summary }}" title="{{ s.summary }}">
+  <span class="li-l" aria-hidden="true">Rules {{ s.version }}</span>
+  {% if not s.available %}<span class="li-n" aria-hidden="true"><span class="li-w st-partial"><svg class="i"><use href="#i-partial"/></svg><b>–</b> <span class="li-t">unavailable</span></span></span>
+  {% elif not s.version %}<span class="li-n" aria-hidden="true"><span class="li-w"><svg class="i"><use href="#i-todo"/></svg><b>–</b> <span class="li-t">no rulebook</span></span></span>
+  {% else %}<span class="li-n" aria-hidden="true">
+    <span class="{% if s.broken %}li-w st-fail{% endif %}"><svg class="i"><use href="#i-{% if s.broken %}fail{% else %}rules{% endif %}"/></svg><b>{{ s.broken }}</b> <span class="li-t">broken</span></span>
+    {% if s.unconfirmed %}<span class="{% if not s.broken %}li-w {% endif %}st-partial"><svg class="i"><use href="#i-partial"/></svg><b>{{ s.unconfirmed }}</b> <span class="li-t">not confirmed</span></span>{% endif %}
+    <span class="{% if not s.broken and not s.unconfirmed and not s.errors %}li-w{% endif %}{% if s.to_check %} st-partial{% endif %}"><svg class="i"><use href="#i-todo"/></svg><b>{{ s.to_check }}</b> <span class="li-t">to check</span></span>
+    {% if s.errors %}<span class="{% if not s.broken and not s.unconfirmed %}li-w {% endif %}st-partial"><svg class="i"><use href="#i-clock"/></svg><b>{{ s.errors }}</b> <span class="li-t">could not run</span></span>{% endif %}
+  </span>{% endif %}
+</a>
+{% endwith %}

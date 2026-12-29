@@ -148,7 +148,7 @@ def describe_alerts(ids, viewer):
     }
 
 
-def _finding(after: dict) -> str:
+def finding(after: dict) -> str:
     """ "Take-off mass 4120 g, limit 4000 g"; without numbers only what was checked."""
     text, unit = after.get("check") or "", after.get("unit") or ""
     if after.get("value") is None:
@@ -174,7 +174,7 @@ def describe_alert_phrases(events):
         after = event.after or {}
         if after.get("clear_reason") == ClearReason.CORRECTED:  # by an admin, not the system
             result[event.pk] = Phrase(
-                "closed the alert for", f'as "Record corrected": {_finding(after)}', tag="Rules"
+                "closed the alert for", f'as "Record corrected": {finding(after)}', tag="Rules"
             )
             continue
         if after.get("cause") is None:
@@ -182,7 +182,7 @@ def describe_alert_phrases(events):
         else:
             how = f"after a change by {names.get(after.get('cause_actor'), 'the system')}"
         result[event.pk] = Phrase(
-            ALERT_VERBS[event.action], f"{how}: {_finding(after)}", tag="Rules"
+            ALERT_VERBS[event.action], f"{how}: {finding(after)}", tag="Rules"
         )
     return result
 

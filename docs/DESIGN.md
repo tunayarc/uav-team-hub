@@ -119,7 +119,7 @@ Every colour means one thing. The four families never share a colour, and a colo
 └──────────┴─────────────────────────────────────────────────────────────────────────┘
 ```
 
-- **Top bar:** logo, global search, the two countdowns side by side, "New entry" (members and admins), and the account button. The account button opens a menu with your page, password, Display (Device / Light / Dark) and sign out.
+- **Top bar** (only the search box shrinks; nothing in it may overlap, tested from 320 to 1440 px. Up to 1400 px a countdown reads "Deadline · est." over "35 days"; up to 980 px the logo is its mark): logo, global search, the two countdowns side by side, the rule status light, "New entry" (members and admins), and the account button. The account button opens a menu with your page, password, Display (Device / Light / Dark) and sign out.
 - **Phase bar:** under the top bar, full width: one thin line and one label. The chevron opens the full list. See §6.
 - **Rail:** all sections in the order of `core/navigation.py`, with icon and label. The collapse button (or `[`) shrinks it to icons. The state is remembered in this browser (`localStorage`) and applied before the first paint. The active item gets a brand bar and brand icon.
 - **Page header:** the page title (`h1`), an optional lead sentence, and the title block, aligned to the bottom right.
@@ -152,7 +152,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 └──────────────────────────────────────┘
 ```
 
-- **Top bar:** shrinks to logo, search button (opens the Search page) and the two countdowns, each 44 px tall. Below 360 px the logo gives way (the Architecture tab is the same link), so the countdowns never collide or clip down to 320 px. Only this bar is sticky (48 px); an item the page opens on (`#user-…`, `#date-…`, `#event-…`) lands 16 px below it.
+- **Top bar:** shrinks to logo, search button (opens the Search page) the two countdowns and the rule status light, each 44 px tall. A countdown leaves out "Next", "to go" and, in "days left", "days"; "est." sits in its label. Below 360 px the logo gives way (the Architecture tab is the same link), so the countdowns never collide or clip down to 320 px. Only this bar is sticky (48 px); an item the page opens on (`#user-…`, `#date-…`, `#event-…`) lands 16 px below it.
 - **Phase line:** the line and the chevron, with the "Next" label under them. The dots are too close for 44 px targets, so the whole line is one 44 px button (the chevron's) that opens the full list of dates as a vertical list; the dots only show where the team stands, and the tooltips are desktop-only.
 - **Tab bar:** Architecture, Log, Tests, Inventory, and More. More opens a sheet with Glossary, Calendar, Team and Activity, then the account items and the Display switch. When a More page is open, More is highlighted.
 - **New entry:** a floating raised button (magenta plus, ink word) above the tab bar on every page, for members and admins. It is the fastest route to a log entry (§7).
@@ -185,7 +185,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Entry form | `.entry-form` | Type chips (radio, 44 px), title, text, date; a **Test results and measurements** disclosure (a result select per capability, Flight, measurement rows); other values; **More details** (configuration, element, subteam, language). Rows are plain formset rows; `log.js` only adds "Add a row". |
 | Analysis table | `.tbl.an` | One row per capability: S/P/F bar (`.sfp`, status fills, length relative to the most-tried capability) with the counts as text, rate, run, first success, last attempt, a **Verified** badge (`.badge.ver`). Labelled blocks on a phone. |
 | Measurement types | `.mtypes` | A list of the registry with an admin "Change" disclosure per type and an "Add a measurement type" disclosure. |
-| Messages | `.msgs .msg`, `.msg.error` | After an action: what happened, in a few words ("Approved Deniz Koç."). |
+| Messages | `.msgs .msg`, `.msg.error` | After an action: what happened, in a few words ("Approved Deniz Koç."). A save that breaks a rule adds "This breaks a rule: take-off mass 4120 g, limit 4000 g.", one that mends it "Rule no longer broken: take-off mass." (`rules/middleware.py`). |
 | Empty state | `.empty` | A raised card; says what is missing and what to do next. |
 | Menu / sheet | `[popover].menu`, `.sheet` | Native popover: Escape and outside click close it. |
 | Timeline | `audit/_timeline.html` (`.tl`), built by `audit/timeline.py` | See below. Used by Activity and person pages; the Project log will use it. |
@@ -213,8 +213,10 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Component list | `.tbl.comp` | The parts in use, one table for On aircraft and one for Ground equipment, with a Download CSV button. On a phone each part is a labelled block in two columns. |
 | Rule table | `.tbl.rt` (`rules/_table.html`) | One row per rule: the summary (the link), what a broken check found under it, the status as `.st`, how it is checked, the page. No card per rule. On a phone each row is the summary with its facts on one wrapping line. |
 | Rule groups | `.rgroup` | Elimination risks stand open and first; other outcomes, compliant rules and "Guide only" are `<details>` with their count. A filter shows one flat table instead. |
-| Rule summary | `.week.rsum` | Broken, not checked, compliant: each a link that filters. Only Broken lights (`--fail`). Three across on a phone too. |
+| Rule summary | `.week.rsum` | Broken, not confirmed fixed (only when there are any), not checked, compliant: each a link that filters. Broken lights red, not confirmed violet. Three across on a phone, two by two with four. |
 | Check card | `.rchecks li.panel` | What the check found in large condensed figures, the data behind it as links, and for an open alert what is needed to close it. **Close as "Record corrected"** is a disclosure for admins, only when the service would accept it (D73). |
+| Rule status light | `.lights` (`_rulelight.html`) | One link to the Rules page in the top bar: "Rules 2026 V7", then rules broken now (red), rules with an alert that is not confirmed fixed (violet, only when there are any) and elimination risks not checked, each an icon and a number; "could not run" when a check failed. Figures only up to 1600 px, without its label up to 1400 px; "–" without a rulebook; on a phone one 44 px button with the worst count. Never green. The version stands beside "Rules" in the More sheet. |
+| Rule banner | `.rbanner` (`_rulebanner.html`) | Under the phase bar, full width, not sticky, no close button: one line for each broken **eliminated** or **cannot fly** rule (D70), each line one link with icon, outcome in English and Turkish, value, limit, version and pages. A rule broken now is red on a quiet wash (`--fail` at 8 % on `--raised`, contrast tested) and comes first; "Not confirmed fixed" is violet on the plain surface. Three lines on a desktop, one on a phone, then "N more broken rules". Server-rendered (CLS 0), a named landmark before `<main>`, not `role="alert"`. |
 | Icons | `templates/_icons.html` | 24 px grid, 1.8 px strokes, `currentColor`. Use `<svg class="i"><use href="#i-name"/></svg>` with `aria-hidden="true"` next to a visible word. |
 
 The `:target` rule marks the item a link or redirect lands on (`#user-12`, `#date-3`) with a light brand wash that fades in. After a change, redirect to the changed item's anchor, so the person sees what they just changed.

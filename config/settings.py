@@ -65,6 +65,7 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "allauth.account.middleware.AccountMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "rules.middleware.RuleChangeMessages",  # after sign-in and messages
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -82,6 +83,7 @@ TEMPLATES = [
                 "core.context_processors.navigation",
                 "core.context_processors.form_messages",
                 "deadlines.context_processors.timeline",
+                "rules.context_processors.rule_status",
             ],
         },
     },

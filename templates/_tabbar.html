@@ -9,7 +9,7 @@
 <div id="more" class="menu sheet" popover>
   <div class="sheet-nav">
   {% for item in nav_items %}{% if not item.tab %}
-  <a class="menu-i" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{{ item.label }}</a>
+  <a class="menu-i" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{{ item.label }}{% if item.icon == "rules" and rule_status.version %} <small class="muted">{{ rule_status.version }}</small>{% endif %}</a>
   {% endif %}{% endfor %}
   <a class="menu-i" href="{% url 'architecture' %}#progress"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg>Progress</a>
   </div>

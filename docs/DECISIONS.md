@@ -577,3 +577,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Confirmations are a new module (`rules/confirmations.py`); the reviewed services and checks are unchanged.
 - **Alternatives rejected:** cards for every rule; a stored title or search column.
 
+## D76. Banner, status light and save messages (2026-12-29, Milestone 3b step 8)
+
+- **Decision:**
+  - The banner and light are read by a context processor in two queries (`rules/banner.py`); no page runs a check.
+  - "This breaks a rule" and "Rule no longer broken" come from a middleware that reads, after a POST that redirects, the alert events the person's own change caused. No service or view passes results on.
+  - A rule with several alerts is called mended only when none is open.
+  - "Not confirmed fixed" is a status of its own, counted apart in violet on the Rules page, in the light and in the banner's name. Red means broken now; such rules come first in the banner, so a phone's one line is never an unproven alert while another rule is broken (PO review).
+  - On narrow bars the countdowns lose words, not size: "est." moves into the label, "Next" and "to go" go (PO review).
+  - Up to 1400 px the status light shows icons and figures without words: the top bar is full. Its accessible name always has the words.
+- **Alternatives rejected:** returning the check results from every service to every view (would change the reviewed services); a banner loaded by script.
+

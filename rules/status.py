@@ -52,8 +52,15 @@ BRIEFED = {
     "safety-measures",
 }
 
-BROKEN, NOT_CHECKED, COMPLIANT = "broken", "not_checked", "compliant"
-STATUS_CHOICES = [(BROKEN, "Broken"), (NOT_CHECKED, "Not checked"), (COMPLIANT, "Compliant")]
+# Broken: at risk now. Unconfirmed: an alert is open, but nothing shows either way (D72).
+BROKEN, UNCONFIRMED = "broken", "unconfirmed"
+NOT_CHECKED, COMPLIANT = "not_checked", "compliant"
+STATUS_CHOICES = [
+    (BROKEN, "Broken"),
+    (UNCONFIRMED, "Not confirmed fixed"),
+    (NOT_CHECKED, "Not checked"),
+    (COMPLIANT, "Compliant"),
+]
 
 _UNIT_WORDS = {"g": "grams", "s": "seconds", "m": "metres"}
 
@@ -234,8 +241,10 @@ class RuleView:
 
     @property
     def status(self) -> str:
-        if self.alerts or any(one.status == Compliance.AT_RISK for one in self.checks):
+        if self.proven:
             return BROKEN
+        if self.alerts:
+            return UNCONFIRMED
         if not self.checks:
             return COMPLIANT if self.confirmation else NOT_CHECKED
         # A check that could not run never looks like "all well".
@@ -244,7 +253,7 @@ class RuleView:
 
     @property
     def proven(self) -> bool:
-        """Broken by what the data says now, not only by an alert that is still open."""
+        """At risk by what the data says now."""
         return any(one.status == Compliance.AT_RISK for one in self.checks)
 
     @property
@@ -257,24 +266,27 @@ class RuleView:
 
     @property
     def label(self) -> str:
-        if self.status == BROKEN:
-            return "At risk" if self.proven else "Not confirmed fixed"
-        return "Compliant" if self.status == COMPLIANT else "Not checked"
+        return {
+            BROKEN: "At risk",
+            UNCONFIRMED: "Not confirmed fixed",
+            NOT_CHECKED: "Not checked",
+            COMPLIANT: "Compliant",
+        }[self.status]
 
     @property
     def tone(self) -> str:
         """The status class: its colour (DESIGN.md §3)."""
         if self.status == BROKEN:
-            return "st-fail" if self.proven and self.major else "st-partial"
+            return "st-fail" if self.major else "st-partial"
+        if self.status == UNCONFIRMED:
+            return "st-partial"
         if self.status == COMPLIANT:
             return "st-pass"
         return "st-partial" if self.serious else "st-todo"
 
     @property
     def icon(self) -> str:
-        if self.status == BROKEN:
-            return "fail" if self.proven else "partial"
-        return "pass" if self.status == COMPLIANT else "todo"
+        return {BROKEN: "fail", UNCONFIRMED: "partial", COMPLIANT: "pass"}.get(self.status, "todo")
 
     @property
     def how(self) -> str:
@@ -315,7 +327,7 @@ class RuleView:
         return Section(self.rule.section).label
 
 
-def _check_view(check: RuleCheck, alert: Alert | None, now: datetime) -> CheckView:
+def check_view(check: RuleCheck, alert: Alert | None, now: datetime) -> CheckView:
     state = getattr(check, "state", None)
     if state is None:
         return CheckView(check, alert, Compliance.NOT_CHECKED, "", None, False, None, [])
@@ -357,7 +369,7 @@ def rule_views(version: RulebookVersion, now: datetime, **only) -> list[RuleView
         rows = []
         for check in rule.live_checks:
             check.rule = rule
-            rows.append(_check_view(check, alerts.get(check.pk), now))
+            rows.append(check_view(check, alerts.get(check.pk), now))
         confirmation = None if rows else confirmations.get(rule.pk)
         views.append(RuleView(rule, rows, confirmation))
     return views

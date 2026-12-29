@@ -1,0 +1,24 @@
+{% comment %}Elimination and cannot-fly rules that are broken (D70). Server-rendered, so nothing
+moves on load; not role="alert", which would read it out on every page. Each link's name is
+one sentence for a screen reader; the visible text beside it is hidden from it.{% endcomment %}
+{% with s=rule_status %}
+{% if s and not s.available %}
+<p class="rbanner rb-off"><svg class="i" aria-hidden="true"><use href="#i-partial"/></svg>Rule status unavailable</p>
+{% elif s.lines %}
+<section class="rbanner" aria-labelledby="rbanner-h">
+  <h2 class="sr" id="rbanner-h">{{ s.heading }}</h2>
+  <ul>
+    {% for line in s.lines %}
+    <li class="{% if line.red %}rb-red{% endif %}{% if forloop.counter > 1 %} rb-x{% endif %}{% if forloop.counter > 3 %} rb-xd{% endif %}">
+      <a href="{{ line.url }}">
+        <span class="sr">{{ line.outcome }}, <span lang="tr">{{ line.outcome_tr }}</span>. {{ line.finding.spoken }}. {{ line.spoken_where }}{% if line.inferred_from %}, inferred from page {{ line.inferred_from }}{% endif %}</span>
+        <span class="rb-t" aria-hidden="true"><b class="st {{ line.tone }}"><svg class="i"><use href="#i-{{ line.icon }}"/></svg><span><span class="up">{{ line.outcome }}</span> (<span lang="tr">{{ line.outcome_tr }}</span>)</span></b> <span>{{ line.finding.text }}</span> <span class="rb-w">{{ line.where }}{% if line.inferred_from %}, inferred from p. {{ line.inferred_from }}{% endif %}</span></span>
+      </a>
+    </li>
+    {% endfor %}
+    {% with more=s.more_desktop %}{% if more %}<li class="rb-more-d"><a href="{{ more.url }}">{{ more.text }}</a></li>{% endif %}{% endwith %}
+    {% with more=s.more_phone %}{% if more %}<li class="rb-more-p"><a href="{{ more.url }}">{{ more.text }}</a></li>{% endif %}{% endwith %}
+  </ul>
+</section>
+{% endif %}
+{% endwith %}

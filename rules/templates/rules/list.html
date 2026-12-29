@@ -5,8 +5,9 @@
 {% else %}
 <p class="rulebook"><b>{{ version }}</b>, active since {{ version.activated_at|date:"j M Y" }}.
 {% with year=timeline.competition.stage.deadline.start_date.year %}{% if year and year != version.year %} The {{ year }} rulebook is not loaded. These are the {{ version.year }} rules.{% endif %}{% endwith %}</p>
-<ul class="week rsum" aria-label="Summary">
+<ul class="week rsum{% if counts.unconfirmed %} four{% endif %}" aria-label="Summary">
   <li{% if counts.broken %} class="lit st-fail-c"{% endif %}><a href="?status=broken"><b>{{ counts.broken }}</b> <span>Broken</span></a></li>
+  {% if counts.unconfirmed %}<li class="lit st-partial-c"><a href="?status=unconfirmed"><b>{{ counts.unconfirmed }}</b> <span>Not confirmed fixed</span></a></li>{% endif %}
   <li><a href="?status=not_checked"><b>{{ counts.not_checked }}</b> <span>Not checked</span></a></li>
   <li><a href="?status=compliant"><b>{{ counts.compliant }}</b> <span>Compliant</span></a></li>
 </ul>

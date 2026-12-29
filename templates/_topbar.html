@@ -12,8 +12,8 @@
     {% with s=timeline.next %}
     {% if s %}
     <a class="cd" href="{% url 'calendar' %}#date-{{ s.deadline.pk }}" title="{{ s.readout }}">
-      <span class="cd-l">Next deadline</span>
-      <span class="cd-n"><b>{{ s.count }}</b> {{ s.unit }}{% if s.is_estimated %} <abbr class="est" title="Estimated: not confirmed by the organisers yet">est.</abbr>{% endif %}</span>
+      <span class="cd-l"><span class="cd-x">Next deadline</span><span class="cd-p">Deadline{% if s.is_estimated %} · est.{% endif %}</span></span>
+      <span class="cd-n"><b>{{ s.count }}</b> {% if s.unit == "days to go" %}days<span class="cd-x"> to go</span>{% elif s.unit == "day to go" %}day<span class="cd-x"> to go</span>{% elif s.unit == "days left" %}<span class="cd-x">days </span>left{% elif s.unit == "day left" %}<span class="cd-x">day </span>left{% else %}{{ s.unit }}{% endif %}{% if s.is_estimated %} <abbr class="est" title="Estimated: not confirmed by the organisers yet">est.</abbr>{% endif %}</span>
     </a>
     {% else %}
     <a class="cd" href="{% url 'calendar' %}" title="Nothing on the calendar"><span class="cd-l">Next deadline</span><span class="cd-n"><b>–</b></span></a>
@@ -22,12 +22,13 @@
     {% with c=timeline.competition %}
     {% if c %}
     <a class="cd comp" href="{% url 'calendar' %}#date-{{ c.stage.deadline.pk }}" title="{{ c.stage.readout }}">
-      <span class="cd-l">Competition</span>
+      <span class="cd-l">Competition{% if c.stage.is_estimated and not c.underway %}<span class="cd-p"> · est.</span>{% endif %}</span>
       {% if c.underway %}<span class="cd-n"><b>Now</b></span>{% else %}<span class="cd-n"><b>T−{{ c.days }}</b> {% if c.days == 1 %}day{% else %}days{% endif %}{% if c.stage.is_estimated %} <abbr class="est" title="Estimated: not confirmed by the organisers yet">est.</abbr>{% endif %}</span>{% endif %}
     </a>
     {% endif %}
     {% endwith %}
   </div>
+  {% include "_rulelight.html" %}
   {% if can_add_entry %}<a class="btn newentry" href="{% url 'log-new' %}" data-key="n"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New entry<kbd aria-hidden="true">N</kbd></a>{% endif %}
   <button class="me" type="button" popovertarget="usermenu" aria-label="Account menu for {{ user.full_name }}">
     <span class="mono sub-{{ user.subteam|default:'none' }}" aria-hidden="true">{{ user|initials }}</span>
