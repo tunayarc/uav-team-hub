@@ -1024,9 +1024,21 @@ p.rb-off{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-
 /* ---- score --------------------------------------------------------------------- */
 .score-top{display:grid;gap:var(--space-4);align-items:start}
 .stotal{display:grid;gap:var(--space-3);justify-items:start}
-.stotal h2{font-size:var(--step-1)}
+.stotal h2,.sadvice h2{font-size:var(--step-1)}
+.sadvice{display:grid;gap:var(--space-3);min-width:0}
+.adv{gap:0}
+.adv li{display:grid;grid-template-columns:5rem minmax(0,1fr);gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.adv li>span{display:grid;gap:var(--space-1)}
+.adv .muted{font-size:var(--step-0)}
+.adv .gain{font:800 var(--step-3)/1 var(--font-display);font-stretch:var(--tight-stretch)}
+.advmore summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+@media (min-width:1181px){
+  .score-top{grid-template-columns:minmax(0,26rem) minmax(0,48rem)}
+  .sadvice{padding-top:var(--space-5)}
+}
 .bignum{font:800 var(--step-5)/1 var(--font-display);font-stretch:var(--display-stretch);letter-spacing:-.02em}
-.bignum .pre,.bignum .of{font-size:var(--step-2);color:var(--muted);letter-spacing:0}
+.bignum .pre,.bignum .of{font-size:var(--step-2);color:var(--muted);letter-spacing:0;white-space:nowrap}
+.bignum .pre{display:block}
 .bignum b{font-size:1.6em}
 .sover{color:var(--fail)}
 p.sover{display:flex;gap:var(--space-2);align-items:flex-start;font-weight:600}

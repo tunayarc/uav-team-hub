@@ -23,6 +23,23 @@
       {% for name, label in presets %}<a href="?field={{ name }}"{% if name == preset %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
     </nav>
   </section>
+  <section class="sadvice" aria-labelledby="h-advice">
+    <h2 id="h-advice">What gains the most points</h2>
+    {% if score.over %}
+    <p><b>Take {{ score.excess }} g off first.</b> Over the limit there is no score to add to.</p>
+    {% elif not score.advice.top and not score.advice.rest %}
+    <p class="muted">No advice yet. It appears as our values are filled in.</p>
+    {% else %}
+    <p class="muted">One step at a time, on the same total. A heavier or slower aircraft may change other items, which the formula does not know.{% if "Autonomous take-off and landing" in score.missing %} Autonomous take-off and landing are assumed.{% endif %}</p>
+    {% if score.advice.top %}<ol class="plain adv">{% for row in score.advice.top %}{% include "score/_advice.html" %}{% endfor %}</ol>{% else %}<p>No single step adds points.</p>{% endif %}
+    {% if score.advice.rest %}
+    <details class="advmore">
+      <summary>{{ score.advice.rest|length }} more</summary>
+      <ul class="plain adv">{% for row in score.advice.rest %}{% include "score/_advice.html" %}{% endfor %}</ul>
+    </details>
+    {% endif %}
+    {% endif %}
+  </section>
 </div>
 
 <details class="rgroup" id="breakdown">
@@ -61,7 +78,7 @@
     {% endfor %}
   </ul>
   {% if form.quantities %}
-  <form method="post" action="{% url 'score-estimates' %}" class="lf panel sform" novalidate>
+  <form method="post" action="{% url 'score-estimates' %}" class="lf panel sform" data-guard novalidate>
     {% csrf_token %}<input type="hidden" name="field" value="{{ preset }}">
     <h3>Estimates</h3>
     <p class="hint">Fill in what you can. Leave a field empty if nobody can tell; clear it to take an estimate back.</p>

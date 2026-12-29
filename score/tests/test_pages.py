@@ -115,6 +115,7 @@ def test_one_wrong_value_saves_nothing_and_keeps_what_was_typed(client, member, 
     assert response.status_code == 400 and not Estimate.objects.exists()
     text = response.content.decode()
     assert "the formula divides by it" in text and 'value="36"' in text
+    assert 'aria-invalid="true"' in text and 'aria-describedby="e-time1-e"' in text
 
 
 def test_a_stale_form_does_not_put_an_old_value_back(client, member, rulebook):
@@ -171,3 +172,42 @@ def test_the_page_takes_a_fixed_number_of_queries(
 
     with django_assert_max_num_queries(len(empty.captured_queries)):
         client.get(reverse("score"))
+
+
+def test_advice_is_on_the_page_with_its_formula_and_origins(client, member, rulebook):
+    enter(member)
+
+    page = client.get(reverse("score"))
+
+    advice = page.context["score"].advice
+    assert len(advice["top"]) == 3 and advice["rest"]
+    first = advice["top"][0]
+    assert first["gain"] and "·" in first["before"]
+    assert (first["ours"], first["others"]) == ("estimate", "assumption")
+    assert "What gains the most points" in page.content.decode()
+
+
+def test_over_the_limit_the_only_advice_is_to_get_under_it(client, member, rulebook):
+    enter(member, mass="2500")
+
+    page = client.get(reverse("score"))
+
+    score = page.context["score"]
+    assert score.excess == "100" and score.advice == {"top": [], "rest": []}
+    assert "Take 100 g off first" in page.content.decode()
+
+
+def test_advice_never_goes_over_the_limit(client, member, rulebook):
+    enter(member, mass="2400", payload="1600")  # exactly 4000 g
+
+    advice = client.get(reverse("score")).context["score"].advice
+
+    labels = [row["label"] for row in [*advice["top"], *advice["rest"]]]
+    assert "Payload +100 g" not in labels
+    assert "100 g from the airframe to the payload" in labels
+
+
+def test_with_no_data_there_is_no_advice_but_a_sentence(client, member, rulebook):
+    page = client.get(reverse("score"))
+
+    assert "No advice yet" in page.content.decode()

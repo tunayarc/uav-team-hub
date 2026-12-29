@@ -1,0 +1,7 @@
+<li>
+  <b class="gain">{% if row.gain %}+{{ row.gain }}{% else %}0{% endif %}</b>
+  <span><b>{{ row.label }}</b>
+    {% if row.note %}<span>{{ row.note }}</span>{% endif %}
+    <span class="muted">{{ row.before }} → {{ row.after }}</span>
+    <span class="muted">Ours: {{ row.ours }}{% if row.others %}. Others: {{ row.others }}{% endif %}.</span></span>
+</li>

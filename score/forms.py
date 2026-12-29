@@ -34,6 +34,7 @@ class EstimateForm(forms.Form):
                 if quantity == Quantity.VIDEO:
                     field.help_text = "0 to 10. Always an estimate."
             field.initial = shown
+            field.widget.attrs["autocomplete"] = "off"
             self.fields[quantity] = field
             self.fields[f"was_{quantity}"] = forms.CharField(
                 required=False, initial=shown, widget=forms.HiddenInput
@@ -68,6 +69,11 @@ class EstimateForm(forms.Form):
                 services.clean_estimate(quantity, data[quantity])
             except services.ValidationError as error:
                 self.add_error(quantity, error.messages)
+                # site.js moves focus to the first marked field (D55).
+                self.fields[quantity].widget.attrs |= {
+                    "aria-invalid": "true",
+                    "aria-describedby": f"e-{quantity}-e",
+                }
         return data
 
     def save(self, actor, request=None) -> int:

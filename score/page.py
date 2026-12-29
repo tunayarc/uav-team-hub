@@ -6,8 +6,9 @@ from decimal import Decimal
 from rules.models import CheckType, RuleCheck, ScoreFormula
 
 from . import formulas
+from .advice import Advice, advise
 from .formats import number, points
-from .models import FIELDS, UNITS, BaseValue, Basis, Quantity
+from .models import FIELDS, UNITS, BaseValue, Basis, Quantity, Slot
 from .values import OwnValue, as_own
 
 # Term code -> what it is called inside a task.
@@ -137,6 +138,39 @@ def _rows(task, values, base, preset) -> list[Row]:
     return rows
 
 
+# What a step changes -> the quantity of the others it is compared with.
+COMPARED = {"setup1": "setup", "setup2": "setup"}
+TOP = 3
+
+
+def _words(values) -> str:
+    return " and ".join(dict.fromkeys(value for value in values if value))
+
+
+def _advice_row(one: Advice, values, base, preset) -> dict:
+    ours = _words(values[q].origin for q in one.quantities)
+    fields = (COMPARED.get(q, q) for q in one.quantities)
+    others = _words(base[f, preset].status for f in fields if (f, preset) in base)
+    return {
+        "label": one.label,
+        "gain": points(one.gain) if one.helps else "",
+        "before": one.before,
+        "after": one.after,
+        "note": one.note,
+        "ours": ours,
+        "others": others,
+    }
+
+
+def _advice(formula, own, limits, values, base, preset) -> dict:
+    steps = {q: row.value for (q, slot), row in base.items() if slot == Slot.STEP}
+    lows = {q: row.value for (q, slot), row in base.items() if slot == Slot.LOW}
+    found = advise(formula, own, field_of(base, preset), limits, steps, lows)
+    rows = [_advice_row(one, values, base, preset) for one in found]
+    top = [row for row in rows if row["gain"]][:TOP]
+    return {"top": top, "rest": [row for row in rows if row not in top]}
+
+
 @dataclass(frozen=True)
 class Page:
     total: formulas.Total
@@ -145,6 +179,8 @@ class Page:
     at_least: bool
     missing: list[str]
     over: str  # "" or the sentence that the aircraft is over the mass limit
+    excess: str  # "" or how many grams must come off
+    advice: dict
     counts: str
     tasks: list[dict]
     video: dict
@@ -204,6 +240,8 @@ def build(formula: ScoreFormula, version, values: dict[str, OwnValue], preset: s
         at_least=bool(missing),
         missing=[Quantity(code).label for code in missing],
         over=sentence,
+        excess="" if over is None else number(over),
+        advice=_advice(formula, own, limits, values, base, preset),
         counts=_origin_counts(values, base, preset),
         tasks=tasks,
         video={
