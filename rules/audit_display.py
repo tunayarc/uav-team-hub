@@ -19,7 +19,11 @@ from .models import (
 )
 
 VERSION_LABELS = {
+    "copied_from": "Copied from",
+    "year": "Year",
+    "revision": "Revision",
     "source_name": "Rulebook file",
+    "source_sha256": "SHA-256 of the file",
     "published_on": "Published on",
     "rules": "Rules",
     "order": "Order of the rules",
@@ -61,6 +65,7 @@ VERBS = {
     Action.RULEBOOK_UPDATE: "edited the rulebook",
     Action.RULEBOOK_ACTIVATE: "activated the rulebook",
     Action.RULEBOOK_ARCHIVE: "archived the rulebook",
+    Action.RULEBOOK_DELETE: "discarded the rulebook draft",
     Action.RULE_CREATE: "added the rule",
     Action.RULE_UPDATE: "edited the rule",
     Action.RULE_DELETE: "removed the rule",
@@ -122,11 +127,17 @@ def describe_changes(events):
 
 
 def describe_phrases(events):
-    return {
-        event.pk: Phrase(VERBS[event.action], tag="Rules")
-        for event in events
-        if event.action in VERBS
-    }
+    result = {}
+    for event in events:
+        source = (event.after or {}).get("copied_from")
+        if event.action == Action.RULEBOOK_CREATE and source:
+            result[event.pk] = Phrase("made the rulebook draft", f"from {source}", tag="Rules")
+        elif event.action == Action.RULE_UPDATE and event.reason:
+            # Only a correction of the active version has a reason (D77).
+            result[event.pk] = Phrase("corrected the rule", tag="Rules")
+        elif event.action in VERBS:
+            result[event.pk] = Phrase(VERBS[event.action], tag="Rules")
+    return result
 
 
 def describe_checks(ids, viewer):

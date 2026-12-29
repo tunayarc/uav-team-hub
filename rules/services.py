@@ -84,7 +84,7 @@ def locked_admin(actor):
     return user
 
 
-def _clean_reason(reason: str, missing: str) -> str:
+def clean_reason(reason: str, missing: str) -> str:
     reason = clean_line(reason)
     if not reason:
         raise ValidationError({"reason": missing})
@@ -169,9 +169,20 @@ def _run(types: set, cause: AuditEvent | None) -> Result:
         if status == Compliance.AT_RISK and alert is None:
             result.raised.append(_raise(check, found, cause))
         elif status == Compliance.COMPLIANT and alert is not None:
-            result.cleared.append(_clear(alert, check, ClearReason.COMPLIANT, cause, found.value))
+            why = ClearReason.RULE_CHANGED if _corrects(cause, check) else ClearReason.COMPLIANT
+            result.cleared.append(_clear(alert, check, why, cause, found.value))
         # "Not checked" leaves an open alert open: "Not confirmed fixed" (D72).
     return result
+
+
+def _corrects(cause: AuditEvent | None, check: RuleCheck) -> bool:
+    """The rule itself was corrected: the aircraft did not change, the text did."""
+    return (
+        cause is not None
+        and cause.action == Action.RULE_UPDATE
+        and cause.target_id == str(check.rule_id)
+        and "checks" in (cause.after or {})
+    )
 
 
 def _look(check: RuleCheck, alert: Alert | None, now: datetime) -> Found:
@@ -300,7 +311,7 @@ def close_as_corrected(actor, pk, reason: str, *, request=None) -> Alert:
     has been put right (D73). Only while the data meets the rule and nothing but its history
     keeps the alert open; never while the check is at risk or lacks data. It is looked at
     anew here, behind the guard: what the page showed may be old."""
-    reason = _clean_reason(reason, "Say what was recorded wrongly.")
+    reason = clean_reason(reason, "Say what was recorded wrongly.")
     with transaction.atomic():
         actor = locked_admin(actor)
         alert = (
@@ -406,7 +417,7 @@ def version_reading(kind) -> RulebookVersion | None:
 def activate_version(actor, pk, reason: str, *, request=None) -> Result:
     """Make a version the one the site is checked against. The version it replaces is
     archived and its alerts close; what is still broken is raised again at once."""
-    reason = _clean_reason(reason, "Say why this version is being activated.")
+    reason = clean_reason(reason, "Say why this version is being activated.")
     with transaction.atomic():
         actor = locked_admin(actor)
         version = RulebookVersion.objects.live().filter(pk=pk).first()
@@ -416,7 +427,7 @@ def activate_version(actor, pk, reason: str, *, request=None) -> Result:
             raise ValidationError(f"{version} is already the active version.")
         if not Rule.objects.live().filter(version=version).exists():
             raise ValidationError(f"{version} has no rules.")
-        _refuse_unreadable_types(version)
+        refuse_unreadable_types(version)
         old = active_version()
         if old is not None:
             _archive(actor, old, request)
@@ -436,7 +447,7 @@ def activate_version(actor, pk, reason: str, *, request=None) -> Result:
         return recheck("rules", event)
 
 
-def _refuse_unreadable_types(version: RulebookVersion) -> None:
+def refuse_unreadable_types(version: RulebookVersion) -> None:
     """A retired type takes no new values, so an old good one would stand for good; and once
     the version is active, neither the type nor its unit can be put right (D72)."""
     rows = RuleCheck.objects.live().filter(

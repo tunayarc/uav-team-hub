@@ -45,7 +45,7 @@ def _say(request, last: int) -> None:
         event.after["rule"]: event.after["check"]
         for event in events
         if event.action == Action.ALERT_CLEAR
-        and event.after.get("clear_reason") == ClearReason.COMPLIANT
+        and event.after.get("clear_reason") in (ClearReason.COMPLIANT, ClearReason.RULE_CHANGED)
     }
     if not met:
         return

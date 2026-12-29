@@ -1,0 +1,2 @@
+{% comment %}Rules of one version as links. Expects `entries` and `version`.{% endcomment %}
+<ul class="plain rlist">{% for one in entries %}<li><a class="go" href="{% url 'rules-rule' version.pk one.code %}">{{ one.title }}</a> <span>{{ one.summary }} <span class="muted">{{ one.outcome }}</span></span></li>{% endfor %}</ul>

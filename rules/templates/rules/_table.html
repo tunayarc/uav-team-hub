@@ -1,11 +1,11 @@
 <table class="tbl rt{% if group.outcome %} with-outcome{% endif %}">
-  <thead><tr><th scope="col" class="c-rule">Rule</th>{% if group.outcome %}<th scope="col" class="c-out">Outcome</th>{% endif %}<th scope="col" class="c-st">Status</th><th scope="col" class="c-how">Checked</th><th scope="col" class="c-page">Page</th></tr></thead>
+  <thead><tr><th scope="col" class="c-rule">Rule</th>{% if group.outcome %}<th scope="col" class="c-out">Outcome</th>{% endif %}{% if not no_status %}<th scope="col" class="c-st">Status</th>{% endif %}<th scope="col" class="c-how">Checked</th><th scope="col" class="c-page">Page</th></tr></thead>
   <tbody>
   {% for v in group.rows %}
   <tr>
     <th scope="row"><a class="go" href="{{ v.url }}">{{ v.rule.summary_en }}</a>{% for finding in v.findings %}<span class="rt-find">{{ finding.text }}</span>{% endfor %}</th>
     {% if group.outcome %}<td>{{ v.rule.get_outcome_display }}</td>{% endif %}
-    <td><span class="st {{ v.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ v.icon }}"/></svg>{{ v.label }}</span></td>
+    {% if not no_status %}<td><span class="st {{ v.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ v.icon }}"/></svg>{{ v.label }}</span></td>{% endif %}
     <td>{{ v.how }}</td>
     <td class="pg-n">{{ v.page_label }}</td>
   </tr>

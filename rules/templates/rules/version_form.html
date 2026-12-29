@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="lf" data-guard novalidate>{% csrf_token %}{{ form.seen }}
+  {% if form.non_field_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% include "logbook/_field.html" with field=form.year %}
+  {% include "logbook/_field.html" with field=form.revision %}
+  <div data-pdf hidden><label>Read the name and hash from the PDF<input type="file" accept="application/pdf"></label><p class="hint">The file stays on your computer.</p></div>
+  {% include "logbook/_field.html" with field=form.source_name %}
+  {% include "logbook/_field.html" with field=form.source_sha256 %}
+  {% if source %}<p class="hint wrap">The same PDF as {{ source }}? {{ source.source_name }}, {{ source.source_sha256 }}</p>{% endif %}
+  {% include "logbook/_field.html" with field=form.published_on %}
+  <div class="acts"><button class="btn pri" type="submit">{{ button }}</button><a class="btn" href="{% url 'rules-version' back.pk %}">Cancel</a></div>
+</form>
+{% endblock %}

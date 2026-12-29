@@ -1,0 +1,8 @@
+{% comment %}Old and new text of a rule, side by side for each field. Expects `changes`.{% endcomment %}
+<table class="tbl rdiff">
+  <thead><tr><th scope="col">Field</th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+  <tbody>
+  {% for one in changes %}<tr><th scope="row">{{ one.label }}</th><td data-label="Before"{% if one.name == "quote_tr" %} lang="tr"{% endif %}>{{ one.old }}</td><td data-label="Now"{% if one.name == "quote_tr" %} lang="tr"{% endif %}>{{ one.new }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>

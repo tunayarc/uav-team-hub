@@ -19,6 +19,7 @@ from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
 from django.conf import settings
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 
@@ -268,19 +269,30 @@ class _Checker:
             checks = []
         found = [self.check(f"{where}, check {n}", one) for n, one in enumerate(checks, start=1)]
         out["checks"] = [one for one in found if one]
-        same = Counter(_identity(one) for one in out["checks"])
+        same = Counter(identity(one) for one in out["checks"])
         if any(n > 1 for n in same.values()):
             self.fail(where, "has the same check twice")
         return out
 
 
-def _identity(check: dict) -> tuple:
+def identity(check: dict) -> tuple:
     """What a rule may have only once (the partial unique constraints of RuleCheck)."""
     kind = check["type"]
     if kind == "mass_max":
         return (kind,)
     mtype = check["measurement_type"]
     return (kind, check["category"], mtype.code if mtype else "", check["capability"])
+
+
+def check_rule(row: dict, *, order: int) -> dict:
+    """One rule, held to the same rules as a line of the file. For the forms."""
+    c = _Checker()
+    rule = c.rule(order, row)
+    if c.problems:
+        code = row.get("code") or f"rule {order}"
+        texts = [text.removeprefix(code).lstrip(":, ") for text in c.problems]
+        raise ValidationError([text[:1].upper() + text[1:] + "." for text in texts])
+    return rule
 
 
 def _source(c: _Checker, data: dict) -> tuple[str, str]:
@@ -341,7 +353,7 @@ def _check_data(row: dict) -> dict:
     return {"type": row["type"], **{key: values[key] for key in CHECK_FIELDS[row["type"]]}}
 
 
-def _stored_check(check: RuleCheck) -> dict:
+def stored_check(check: RuleCheck) -> dict:
     return {
         "type": check.type,
         "limit": check.limit,
@@ -353,11 +365,16 @@ def _stored_check(check: RuleCheck) -> dict:
     }
 
 
+def check_snapshot(check: RuleCheck) -> dict:
+    """One stored check, as `rule_snapshot` has it."""
+    return _check_data(stored_check(check))
+
+
 def _sorted(checks: list[dict]) -> list[dict]:
     return sorted((_check_data(one) for one in checks), key=lambda one: json.dumps(one))
 
 
-def _file_snapshot(rule: dict) -> dict:
+def file_snapshot(rule: dict) -> dict:
     return {
         **{field: rule[field] for field in FIELDS},
         "requirements": sorted(rule["requirements"]),
@@ -373,18 +390,18 @@ def rule_snapshot(rule: Rule) -> dict:
         **{field: getattr(rule, field) for field in FIELDS},
         "requirements": sorted(one.key for one in rule.requirements.all()),
         "capabilities": sorted(one.key for one in rule.capabilities.all()),
-        "checks": _sorted([_stored_check(one) for one in live]),
+        "checks": _sorted([stored_check(one) for one in live]),
     }
 
 
-def _add_checks(rule: Rule, checks: list[dict], capabilities: dict[str, int]) -> None:
+def add_checks(rule: Rule, checks: list[dict], capabilities: dict[str, int]) -> None:
     for row in checks:
         columns = {**row, "capability_id": capabilities.get(row["capability"])}
         del columns["capability"]
         RuleCheck.objects.create(rule=rule, **columns)
 
 
-def _write_rule(rule: Rule, new: dict) -> None:
+def write_rule(rule: Rule, new: dict) -> None:
     rule.order = new["order"]
     for field in FIELDS:
         setattr(rule, field, new[field])
@@ -417,15 +434,15 @@ def _create(actor, fields, rules, file_sha256) -> Result:
     version = RulebookVersion.objects.create(**fields)
     for new in rules:
         rule = Rule(version=version, code=new["code"])
-        _write_rule(rule, new)
-        _add_checks(rule, new["checks"], capabilities)
+        write_rule(rule, new)
+        add_checks(rule, new["checks"], capabilities)
     codes = [new["code"] for new in rules]
     record(
         actor=actor,
         action=Action.RULEBOOK_CREATE,
         target=version,
         after={
-            **_version_data(fields),
+            **version_data(fields),
             "file_sha256": file_sha256,
             "rules": codes,
         },
@@ -433,7 +450,7 @@ def _create(actor, fields, rules, file_sha256) -> Result:
     return Result(version, True, False, codes, [], [])
 
 
-def _version_data(fields: dict) -> dict:
+def version_data(fields: dict) -> dict:
     published = fields["published_on"]
     return {**fields, "published_on": published.isoformat() if published else None}
 
@@ -446,7 +463,7 @@ def _update(actor, version, fields, rules) -> Result:
         for key in header:
             setattr(version, key, fields[key])
         version.save(update_fields=sorted(header))
-        old, new = _version_data(before), _version_data(fields)
+        old, new = version_data(before), version_data(fields)
         record(
             actor=actor,
             action=Action.RULEBOOK_UPDATE,
@@ -464,19 +481,19 @@ def _update(actor, version, fields, rules) -> Result:
     added, changed, removed = [], [], []
     for new in rules:
         rule = have.pop(new["code"], None)
-        after = _file_snapshot(new)
+        after = file_snapshot(new)
         if rule is None or rule.deleted_at is not None:
-            _restore_or_add(version, rule, new, capabilities, actor, after)
+            restore_or_add(version, rule, new, actor)
             added.append(new["code"])
             continue
         old = rule_snapshot(rule)
         keys = [key for key in after if old[key] != after[key]]
         if not keys:
             continue
-        _write_rule(rule, new)
+        write_rule(rule, new)
         if "checks" in keys:
             _delete(rule.checks.filter(deleted_at__isnull=True), actor)
-            _add_checks(rule, new["checks"], capabilities)
+            add_checks(rule, new["checks"], capabilities)
         record(
             actor=actor,
             action=Action.RULE_UPDATE,
@@ -524,13 +541,21 @@ def _reorder(actor, version, have, rules) -> bool:
     return True
 
 
-def _restore_or_add(version, rule, new, capabilities, actor, after) -> None:
+def restore_or_add(version, rule, new, actor, request=None) -> Rule:
     """A code stays one row for good, so a rule that comes back is the same row."""
+    capabilities = dict(Capability.objects.live().values_list("key", "pk"))
     rule = rule or Rule(version=version, code=new["code"])
     rule.deleted_at, rule.deleted_by, rule.delete_reason = None, None, ""
-    _write_rule(rule, new)
-    _add_checks(rule, new["checks"], capabilities)
-    record(actor=actor, action=Action.RULE_CREATE, target=rule, after=after)
+    write_rule(rule, new)
+    add_checks(rule, new["checks"], capabilities)
+    record(
+        actor=actor,
+        action=Action.RULE_CREATE,
+        target=rule,
+        after=file_snapshot(new),
+        request=request,
+    )
+    return rule
 
 
 def _delete(rows, actor) -> None:

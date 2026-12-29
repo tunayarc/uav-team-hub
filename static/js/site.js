@@ -129,9 +129,30 @@
   else window.addEventListener("load", landed);
   document.addEventListener("hub:swapped", focusInvalid);
 
+  // The status light's tooltip opens in CSS; Escape hides it until the pointer or focus leaves.
+  const light = document.querySelector(".lights");
+  for (const leave of ["pointerleave", "blur"]) {
+    light?.addEventListener(leave, () => light.classList.remove("quiet"));
+  }
+
+  // A rulebook's PDF: fill in its name and hash here. The file is never sent.
+  const pdf = document.querySelector("[data-pdf]");
+  if (pdf && window.crypto?.subtle) {
+    pdf.hidden = false;
+    pdf.querySelector("input").addEventListener("change", async (event) => {
+      const [file] = event.target.files;
+      if (!file) return;
+      const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+      const hex = [...new Uint8Array(hash)].map((b) => b.toString(16).padStart(2, "0")).join("");
+      const form = event.target.form;
+      form.elements.source_name.value = file.name;
+      form.elements.source_sha256.value = hex;
+    });
+  }
+
   // Keyboard shortcuts: / search, N new log entry, [ collapse the rail.
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") hideTips(null);
+    if (event.key === "Escape") { hideTips(null); light?.classList.add("quiet"); }
     if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
     const t = event.target;
     if (t.closest?.("input, textarea, select, [contenteditable]")) return;

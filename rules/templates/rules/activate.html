@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="rule-nav"><a class="go" href="{% url 'rules-version' version.pk %}">Back to {{ version }}</a></p>
+{% if errors.page %}<div class="lf"><ul class="nfe" role="alert">{% for e in errors.page %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+{% if plan.blockers %}
+<div class="empty"><h2>{{ version }} cannot be activated yet</h2><ul class="plain">{% for text in plan.blockers %}<li>{{ text }}</li>{% endfor %}</ul></div>
+{% endif %}
+{% if plan.diff %}{% with d=plan.diff %}
+<p class="rulebook">{{ plan.old }} is archived and {{ version }} takes its place: <b>{{ d.changed|length }}</b> rules changed, <b>{{ d.added|length }}</b> added, <b>{{ d.removed|length }}</b> removed, <b>{{ d.moved|length }}</b> only on another page. <a class="go" href="{% url 'rules-diff' plan.old.pk version.pk %}">Compare them</a></p>
+<section aria-labelledby="h-weaker"><h2 class="sect" id="h-weaker">What gets weaker <span class="n">{{ d.weaker|length }}</span></h2>
+{% if d.weaker %}<ul class="plain rlist">{% for one in d.weaker %}<li><b>{{ one.title }}</b> <span>{% for text in one.texts %}{{ text }} {% endfor %}</span></li>{% endfor %}</ul>
+{% else %}<p class="muted">Nothing: no rule or check is removed, no outcome is milder and no limit is higher.</p>{% endif %}</section>
+{% endwith %}{% else %}<p class="rulebook">No rulebook is active now. The site is checked against {{ version }} from the moment you activate it.</p>{% endif %}
+<section aria-labelledby="h-alerts"><h2 class="sect" id="h-alerts">Alerts that close <span class="n">{{ plan.alerts|length }}</span></h2>
+{% if plan.alerts %}<ul class="plain rlist">{% for one in plan.alerts %}<li><b>{{ one.title }}</b> <span>{{ one.text }}. <span class="muted">{{ one.then }}</span></span></li>{% endfor %}</ul>
+{% else %}<p class="muted">No alert is open.</p>{% endif %}</section>
+<section aria-labelledby="h-conf"><h2 class="sect" id="h-conf">Confirmations</h2>
+<p>{% if plan.confirmed %}<b>0 of {{ plan.confirmed }} confirmation{{ plan.confirmed|pluralize }} carr{{ plan.confirmed|pluralize:"ies,y" }} over.</b>{% else %}<b>No confirmation carries over.</b>{% endif %} Members confirm all {{ plan.manual }} rules without an automatic check again under {{ version }}.</p></section>
+{% if not plan.blockers %}
+<form method="post" class="lf panel ract" novalidate>{% csrf_token %}
+  <input type="hidden" name="seen" value="{{ plan.seen }}">
+  {% if plan.must_read %}<label class="chk"><input type="checkbox" name="read" value="yes" required{% if errors.read %} aria-invalid="true" aria-describedby="e-read"{% endif %}> I have read what gets weaker and which alerts close</label>
+  {% if errors.read %}<p class="ferr" id="e-read" role="alert">{{ errors.read|join:" " }}</p>{% endif %}{% endif %}
+  <label>Why now?<input name="reason" maxlength="500" required autocomplete="off" value="{{ reason }}"{% if errors.reason %} aria-invalid="true" aria-describedby="e-reason"{% endif %}></label>
+  {% if errors.reason %}<p class="ferr" id="e-reason" role="alert">{{ errors.reason|join:" " }}</p>{% endif %}
+  <p class="hint">Everyone on the team can read this. Do not write private details.</p>
+  <div class="acts"><button class="btn pri" type="submit">Activate {{ version }}</button><a class="btn" href="{% url 'rules-version' version.pk %}">Cancel</a></div>
+</form>
+{% endif %}
+{% endblock %}

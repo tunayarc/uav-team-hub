@@ -585,6 +585,19 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - A rule with several alerts is called mended only when none is open.
   - "Not confirmed fixed" is a status of its own, counted apart in violet on the Rules page, in the light and in the banner's name. Red means broken now; such rules come first in the banner, so a phone's one line is never an unproven alert while another rule is broken (PO review).
   - On narrow bars the countdowns lose words, not size: "est." moves into the label, "Next" and "to go" go (PO review).
-  - Up to 1400 px the status light shows icons and figures without words: the top bar is full. Its accessible name always has the words.
+  - Up to 1600 px the status light shows icons and figures without words, and up to 1400 px no label either: the top bar is full. Its accessible name always has the words, and a tooltip shows them on hover and keyboard focus (PO decision, 2026-12-29).
 - **Alternatives rejected:** returning the check results from every service to every view (would change the reviewed services); a banner loaded by script.
 
+## D77. Rulebook versions: copy, edit, compare, activate, correct (2026-12-29, Milestone 3b step 9)
+
+- **Decision:**
+  - What a page showed is compared behind the guard with a fingerprint (a hash) of what is there now. An edit form covers its rule; the activation page covers the draft, the active version and the open alerts. No version column, so no migration.
+  - A stale edit form keeps what was typed but stays refused until the page is opened again. Saving twice never overwrites another admin's change.
+  - A correction changes a check in place, so an open alert stays with it. A new row would close an alert that nobody has shown to be fixed (D72). If the corrected check is met, the alert closes as "The rule was corrected".
+  - In the active version only a check's limit and number of units can change. Its type, category, measurement and capability cannot: that would remove the check under another name. Adding a check is allowed.
+  - A correction of the quote, pages, outcome (also "inferred" and "the officials decide") or checks withdraws the confirmation. Only corrections carry a reason, and the rule page lists them by it.
+  - The activation tick is also required when an alert closes that will not surely come back: one "Not confirmed fixed", one the new version does not check, or one whose limit is raised.
+  - A rule typed in the browser goes through the import's own checker.
+  - The PDF's name and SHA-256 are typed, or filled in by the browser from a local file that is never sent. So for a copied version the hash is the admin's word; the import computes it.
+  - Draft pages are for admins. The Activity page shows edits of a draft to the whole team: the rulebook is public, and the trail hides nothing.
+- **Alternatives rejected:** last save wins; a file upload; a new check row for each correction.

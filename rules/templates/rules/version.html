@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load formerrors %}
+{% block content %}
+<p class="rule-nav"><a class="go" href="{% url 'rules-versions' %}">All versions</a>
+{% if active and active.pk != version.pk %}<a class="go" href="{% if is_draft %}{% url 'rules-diff' active.pk version.pk %}{% else %}{% url 'rules-diff' version.pk active.pk %}{% endif %}">Compare with {{ active }}</a>{% endif %}
+{% if version.status == "active" %}<a class="go" href="{% url 'rules' %}">Rules with their status</a>{% endif %}</p>
+{% if is_draft %}<p class="muted">A draft: nothing is checked against it, and only admins see it.</p>
+{% elif version.status == "archived" %}<p class="muted">Archived: it stays readable and cannot be edited.</p>{% endif %}
+{% if is_admin %}
+<div class="part-acts">
+  {% if version.status != "active" %}<a class="btn pri" href="{% url 'rules-version-activate' version.pk %}">Activate{% if not is_draft %} again{% endif %}…</a>{% endif %}
+  {% if is_draft %}<a class="btn" href="{% url 'rules-rule-add' version.pk %}">Add a rule</a>
+  <a class="btn" href="{% url 'rules-version-edit' version.pk %}">Edit year and PDF</a>
+  <details class="manage"{% ferr_open "discard" %}>
+    <summary>Discard the draft</summary>
+    <form method="post" action="{% url 'rules-version-discard' version.pk %}" class="lf forms">{% csrf_token %}
+      <label>Why is it not needed?<input name="reason" maxlength="500" required autocomplete="off"{% ferr_attrs "discard" %}></label>
+      {% ferr "discard" %}
+      <p class="hint">Everyone on the team can read this. Do not write private details.</p>
+      <div class="acts"><button class="btn arm" type="submit">Discard {{ version }}</button></div>
+    </form>
+  </details>
+  {% else %}<a class="btn" href="{% url 'rules-version-copy' version.pk %}">New version from {{ version }}</a>{% endif %}
+</div>
+{% endif %}
+{% for group in groups %}
+<details class="rgroup">
+  <summary><h2 class="sect">{{ group.title }} <span class="n">{{ group.rows|length }}</span></h2></summary>
+  {% include "rules/_table.html" with no_status=True %}
+</details>
+{% empty %}
+<div class="empty"><h2>No rules</h2><p>A version without rules cannot be activated.</p></div>
+{% endfor %}
+{% endblock %}

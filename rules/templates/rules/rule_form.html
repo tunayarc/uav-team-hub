@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block content %}
+<form method="post" class="lf ruleform" data-guard novalidate>{% csrf_token %}{{ form.seen }}{{ checks.management_form }}
+  {% if form.non_field_errors or checks.non_form_errors %}<ul class="nfe" role="alert">{% for e in form.non_field_errors %}<li>{{ e }}</li>{% endfor %}{% for e in checks.non_form_errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+  {% if correcting %}{% include "logbook/_field.html" with field=form.reason %}
+  <p class="muted">Changing the text, page, outcome or a check withdraws the rule's confirmation and runs the checks. To remove the rule or a check, make a new version.</p>{% endif %}
+  {% if not rule %}{% include "logbook/_field.html" with field=form.code %}{% endif %}
+  {% include "logbook/_field.html" with field=form.quote_tr %}
+  <div class="row"><div class="lf">{% include "logbook/_field.html" with field=form.page %}</div><div class="lf">{% include "logbook/_field.html" with field=form.other_pages %}</div></div>
+  {% include "logbook/_field.html" with field=form.summary_en %}
+  {% include "logbook/_field.html" with field=form.section %}
+  {% include "logbook/_field.html" with field=form.outcome %}
+  <label class="chk">{{ form.outcome_inferred }} {{ form.outcome_inferred.label }}</label>
+  <label class="chk">{{ form.discretionary }} {{ form.discretionary.label }}</label>
+  {% if form.discretionary.errors %}<p class="ferr" id="{{ form.discretionary.auto_id }}_error" role="alert">{{ form.discretionary.errors|join:" " }}</p>{% endif %}
+  {% include "logbook/_field.html" with field=form.open_question %}
+  {% for one in checks %}
+  <fieldset class="panel lf rcheck"><legend>{% if one.is_new %}Add an automatic check{% else %}Automatic check {{ forloop.counter }}{% endif %}</legend>
+    {% if one.is_new %}<p class="muted">Without a check, a member confirms the rule by hand.</p>{% endif %}
+    {% include "logbook/_field.html" with field=one.type %}
+    <div class="lf f-mtype">{% include "logbook/_field.html" with field=one.measurement_type %}</div>
+    <div class="lf f-capability">{% include "logbook/_field.html" with field=one.capability %}</div>
+    <div class="lf f-category">{% include "logbook/_field.html" with field=one.category %}</div>
+    <div class="lf f-limit">{% include "logbook/_field.html" with field=one.limit %}</div>
+    <div class="lf f-units">{% include "logbook/_field.html" with field=one.units %}</div>
+  </fieldset>
+  {% endfor %}
+  <details class="manage"><summary>Linked requirements and capabilities</summary>
+    <div class="forms">
+      <fieldset class="rlinks"><legend>Requirements</legend>{% for box in form.requirements %}<label class="chk">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}</fieldset>
+      <fieldset class="rlinks"><legend>Capabilities</legend>{% for box in form.capabilities %}<label class="chk">{{ box.tag }} {{ box.choice_label }}</label>{% endfor %}</fieldset>
+    </div>
+  </details>
+  <div class="acts"><button class="btn pri" type="submit">{% if correcting %}Correct the rule{% elif rule %}Save rule{% else %}Add rule{% endif %}</button><a class="btn" href="{% if rule %}{% url 'rules-rule' version.pk rule.code %}{% else %}{% url 'rules-version' version.pk %}{% endif %}">Cancel</a></div>
+</form>
+{% endblock %}

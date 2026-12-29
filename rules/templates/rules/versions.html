@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+<p><a class="go" href="{% url 'rules' %}">All rules</a></p>
+{% if versions %}
+<ul class="plain rvers">
+  {% for v in versions %}
+  <li class="panel">
+    <h2><a class="go" href="{% url 'rules-version' v.pk %}">{{ v }}</a> <span class="badge">{{ v.get_status_display }}</span></h2>
+    <p class="muted">{% if v.status == "draft" %}Only admins see this draft. Nothing is checked against it.{% else %}{% if v.status == "active" %}Active since{% else %}Last activated{% endif %} {{ v.activated_at|human }} by {{ v.activated_by.full_name }}.{% endif %} {{ v.source_name }}</p>
+    <p class="rule-nav">
+      {% if active and v.pk != active.pk %}{% if v.status == "draft" %}<a class="go" href="{% url 'rules-diff' active.pk v.pk %}">What changes from {{ active }}</a>{% else %}<a class="go" href="{% url 'rules-diff' v.pk active.pk %}">What {{ active }} changed</a>{% endif %}{% endif %}
+      {% if is_admin and v.status != "draft" %}<a class="go" href="{% url 'rules-version-copy' v.pk %}">New version from {{ v }}</a>{% endif %}
+    </p>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty"><h2>No rulebook yet</h2><p>An admin imports the first one with <code>import_rules</code>.</p></div>
+{% endif %}
+{% endblock %}

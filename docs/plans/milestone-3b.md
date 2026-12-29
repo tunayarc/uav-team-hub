@@ -472,6 +472,10 @@ The version is named on the Rules page, in every banner line, in the status ligh
 
 After each step: ruff, pytest, `manage.py check` and the affected snapshots. The full design QA loop runs once, in step 10.
 
+## Later
+
+- **Late entries (D74), accepted as a known limit by Tunay on 2026-12-29.** A part change made before the inspection but recorded after it raises an alert that cannot be closed honestly. Look at it again **before the 2027 inspection**: either record when a change was really made (a migration), or let an admin close such an alert with a reason (a service change). Until then: record part changes as they are made, and before the inspection time is entered.
+
 ## Questions for you
 
 All answered with A on 2026-12-28.

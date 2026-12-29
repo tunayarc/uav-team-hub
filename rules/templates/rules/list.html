@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% block content %}
 {% if not version %}
-<div class="empty"><h2>No rulebook is active</h2><p>Nothing is checked until an admin imports a rulebook and activates it.</p></div>
+<div class="empty"><h2>No rulebook is active</h2><p>Nothing is checked until an admin imports a rulebook and activates it.</p><a class="go" href="{% url 'rules-versions' %}">Rulebook versions</a></div>
 {% else %}
 <p class="rulebook"><b>{{ version }}</b>, active since {{ version.activated_at|date:"j M Y" }}.
-{% with year=timeline.competition.stage.deadline.start_date.year %}{% if year and year != version.year %} The {{ year }} rulebook is not loaded. These are the {{ version.year }} rules.{% endif %}{% endwith %}</p>
+{% with year=timeline.competition.stage.deadline.start_date.year %}{% if year and year != version.year %} The {{ year }} rulebook is not loaded. These are the {{ version.year }} rules.{% endif %}{% endwith %} <a class="go" href="{% url 'rules-versions' %}">Rulebook versions</a></p>
 <ul class="week rsum{% if counts.unconfirmed %} four{% endif %}" aria-label="Summary">
   <li{% if counts.broken %} class="lit st-fail-c"{% endif %}><a href="?status=broken"><b>{{ counts.broken }}</b> <span>Broken</span></a></li>
   {% if counts.unconfirmed %}<li class="lit st-partial-c"><a href="?status=unconfirmed"><b>{{ counts.unconfirmed }}</b> <span>Not confirmed fixed</span></a></li>{% endif %}

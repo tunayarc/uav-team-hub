@@ -50,7 +50,7 @@ def _event_data(confirmation: Confirmation, rule: Rule) -> dict:
     return {"confirmation": confirmation.pk, "rule": rule.code, "version": str(rule.version)}
 
 
-def _withdraw(actor, rule, confirmation, reason: str, request) -> None:
+def withdraw_now(actor, rule, confirmation, reason: str, request) -> None:
     confirmation.withdrawn_at = max(timezone.now(), confirmation.confirmed_at)
     confirmation.withdrawn_by, confirmation.withdraw_reason = actor, reason
     confirmation.save(update_fields=["withdrawn_at", "withdrawn_by", "withdraw_reason"])
@@ -77,7 +77,7 @@ def confirm(actor, rule_pk, note: str, *, request=None) -> Confirmation:
         if old is not None:
             if old.confirmed_at >= rule.version.activated_at:
                 raise ValidationError(f"{old.confirmed_by.full_name} has already confirmed it.")
-            _withdraw(actor, rule, old, "The rulebook version was activated again.", request)
+            withdraw_now(actor, rule, old, "The rulebook version was activated again.", request)
         confirmation = Confirmation.objects.create(
             rule=rule, note=note, confirmed_by=actor, confirmed_at=timezone.now()
         )
@@ -105,4 +105,4 @@ def withdraw(actor, rule_pk, confirmation_pk, reason: str, *, request=None) -> N
         ).first()
         if found is None:
             raise ValidationError("That confirmation is already withdrawn. Reload the page.")
-        _withdraw(actor, rule, found, reason, request)
+        withdraw_now(actor, rule, found, reason, request)

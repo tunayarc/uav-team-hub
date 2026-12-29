@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load ui formerrors %}
 {% block content %}
-<p><a class="go" href="{% url 'rules' %}">All rules</a></p>
+<p class="rule-nav"><a class="go" href="{% if active %}{% url 'rules' %}{% else %}{% url 'rules-version' rule.version_id %}{% endif %}">All rules{% if not active %} of {{ rule.version }}{% endif %}</a>{% if can_edit %} <a class="go" href="{% url 'rules-rule-edit' rule.version_id rule.code %}">{% if draft %}Edit{% else %}Correct this rule{% endif %}</a>{% endif %}</p>
 <section class="panel rule-top" aria-label="Status">
   {% if active %}<p class="rule-st"><span class="st {{ view.tone }}"><svg class="i" aria-hidden="true"><use href="#i-{{ view.icon }}"/></svg>{{ view.label }}</span></p>
   {% else %}<p class="muted">{{ rule.version }} is not the active rulebook: nothing is checked against it.</p>{% endif %}
@@ -12,6 +12,24 @@
     {% if rule.open_question %}<div><dt>Open question</dt><dd>{{ rule.open_question }}</dd></div>{% endif %}
   </dl>
 </section>
+{% if draft and can_edit %}
+<details class="manage"{% ferr_open "remove" %}>
+  <summary>Remove from the draft</summary>
+  <form method="post" action="{% url 'rules-rule-remove' rule.version_id rule.code %}" class="lf forms">{% csrf_token %}
+    <input type="hidden" name="seen" value="{{ seen }}">
+    <label>Why does this rule go?<input name="reason" maxlength="500" required autocomplete="off"{% ferr_attrs "remove" %}></label>
+    {% ferr "remove" %}
+    <p class="hint">{{ privacy }}</p>
+    <div class="acts"><button class="btn arm" type="submit">Remove the rule</button></div>
+  </form>
+</details>
+{% endif %}
+{% for one in corrections %}
+<section class="panel rcorr" aria-label="Correction">
+  <p><b>Corrected on {{ one.event.at|human }}{% if one.event.actor %} by {{ one.event.actor.full_name }}{% endif %}.</b> {{ one.event.reason }}</p>
+  {% include "rules/_changes.html" with changes=one.changes only %}
+</section>
+{% endfor %}
 
 {% if checks %}
 <h2 class="sect" id="checks">Automatic check{{ checks|length|pluralize }} <span class="n">{{ checks|length }}</span></h2>
@@ -62,6 +80,7 @@
   {% endif %}
 </div>
 {% elif can_confirm %}
+{% if before %}{% include "rules/_before.html" %}{% endif %}
 <form method="post" action="{% url 'rules-confirm' rule.version_id rule.code %}" class="lf panel rconf">{% csrf_token %}
   <label>{% if view.confirm_label == "Confirm" %}What did you check?{% else %}Who was told, and when?{% endif %}<textarea name="note" rows="3" maxlength="1000" required{% ferr_attrs "confirm-" rule.pk %}></textarea></label>
   {% ferr "confirm-" rule.pk %}
@@ -69,6 +88,7 @@
   <div class="acts"><button class="btn pri" type="submit">{{ view.confirm_label }}</button></div>
 </form>
 {% elif active %}
+{% if before %}{% include "rules/_before.html" %}{% endif %}
 <div class="empty"><p>Nobody has confirmed this rule. A member confirms it once it is checked.</p></div>
 {% else %}
 <div class="empty"><p>Rules are confirmed in the active rulebook only.</p></div>

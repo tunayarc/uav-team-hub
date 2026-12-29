@@ -359,6 +359,14 @@ MODEL_PAGES = {
     "rules-rule",
     "rules-rule-confirm",
     "rules-rule-correct",
+    "rules-rule-corrected",
+    "rules-versions",
+    "rules-version",
+    "rules-version-new",
+    "rules-diff",
+    "rules-activate",
+    "rules-edit",
+    "rules-edit-active",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -388,6 +396,14 @@ PAGES = {
     "rules-rule": ("admin", lambda s: _alerts(s, 1, _rule_path("mass-limit"))),
     "rules-rule-confirm": ("member", lambda s: _confirmed(s, "team-size", "helmets")),
     "rules-rule-correct": ("admin", lambda s: _refiled(s)),
+    "rules-rule-corrected": ("admin", lambda s: _corrected(s)),
+    "rules-versions": ("admin", lambda s: _draft(s, "/rules/versions/")),
+    "rules-version": ("admin", lambda s: _draft(s, "/rules/versions/{new}/")),
+    "rules-version-new": ("admin", lambda s: _draft(s, "/rules/versions/{old}/copy/")),
+    "rules-diff": ("admin", lambda s: _draft(s, "/rules/versions/{old}/{new}/")),
+    "rules-activate": ("admin", lambda s: _draft(s, "/rules/versions/{new}/activate/", alerts=5)),
+    "rules-edit": ("admin", lambda s: _draft(s, "/rules/{new}/mass-limit/edit/")),
+    "rules-edit-active": ("admin", lambda s: _draft(s, "/rules/{old}/single-camera/edit/")),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -505,6 +521,48 @@ def _refiled(scene: Scene) -> str:
     part, data = parts[1]
     inventory.update_part_type(scene.admin, part.pk, {**data, "category": "other", "in_use": True})
     return _rule_path("single-camera")
+
+
+def _save_rule(scene: Scene, version, code: str, reason: str = "", **changes) -> None:
+    from rules import diff, versions
+
+    row = diff.snapshots(version)[code]
+    if "limit" in changes:
+        changes["checks"] = [{**row["checks"][0], "limit": changes.pop("limit")}]
+    seen = diff.rule_seen(version, row)
+    row = {**row, **changes}
+    versions.save_rule(scene.admin, version.pk, code, row, seen=seen, reason=reason)
+
+
+def _corrected(scene: Scene) -> str:
+    """A rule of the active version that an admin put right."""
+    from rules import services
+
+    version = services.active_version()
+    _save_rule(scene, version, "team-size", "The page was misread", page=12)
+    return _rule_path("team-size")
+
+
+def _draft(scene: Scene, path: str, alerts: int = 0) -> str:
+    """A 2027 draft from the active version: some rules changed, one removed, one added."""
+    from rules import diff, services, versions
+
+    if alerts:
+        _alerts(scene, alerts, "")
+    old = services.active_version()
+    fields = {"year": 2027, "revision": "V1", "published_on": date(2026, 12, 1)}
+    fields |= {"source_name": "2027_IHA_Yarismalari_Sartnamesi_TR_V1.pdf"}
+    new = versions.copy_version(scene.admin, old.pk, {**fields, "source_sha256": "ab" * 32})
+    _save_rule(scene, new, "mass-limit", limit="4500")
+    text = "Takım üyeleri çalışma alanında baret takmak zorundadır."
+    _save_rule(scene, new, "helmets", quote_tr=text, outcome="penalty")
+    _save_rule(scene, new, "team-size", page=14)
+    rows = diff.snapshots(new)
+    seen = diff.rule_seen(new, rows["single-camera"])
+    versions.remove_rule(scene.admin, new.pk, "single-camera", "Not in 2027", seen=seen)
+    row = {**rows["helmets"], "code": "safety-gloves", "summary_en": "Gloves at the battery."}
+    versions.add_rule(scene.admin, new.pk, row)
+    return path.format(old=old.pk, new=new.pk)
 
 
 def _client(who: str | None, scene: Scene) -> Client:
@@ -989,5 +1047,70 @@ def test_nothing_overlaps_in_the_top_bar(width, state, scene, browser, request):
         page.evaluate(LONGEST)
         found = page.evaluate(TOPBAR_OVERLAPS)
         assert not found, f"{found}"
+    finally:
+        context.close()
+
+
+@pytest.mark.parametrize("width", [390, 761, 1440])
+def test_the_status_light_says_its_words_in_a_tooltip(width, scene, browser, request):
+    """On hover and on keyboard focus; Escape hides it. A phone has no hover: the accessible
+    name says it."""
+    request.getfixturevalue("model")
+    path = _alerts(scene, 1, "/glossary/")
+    response = _client("admin", scene).get(path)
+    context = browser.new_context(viewport={"width": width, "height": 800})
+    try:
+        page = context.new_page()
+        page.route("http://testserver/**", _serve(response.content))
+        page.goto(f"http://testserver{path}")
+        light, tip = page.locator(".lights"), page.locator(".lights .tip")
+        shown = "(el) => { const r = el.getBoundingClientRect(); return r.width > 2 &&"
+        shown += " +getComputedStyle(el).opacity > 0.9 && r.left >= 0 && r.right <= innerWidth }"
+        if width == 390:
+            light.focus()
+            page.wait_for_timeout(250)
+            assert not tip.evaluate(shown)
+            assert "1 broken" in light.get_attribute("aria-label")
+            return
+        assert not tip.evaluate(shown)
+        light.hover()
+        page.wait_for_timeout(250)
+        assert tip.evaluate(shown)
+        assert "1 broken" in tip.inner_text() and "to check" in tip.inner_text()
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(250)
+        assert not tip.evaluate(shown)
+        page.mouse.move(5, 700)
+        page.focus(".newentry")
+        page.keyboard.press("Shift+Tab")
+        assert page.evaluate("document.activeElement.className") == "lights"
+        page.wait_for_timeout(250)
+        assert tip.evaluate(shown)
+    finally:
+        context.close()
+
+
+def test_the_pdf_is_read_in_the_browser(scene, browser, request, tmp_path):
+    """The name and the hash fill themselves in; the file has no field to be sent with."""
+    import hashlib
+
+    request.getfixturevalue("model")
+    path = _draft(scene, "/rules/versions/{old}/copy/")
+    response = _client("admin", scene).get(path)
+    pdf = tmp_path / "2027.pdf"
+    pdf.write_bytes(b"%PDF-1.7 test")
+    context = browser.new_context()
+    try:
+        page = context.new_page()
+        # Hashing needs a secure context, as the site has on https and on localhost.
+        page.route("https://testserver/**", _serve(response.content))
+        page.goto(f"https://testserver{path}")
+        page.set_input_files("[data-pdf] input", pdf)
+        page.wait_for_function("document.querySelector('[name=source_sha256]').value.length == 64")
+        assert page.input_value("[name=source_name]") == "2027.pdf"
+        assert (
+            page.input_value("[name=source_sha256]") == hashlib.sha256(pdf.read_bytes()).hexdigest()
+        )
+        assert page.get_attribute("[data-pdf] input", "name") is None
     finally:
         context.close()

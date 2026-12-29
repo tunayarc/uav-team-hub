@@ -14,8 +14,8 @@ from django.db import connection, connections, transaction
 from inventory import services as inventory
 from logbook import services as log
 from logbook.models import MeasurementType
-from rules import services
-from rules.models import Alert, CheckState, RuleCheck, RuleGuard
+from rules import diff, services, versions
+from rules.models import Alert, CheckState, RulebookVersion, RuleCheck, RuleGuard
 
 pytestmark = [
     pytest.mark.django_db(transaction=True),
@@ -253,3 +253,108 @@ def test_closing_an_alert_waits_for_a_save_that_breaks_the_rule_again(weight):
     one_after_the_other(lambda: put_on(weight.user, parts[2]), close)
     assert len(seen) == 1 and "Over the limit" in seen[0][0]
     assert alerts() == [alert]
+
+
+# --- the version pages (step 9) -------------------------------------------------------------
+
+
+def quietly(work, seen):
+    """Run `work`; keep what it refused, as a page would show it."""
+
+    def body():
+        try:
+            work()
+        except ValidationError as error:
+            seen.append(error.messages)
+
+    return body
+
+
+def go_live(weight, version, seen_token):
+    return lambda: versions.activate(
+        weight.admin, version.pk, "The season starts", seen=seen_token, read=True
+    )
+
+
+def test_a_page_read_before_a_breaking_save_does_not_activate(weight):
+    """The save raises an alert that the open activation page does not list."""
+    weight.weight_check(weight.active())
+    draft = weight.version(year=2027)
+    weight.weight_check(draft)
+    heavy = weight.part("Fuselage", "4100")
+    token, seen = diff.activation(draft).seen, []
+
+    one_after_the_other(
+        lambda: put_on(weight.user, heavy), quietly(go_live(weight, draft, token), seen)
+    )
+
+    assert len(seen) == 1 and "changed since you opened" in seen[0][0]
+    draft.refresh_from_db()
+    assert draft.status == "draft" and len(alerts()) == 1
+
+
+def test_a_save_that_waits_for_an_activation_is_checked_against_the_new_version(weight):
+    weight.weight_check(weight.active())
+    draft = weight.version(year=2027)
+    check = weight.weight_check(draft)
+    RuleCheck.objects.filter(pk=check.pk).update(limit=3500)
+    part = weight.part("Fuselage", "3800")
+    token = diff.activation(draft).seen
+
+    one_after_the_other(go_live(weight, draft, token), lambda: put_on(weight.user, part))
+
+    [alert] = alerts()
+    assert (alert.check_row_id, alert.raised_limit) == (check.pk, 3500)
+
+
+def test_two_admins_activate_at_the_same_moment(weight):
+    weight.weight_check(weight.active())
+    first, second = weight.version(year=2027), weight.version(year=2028)
+    weight.weight_check(first)
+    weight.weight_check(second)
+    tokens, seen = [diff.activation(one).seen for one in (first, second)], []
+
+    one_after_the_other(
+        go_live(weight, first, tokens[0]), quietly(go_live(weight, second, tokens[1]), seen)
+    )
+
+    assert len(seen) == 1 and "changed since you opened" in seen[0][0]
+    assert services.active_version() == first
+
+
+def test_a_double_click_makes_one_draft(weight):
+    source = weight.active()
+    weight.weight_check(source)
+    fields = {"year": 2027, "revision": "V1", "source_name": "a.pdf", "source_sha256": "ab" * 32}
+    seen = []
+
+    def copy():
+        versions.copy_version(weight.admin, source.pk, fields)
+
+    one_after_the_other(copy, quietly(copy, seen))
+
+    assert len(seen) == 1 and "already exists" in seen[0][0]
+    assert RulebookVersion.objects.filter(status="draft").count() == 1
+
+
+@pytest.mark.parametrize("rule_first", [True, False])
+def test_correcting_a_limit_against_a_save(weight, rule_first):
+    """The real correction, not only its lock: either order gives one alert."""
+    version = weight.active()
+    check = weight.weight_check(version)
+    part = weight.part("Fuselage", "3800")
+    code = check.rule.code
+    row = diff.snapshots(version)[code]
+    token = diff.rule_seen(version, row)
+    row = {**row, "checks": [{**row["checks"][0], "limit": "3500"}]}
+
+    def correct():
+        versions.save_rule(weight.admin, version.pk, code, row, seen=token, reason="Misread")
+
+    def save():
+        put_on(weight.user, part)
+
+    one_after_the_other(*((correct, save) if rule_first else (save, correct)))
+
+    [alert] = alerts()
+    assert (alert.raised_value, alert.raised_limit) == (3800, 3500)

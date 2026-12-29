@@ -905,6 +905,29 @@ ul.week{list-style:none;padding:0}
 .rchecks li.panel:target{box-shadow:inset 0 0 0 2px var(--brand)}
 .rchecks .manage .forms,.rconf .manage .forms{margin-top:var(--space-2)}
 div.rconf{max-width:calc(var(--measure) + 16rem)}
+.rule-nav{display:flex;flex-wrap:wrap;gap:var(--space-1) var(--space-4)}
+.rcorr{display:grid;gap:var(--space-3);margin-top:var(--space-3);max-width:calc(var(--measure) + 16rem)}
+.rvers,.rchg{gap:var(--space-3);max-width:calc(var(--measure) + 24rem)}
+.rvers li{display:grid;gap:var(--space-2);overflow-wrap:anywhere}
+.rvers h2,.rchg h3{font-size:var(--step-2)}
+.rchg h3{margin-bottom:var(--space-3)}
+.rdiff{table-layout:fixed}
+.rdiff thead th:first-child{width:9rem}
+.rdiff td{overflow-wrap:anywhere}
+.rdiff tr:last-child>*{border-bottom:0}
+.rlist{gap:var(--space-3);max-width:calc(var(--measure) + 24rem)}
+.rlist li{display:grid;grid-template-columns:15rem minmax(0,1fr);gap:0 var(--space-4);overflow-wrap:anywhere}
+.ract{margin-top:var(--space-6)}
+.lf .wrap{overflow-wrap:anywhere}
+.ruleform fieldset{margin:0;min-width:0;border:0}
+.ruleform legend{float:left;font-weight:600;font-size:var(--step-1)}
+.ruleform legend+*{clear:both}
+.rlinks{display:grid;gap:var(--space-2);padding:0}
+/* A check shows the fields its kind has; the server ignores the others. */
+.rcheck:not(:has(option:is([value=mass_max],[value=measurement_max]):checked)) :is(.f-mtype,.f-limit),
+.rcheck:not(:has(option:is([value=mass_max],[value=unit_count],[value=unchanged_since_inspection]):checked)) .f-category,
+.rcheck:not(:has(option:is([value=mass_max],[value=unit_count]):checked)) .f-units,
+.rcheck:not(:has(option[value=capability]:checked)) .f-capability{display:none}
 @media (max-width:760px){
   .rt tr{display:flex;flex-wrap:wrap;align-items:center;gap:0 var(--space-4)}
   .rt tbody th{flex-basis:100%}
@@ -912,10 +935,11 @@ div.rconf{max-width:calc(var(--measure) + 16rem)}
   .week.rsum a{padding:var(--space-3) var(--space-4)}
   .week.rsum.four{grid-template-columns:repeat(2,minmax(0,1fr))}
   .rt td{font-size:var(--step--1)}
+  .rlist li{grid-template-columns:minmax(0,1fr)}
 }
 
 /* ---- the status light and the banner (every signed-in page) --------------------- */
-.lights{display:grid;align-content:center;color:var(--ink);text-decoration:none;white-space:nowrap}
+.lights{position:relative;display:grid;align-content:center;color:var(--ink);text-decoration:none;white-space:nowrap}
 .li-l{font-size:var(--step--1);color:var(--muted);line-height:1.3}
 .li-n{display:flex;gap:var(--space-3);font-size:var(--step--1);color:var(--muted);line-height:1.6}
 .li-n>span{display:inline-flex;align-items:center;gap:var(--space-1)}
@@ -924,6 +948,8 @@ div.rconf{max-width:calc(var(--measure) + 16rem)}
 .li-n .st-fail,.li-n .st-fail b{color:var(--fail)}
 .li-n .st-partial .i{color:var(--partial)}
 .lights:hover .li-l{text-decoration:underline}
+.lights .tip{left:auto;right:0;transform:translateY(-4px)}
+.lights:hover:not(.quiet) .tip,.lights:focus-visible:not(.quiet) .tip{opacity:1;transform:none}
 .rbanner{background:var(--raised);border-top:1px solid var(--line);padding:var(--space-1) 0}
 .rbanner ul{list-style:none;margin:0;padding:0}
 .rbanner a{display:flex;align-items:center;min-height:36px;padding:var(--space-1) 28px;text-decoration:none;font-size:var(--step-0)}

@@ -16,14 +16,17 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Role
 from accounts.permissions import role_required
+from audit.actions import Action
 from audit.models import AuditEvent
 from audit.timeline import timeline
+from core.dates import short_date
 from core.formerrors import flash_form_error
 from core.text import fold
 from logbook.models import EntryType
 
-from . import confirmations, services, status
+from . import confirmations, diff, services, status
 from .forms import RuleFilterForm
+from .importer import rule_snapshot
 from .models import Alert, Confirmation, Outcome, Rule, VersionStatus
 
 HISTORY_PAGE = 20
@@ -162,12 +165,42 @@ def _history(request, view):
     return Paginator(events, HISTORY_PAGE).get_page(request.GET.get("page"))
 
 
+def _corrections(rule) -> list[dict]:
+    """What an admin put right while the version was active, newest first. Only such an edit
+    has a reason (D77)."""
+    events = AuditEvent.objects.select_related("actor").filter(
+        action=Action.RULE_UPDATE, target_type="rules.rule", target_id=str(rule.pk)
+    )
+    events = list(events.exclude(reason=""))
+    types = diff.type_labels() if events else {}
+    return [{"event": one, "changes": diff.changes(one.before, one.after, types)} for one in events]
+
+
+def _confirmed_before(rule) -> dict | None:
+    """The last confirmation of the same rule under another version. It does not count."""
+    last = (
+        Confirmation.objects.filter(rule__code=rule.code, withdrawn_at__isnull=True)
+        .exclude(rule__version=rule.version_id)
+        .select_related("rule__version", "confirmed_by")
+        .first()
+    )
+    if last is None:
+        return None
+    return {
+        "version": last.rule.version,
+        "by": last.confirmed_by.full_name,
+        "on": short_date(timezone.localdate(last.confirmed_at)),
+        "same": last.rule.quote_tr == rule.quote_tr,
+    }
+
+
 @role_required(Role.VIEWER)
 @require_GET
 def rule_page(request, version: int, code: str):
     view = _view_of(request, version, code)
     rule = view.rule
     active = rule.version.status == VersionStatus.ACTIVE
+    draft = rule.version.status == VersionStatus.DRAFT
     page = _history(request, view)
     earlier = Confirmation.objects.filter(rule=rule).select_related("confirmed_by", "withdrawn_by")
     if view.confirmation:
@@ -195,6 +228,13 @@ def rule_page(request, version: int, code: str):
             "capabilities": list(rule.capabilities.all()),
             "can_confirm": active and not view.checks and request.user.has_role(Role.MEMBER),
             "can_close": active and request.user.is_app_admin,
+            "draft": draft,
+            "can_edit": (active or draft) and request.user.is_app_admin,
+            "seen": diff.rule_seen(rule.version, rule_snapshot(rule)) if draft else "",
+            "corrections": _corrections(rule),
+            "before": _confirmed_before(rule)
+            if active and not view.checks and view.confirmation is None
+            else None,
             "privacy": confirmations.PRIVACY,
             "page": page,
             "days": timeline(page.object_list, request.user),

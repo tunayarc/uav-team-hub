@@ -73,6 +73,11 @@ def lower_first(text: str) -> str:
     return text[:1].lower() + text[1:]
 
 
+def title_of(code: str) -> str:
+    """The code in words, as the page's heading: "Mass limit"."""
+    return code.replace("-", " ").capitalize()
+
+
 def pages_of(rule: Rule) -> list[str]:
     """The quote's page and the others, in order: ["34", "61"]."""
     others = [page for page in rule.other_pages.split(", ") if page]
@@ -299,8 +304,7 @@ class RuleView:
 
     @property
     def title(self) -> str:
-        """The code in words, as the page's heading: "Mass limit"."""
-        return self.rule.code.replace("-", " ").capitalize()
+        return title_of(self.rule.code)
 
     @property
     def url(self) -> str:
