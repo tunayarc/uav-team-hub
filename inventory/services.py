@@ -26,6 +26,7 @@ from django.utils import timezone
 from accounts.models import Role
 from arch.models import Node
 from audit.actions import Action
+from audit.models import AuditEvent
 from audit.services import record
 from core.csvfile import to_csv
 from core.documents import check_pdf, stored_document
@@ -448,12 +449,16 @@ def create_part_type(actor, data: dict, specs: str = "", *, request=None) -> Par
 
 
 def update_part_type(actor, pk, data: dict, specs: str = "", *, request=None) -> PartType:
-    """Replace the fields and specs of a part type. An unchanged save writes nothing."""
+    """Replace the fields and specs of a part type. An unchanged save writes nothing.
+
+    The mass stays as it is unless `data` names it: "Edit part" does not, `set_mass` does."""
     _require_member(actor)
     rows = parse_specs(specs)
     with _write():
         part = _locked_part(actor, pk)
         fields = _clean_part(data, keep_node=part.pa_node_id)
+        if "mass_g" not in data:
+            del fields["mass_g"]
         _check_name_free(fields["name"], fields["revision"], exclude=part.pk)
         _check_units_allow(part, fields)
         before = part_snapshot(part, _spec_rows(part))
@@ -475,6 +480,54 @@ def update_part_type(actor, pk, data: dict, specs: str = "", *, request=None) ->
         )
         rules.recheck("inventory", event)
     return part
+
+
+def set_mass(actor, pk, value, *, request=None) -> PartType:
+    """What one unit weighed. Empty takes a wrong value back: the part is not weighed then.
+    An unchanged save writes nothing."""
+    _require_member(actor)
+    mass = clean_mass(value)
+    with _write():
+        part = _locked_part(actor, pk)
+        if mass is None and part.mass_g is None:
+            raise ValidationError({"mass_g": "Enter the mass in grams, like 1500 or 36.5."})
+        if mass == part.mass_g:
+            return part
+        before = _num(part.mass_g)
+        part.mass_g, part.updated_by = mass, actor
+        part.save(update_fields=["mass_g", "updated_by", "updated_at"])
+        event = record(
+            actor=actor,
+            action=Action.PART_TYPE_EDIT,
+            target=part,
+            before={"mass_g": before},
+            after={"mass_g": _num(mass)},
+            request=request,
+        )
+        rules.recheck("inventory", event)
+    return part
+
+
+def mass_event(part: PartType) -> AuditEvent | None:
+    """The change that gave the part its present mass: who entered it, and when."""
+    if part.mass_g is None:
+        return None
+    events = AuditEvent.objects.select_related("actor").filter(
+        target_type=PartType._meta.label_lower,
+        target_id=str(part.pk),
+        after__has_key="mass_g",
+    )
+    return events.order_by("-pk").first()
+
+
+def aircraft_mass_text(part: PartType, units: Iterable[Unit]) -> str:
+    """Such as "2 on the aircraft: 2 × 210 g = 420 g"; empty when there is nothing to add up."""
+    count = sum(unit.status == Status.ON_AIRCRAFT for unit in units)
+    if part.mass_g is None or not count:
+        return ""
+    one = grams(part.mass_g)
+    total = one if count == 1 else f"{count} × {one} = {grams(part.mass_g * count)}"
+    return f"{count} on the aircraft: {total}"
 
 
 def _check_units_allow(part: PartType, fields: dict) -> None:
@@ -849,6 +902,11 @@ def parts_to_verify(parts):
 def grams(value: Decimal) -> str:
     """ "1,840 g", or "1,840.5 g" when there is a decimal. The space never breaks."""
     return f"{value.quantize(Decimal('0.1')):,f}".removesuffix(".0") + "\u00a0g"
+
+
+def grams_input(value: Decimal) -> str:
+    """As it is typed into a field: "1840.5"."""
+    return _num(value)
 
 
 def kilograms(value: Decimal) -> str:

@@ -3,7 +3,7 @@
   <h3><a href="{{ card.url }}">{{ card.part }}</a></h3>
   <p class="part-meta">{{ card.part.manufacturer|default:"Manufacturer unknown" }} · {{ card.mass }}</p>
   {% if card.image %}<img src="{% url 'photo' 'part' card.image.pk 'thumb' %}" width="400" height="300" alt="{{ card.alt }}"{% if forloop.counter > 3 %} loading="lazy"{% endif %}>{% endif %}
-  {% if card.missing %}<p><span class="badge pending">To verify: {{ card.missing|join:", " }}</span></p>{% endif %}
+  {% if card.missing %}<p>{% if card.part.mass_g is None %}<a class="verify" href="{{ card.url }}#mass"><span class="badge pending">To verify: {{ card.missing|join:", " }}</span><span class="sr"> of {{ card.part }}</span></a>{% else %}<span class="badge pending">To verify: {{ card.missing|join:", " }}</span>{% endif %}</p>{% endif %}
   <p class="part-units">{{ card.units }}{% if card.documents %} · {{ card.documents }} document{{ card.documents|pluralize }}{% endif %}</p>
   {% if not card.part.in_use %}<p class="part-off">Not in use: {{ card.part.not_in_use_note }}</p>{% endif %}
 </li>

@@ -106,8 +106,10 @@ class PartForm(forms.Form):
     in_use = forms.BooleanField(label="In use", required=False, initial=True)
     not_in_use_note = _text("Why is it not in use?", NOT_IN_USE_LENGTH, required=False)
 
-    def __init__(self, *args, keep_node=None, **kwargs):
+    def __init__(self, *args, keep_node=None, adding=True, **kwargs):
         super().__init__(*args, **kwargs)
+        if not adding:
+            del self.fields["mass_g"]  # it has its own section on the part page
         nodes = Node.objects.live().filter(layer__key="pa").order_by("order")
         choices = [(str(n.pk), n.label) for n in nodes if not n.is_container or n == keep_node]
         if keep_node and keep_node.retired_at:

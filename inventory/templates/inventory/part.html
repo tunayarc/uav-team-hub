@@ -23,12 +23,42 @@
 {% block content %}
 <dl class="facts part-facts">
   <div><dt>Manufacturer</dt><dd>{{ part.manufacturer|default:"Unknown" }}</dd></div>
-  <div><dt>Mass per unit</dt><dd>{{ mass }}</dd></div>
   <div><dt>Physical element</dt><dd>{% if node_url %}<a class="chip" href="{{ node_url }}"><span class="ly ly-pa" aria-hidden="true">PA</span>{{ part.pa_node.label }}</a>{% elif part.pa_node %}{{ part.pa_node.label }} (retired){% else %}Not linked yet{% endif %}</dd></div>
   <div><dt>Datasheet link</dt><dd>{% if part.datasheet_url %}<a class="go" href="{{ part.datasheet_url }}" target="_blank" rel="noopener noreferrer">Datasheet · {{ datasheet_host }} ↗</a>{% else %}None{% endif %}</dd></div>
   <div><dt>In use</dt><dd>{% if part.in_use %}Yes{% else %}No: {{ part.not_in_use_note }}{% endif %}</dd></div>
   {% if part.notes %}<div class="wide"><dt>Notes</dt><dd>{{ part.notes|linebreaksbr }}</dd></div>{% endif %}
 </dl>
+
+<h2 class="sect" id="mass">Mass</h2>
+{% if part.mass_g is not None %}
+<ul class="mtypes docs">
+  <li>
+    <span><b>{{ mass }}</b> <span class="hint">one unit{% if mass_event %} · {% if mass_event.actor %}Entered by {{ mass_event.actor.full_name }}{% else %}Imported{% endif %}, {{ mass_event.at|human }}{% endif %}</span>{% if mass_total %}<br>{{ mass_total }}{% endif %}</span>
+    {% if can_edit %}
+    <details class="manage"{% ferr_open "mass" %}>
+      <summary>Change<span class="sr"> the mass</span></summary>
+      <form method="post" action="{% url 'inventory-mass' part.pk %}" class="lf forms">{% csrf_token %}
+        <label>Mass of one unit (g)<input name="mass_g" inputmode="decimal" maxlength="20" autocomplete="off" value="{{ mass_value }}"{% if form_errors.mass %}{% ferr_attrs "mass" %}{% else %} aria-describedby="mass-hint"{% endif %}></label>{% ferr "mass" %}
+        <p class="hint" id="mass-hint">What one unit weighed on a scale, with the cables and connectors it flies with. Empty it if the value was wrong.</p>
+        <div class="acts"><button class="btn sm" type="submit">Save<span class="sr"> the mass</span></button></div>
+      </form>
+    </details>
+    {% endif %}
+  </li>
+</ul>
+{% else %}
+<p class="muted">Not weighed yet.</p>
+{% if can_edit %}
+<details class="adder" id="mass-add"{% ferr_open "mass" %}>
+  <summary class="btn">Add the mass</summary>
+  <form method="post" action="{% url 'inventory-mass' part.pk %}" class="lf panel">{% csrf_token %}
+    <label>Mass of one unit (g)<input name="mass_g" inputmode="decimal" maxlength="20" autocomplete="off" required{% if form_errors.mass %}{% ferr_attrs "mass" %}{% else %} aria-describedby="mass-hint"{% endif %}></label>{% ferr "mass" %}
+    <p class="hint" id="mass-hint">What one unit weighed on a scale, with the cables and connectors it flies with.</p>
+    <div class="acts"><button class="btn" type="submit">Save<span class="sr"> the mass</span></button></div>
+  </form>
+</details>
+{% endif %}
+{% endif %}
 
 <h2 class="sect" id="units">Units <span class="n">{{ units|length }}</span></h2>
 {% if units %}

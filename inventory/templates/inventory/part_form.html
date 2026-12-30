@@ -7,7 +7,7 @@
   {% include "logbook/_field.html" with field=form.make %}
   <div class="rev">{% include "logbook/_field.html" with field=form.revision %}</div>
   {% include "logbook/_field.html" with field=form.manufacturer %}
-  {% include "logbook/_field.html" with field=form.mass_g %}
+  {% if not part %}{% include "logbook/_field.html" with field=form.mass_g %}{% endif %}
   {% include "logbook/_field.html" with field=form.pa_node %}
   {% include "logbook/_field.html" with field=form.datasheet_url %}
   {% include "logbook/_field.html" with field=form.specs %}

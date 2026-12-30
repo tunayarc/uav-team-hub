@@ -127,6 +127,9 @@ def part_page(request, pk: int):
             ],
             "part": part,
             "mass": mass,
+            "mass_value": "" if part.mass_g is None else services.grams_input(part.mass_g),
+            "mass_event": services.mass_event(part),
+            "mass_total": services.aircraft_mass_text(part, units),
             "missing": services.to_verify(part),
             "units": units,
             "documents": documents,
@@ -210,11 +213,6 @@ def _initial(part: PartType) -> dict:
     fields = ("category", "name", "make", "revision", "manufacturer", "datasheet_url", "notes")
     return {
         **{name: getattr(part, name) for name in fields},
-        "mass_g": (
-            ""
-            if part.mass_g is None
-            else services.grams(part.mass_g).removesuffix("\u00a0g").replace(",", "")
-        ),
         "pa_node": part.pa_node_id or "",
         "specs": "\n".join(f"{row.key}: {row.value}" for row in part.specs.all()),
         "in_use": part.in_use,
@@ -226,8 +224,9 @@ def _initial(part: PartType) -> dict:
 def edit_part(request, pk: int):
     part = _live_part(pk)
     if request.method != "POST":
-        return _render_form(request, PartForm(initial=_initial(part), keep_node=part.pa_node), part)
-    form = PartForm(request.POST, keep_node=part.pa_node)
+        form = PartForm(initial=_initial(part), keep_node=part.pa_node, adding=False)
+        return _render_form(request, form, part)
+    form = PartForm(request.POST, keep_node=part.pa_node, adding=False)
     if not form.is_valid():
         return _render_form(request, form, part, status=400)
     try:
@@ -273,6 +272,22 @@ def delete_part(request, pk: int):
         return redirect(f"{part_url(part.pk)}#part-del")
     messages.success(request, f"Deleted {part}. It stays in the Activity history.")
     return redirect("inventory")
+
+
+@role_required(Role.MEMBER)
+@require_POST
+def set_mass(request, pk: int):
+    part = _live_part(pk)
+
+    def action():
+        saved = services.set_mass(
+            request.user, part.pk, request.POST.get("mass_g", ""), request=request
+        )
+        if saved.mass_g is None:
+            return f"Removed the mass of {saved}."
+        return f"Saved the mass of {saved}: {services.grams(saved.mass_g)}."
+
+    return _act(request, part.pk, "mass", "mass", action)
 
 
 @role_required(Role.MEMBER)

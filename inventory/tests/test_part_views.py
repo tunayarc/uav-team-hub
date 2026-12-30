@@ -57,6 +57,7 @@ def posts(s, photo, pdf):
         ("new", url("new"), part_form()),
         ("edit", url("edit", part), part_form(category="battery", name="Renamed")),
         ("delete", url("delete", s.other.pk), {"reason": "Added twice"}),
+        ("mass", url("mass", part), {"mass_g": "1240"}),
         ("unit-add", url("unit-add", part), {"status": "spare"}),
         ("unit-move", url("unit-move", part, unit), {"status": "ground"}),
         ("unit-edit", url("unit-edit", part, unit), {"label": "#9"}),
@@ -286,6 +287,7 @@ def test_server_set_fields_are_not_taken_from_the_request(member_client, member,
 @pytest.mark.parametrize(
     "name, data, key, message",
     [
+        ("mass", {"mass_g": "1,500"}, "mass", "Enter the mass in grams"),
         ("unit-add", {"status": "spare", "label": "#1"}, "unit-add", "already has a unit"),
         ("unit-move", {"status": "nowhere"}, "unit-{unit}-move", "Choose where the unit is."),
         ("unit-edit", {"label": ""}, "unit-{unit}-edit", "Give a label."),

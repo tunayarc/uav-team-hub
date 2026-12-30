@@ -18,6 +18,7 @@ urlpatterns = [
     re_path(PART + r"\Z", views.part_page, name="inventory-part"),
     re_path(PART + r"edit/\Z", views.edit_part, name="inventory-edit"),
     re_path(PART + r"delete/\Z", views.delete_part, name="inventory-delete"),
+    re_path(PART + r"mass/\Z", views.set_mass, name="inventory-mass"),
     re_path(PART + r"units/add/\Z", views.add_unit, name="inventory-unit-add"),
     re_path(child("units", "unit_pk", "move"), views.move_unit, name="inventory-unit-move"),
     re_path(child("units", "unit_pk", "edit"), views.edit_unit, name="inventory-unit-edit"),

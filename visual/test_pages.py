@@ -328,6 +328,7 @@ EQUIPPED_PAGES = {
     "inventory-filtered",
     "inventory-over",
     "inventory-part",
+    "inventory-unweighed",
     "inventory-edit",
     "components",
 }
@@ -395,6 +396,7 @@ PAGES = {
     "inventory-filtered": ("admin", "/inventory/?category=battery"),
     "inventory-over": ("admin", lambda s: _overweight(s, "/inventory/?status=on_aircraft")),
     "inventory-part": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/"),
+    "inventory-unweighed": ("admin", lambda s: f"/inventory/{_seed_part_pk('i2')}/"),
     "inventory-new": ("admin", "/inventory/new/"),
     "inventory-edit": ("admin", lambda s: f"/inventory/{_seed_part_pk()}/edit/"),
     "components": ("admin", "/inventory/components/"),
@@ -455,10 +457,10 @@ def _photo_entry_pk() -> int:
     return LogEntry.objects.get(title="Failsafe bench test").pk
 
 
-def _seed_part_pk() -> int:
+def _seed_part_pk(key: str = "i6") -> int:
     from inventory.models import PartType
 
-    return PartType.objects.get(seed_key="i6").pk
+    return PartType.objects.get(seed_key=key).pk
 
 
 def _overweight(scene: Scene, path: str) -> str:
