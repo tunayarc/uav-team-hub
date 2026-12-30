@@ -8,10 +8,13 @@
 </nav>
 <div id="more" class="menu sheet" popover>
   <div class="sheet-nav">
-  {% for item in nav_items %}{% if not item.tab %}
+  {% for item in nav_items %}{% if not item.tab and not item.minor %}
   <a class="menu-i" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{{ item.label }}{% if item.icon == "rules" and rule_status.version %} <small class="muted">{{ rule_status.version }}</small>{% endif %}</a>
   {% endif %}{% endfor %}
   <a class="menu-i" href="{% url 'architecture' %}#progress"><svg class="i" aria-hidden="true"><use href="#i-pass"/></svg>Progress</a>
+  {% for item in nav_items %}{% if item.minor %}
+  <a class="menu-i" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg>{{ item.label }}</a>
+  {% endif %}{% endfor %}
   </div>
   {% include "_account_menu.html" with menu_id="s" %}
 </div>

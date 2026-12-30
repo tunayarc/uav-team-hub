@@ -15,6 +15,7 @@
   <section class="layerhead" aria-labelledby="layer-h">
     <h2 id="layer-h">{{ layer.question|default:layer.name }}</h2>
     {% if layer.guide_question %}<p class="lq">{{ layer.guide_question }}</p>{% endif %}
+    <div class="lmore">
     <details class="guide">
       <summary>This layer in the books</summary>
       <dl>
@@ -23,6 +24,8 @@
         {% if layer.guide_reading %}<div><dt>Boxes and arrows</dt><dd>{{ layer.guide_reading }}</dd></div>{% endif %}
       </dl>
     </details>
+    <a href="{% url 'glossary' %}">Glossary</a>
+    </div>
   </section>
 
   <form method="get" action="{% url 'architecture' %}" class="filters inline open" data-auto data-swap="#dia-data,#details,#elements,.ltabs" aria-label="Filter by owner">

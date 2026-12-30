@@ -108,6 +108,12 @@ def test_a_label_with_markup_renders_inert(viewer_client, imported):
     assert "\\u003C/script\\u003E" in html  # the diagram data, escaped by json_script
 
 
+def test_architecture_links_to_the_glossary(viewer_client, imported):
+    html = viewer_client.get(reverse("architecture")).content.decode()
+    layer = html.split('class="layerhead"')[1].split("</section>")[0]
+    assert '<a href="/glossary/">Glossary</a>' in layer
+
+
 def test_glossary_lists_the_terms(viewer_client, imported):
     response = viewer_client.get(reverse("glossary"))
 

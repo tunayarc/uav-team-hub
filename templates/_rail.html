@@ -1,8 +1,13 @@
 <nav class="rail" aria-label="Main">
   <ul>
-    {% for item in nav_items %}
+    {% for item in nav_items %}{% if not item.minor %}
     <li><a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} title="{{ item.label }}"><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg><span>{{ item.label }}</span></a></li>
-    {% endfor %}
+    {% endif %}{% endfor %}
   </ul>
+  <div class="railfoot">
+  {% for item in nav_items %}{% if item.minor %}
+  <a href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %} title="{{ item.label }}"><svg class="i" aria-hidden="true"><use href="#i-{{ item.icon }}"/></svg><span>{{ item.label }}</span></a>
+  {% endif %}{% endfor %}
   <button class="railtoggle" type="button" aria-expanded="true" aria-label="Collapse the menu" title="Collapse or expand the menu ([)"><svg class="i" aria-hidden="true"><use href="#i-rail"/></svg><span>Collapse</span></button>
+  </div>
 </nav>
