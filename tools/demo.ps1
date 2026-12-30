@@ -277,7 +277,12 @@ try {
     while (-not $server.HasExited) { Start-Sleep -Milliseconds 500 }
     Write-Host "The site stopped by itself:`n$((Get-Content -LiteralPath (Join-Path $Folder 'site.log') -Tail 15) -join "`n")"
 } finally {
-    foreach ($name in @($saved.Keys)) { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+    foreach ($name in @($saved.Keys)) {
+        # Not SetEnvironmentVariable with $null: PowerShell passes '', and PowerShell 7 then
+        # keeps an empty variable, which would win over .env.
+        if ($null -eq $saved[$name]) { Remove-Item -LiteralPath "Env:$name" -ErrorAction SilentlyContinue }
+        else { [Environment]::SetEnvironmentVariable($name, $saved[$name]) }
+    }
     Pop-Location
     if (Test-Path -LiteralPath $Folder) {
         Remove-Demo $Folder
