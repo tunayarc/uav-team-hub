@@ -64,6 +64,10 @@ python manage.py runserver
 
 Then open http://127.0.0.1:8000/. The rules are a draft until an admin activates them: see [The rulebook](#the-rulebook).
 
+### Show it to the team
+
+`.\tools\demo.ps1` (Windows) runs the site from a temporary copy of the data, for this laptop and, on its hotspot, for phones. Your database, uploads and `.env` are only read. `-LaptopOnly` skips the phones; `-Clean` removes everything a crashed demo left. What to show, and a checklist for phones: [`docs/DEMO.md`](docs/DEMO.md).
+
 ### The model and the starting progress
 
 `import_model` loads the four layers, their elements, flows, requirements and glossary from `data/model.json`. Run it again whenever the file changes: it updates what changed, retires what left the file (nothing is deleted), keeps owners and ticks, and writes one audit event. With an unchanged file it prints "No changes." and writes nothing. `--actor you@metu.edu.tr` records an admin as the one who ran it; without it the event says "system".
@@ -282,7 +286,8 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `docs/design/`: the design directions, the palette solver and the token generator.
 - `visual/`: the Playwright snapshot tests and their baselines.
 - `PRODUCT.md`: product context for design tools (points to `SPEC.md` and `docs/DESIGN.md`).
-- `var/`: local runtime data, not in git: the database, `var/media/` (uploaded photos; `MEDIA_ROOT` in `.env` moves it) and `var/tmp/` (large uploads while they arrive).
+- `tools/demo.ps1`: the demo on a copy; `accounts/demo.py` takes the real passwords out of that copy and refuses any other database.
+- `var/` (`VAR_DIR` moves it): local runtime data, not in git: the database, `var/media/` (uploaded photos; `MEDIA_ROOT` in `.env` moves it) and `var/tmp/` (large uploads while they arrive).
 - `core/images.py`: the photo pipeline. Every upload is checked and re-encoded as WebP with no metadata (EXIF, GPS); the original is never kept.
 - `core/backup.py`: `backup` and `restore_backup`. `core/csvfile.py`: every CSV file, with the formula guard.
 - `core/dates.py`: how dates and times read (local time, Northern Cyprus: `Asia/Famagusta`).

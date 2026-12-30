@@ -31,7 +31,7 @@ SITE_ENV = site_env.check(env.str("SITE_ENV", default=""), ALLOWED_HOSTS)
 
 # Local runtime data (SQLite database, uploaded media, collected static files).
 # Kept together under var/ so a backup is one directory; ignored by git.
-VAR_DIR = BASE_DIR / "var"
+VAR_DIR = Path(env.str("VAR_DIR", default=str(BASE_DIR / "var")))
 VAR_DIR.mkdir(exist_ok=True)
 
 # Application definition

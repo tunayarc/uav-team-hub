@@ -86,7 +86,7 @@ export PYTHONUTF8=1                          # PowerShell: $env:PYTHONUTF8 = "1"
 pip install -r requirements.txt
 pip install -r requirements-dev.txt          # development: Playwright snapshot tests
 python -m playwright install chromium        # once, for `pytest visual`
-cp .env.example .env                         # then edit .env
+cp .env.example .env                         # then edit .env; SITE_ENV=local is required
 python manage.py migrate
 python manage.py createcachetable             # rate-limit counters (database cache); idempotent
 python manage.py import_model data/model.json
@@ -98,6 +98,7 @@ python manage.py runserver
 python manage.py backup                      # database and uploads into one verified archive (var/backups)
 python manage.py restore_backup <zip> --to <empty folder>   # never over the live data; steps in README
 python manage.py export_log <clone> [--init] [--commit] [--push]   # the mirror for the paper; never this repository
+powershell -File tools/demo.ps1 [-LaptopOnly] [-Clean]   # the demo, on a copy (docs/DEMO.md)
 pytest
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image

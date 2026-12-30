@@ -761,3 +761,12 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** `DEBUG` cannot tell a laptop from a server: a server with `DEBUG=True` is exactly the mistake to catch. Without a default, a forgotten value stops the site instead of relaxing it.
 - **Error pages** are drawn without the request, so no context processor asks the database; they still work when the database is what failed. They follow the device's light or dark theme, not the account's.
 - **Alternatives rejected:** `local` as the default (a server that forgot it would run with a laptop's settings); a separate settings module per place (two files that drift apart).
+
+## D96. The demo runs on a copy that no real password opens (2026-12-30, Milestone 7a)
+
+- **Decision:** `tools/demo.ps1` restores a fresh backup into a temporary folder and runs Django's own server from there, with `DEBUG` off and every setting only in that process. In the copy `prepare_demo` takes away every real password and session and adds four demo accounts with random passwords.
+- **Why:** phones reach the laptop over plain `http`, so anything typed can be read. A copy also means that nobody can spoil the real data while trying things.
+- **The guard:** `prepare_demo` works only in a folder with the script's marker file that also holds the database and `MEDIA_ROOT` in use, and never in the code folder.
+- **Addresses:** the site listens on the hotspot's address only, never on all of them. On the laptop alone it uses `127.0.0.2`: cookies ignore the port, so on `127.0.0.1` the demo would sign you out of the real site.
+- **The firewall rule** is the only step with administrator rights: this program, this address and port, from the hotspot's network. Its helper removes it when the script ends, however it ends; `-Clean` removes it after a restart of the computer.
+- **Alternatives rejected:** the real database with a "demo mode" (one mistake reaches real data); a tunnel service (an account, and the data leaves the laptop); a self-signed certificate (every phone shows a warning).
