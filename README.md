@@ -181,6 +181,36 @@ It is safe while the site is running. One run writes one `uav-hub-<date and time
 
 On a new computer, set the project up first ([Run it locally](#run-it-locally)) as far as `.env`, with the old `.env` if you have it, then start at step 2. Try a restore once every few months: it changes nothing on the live site as long as `.env` stays the same.
 
+### The export for the paper
+
+`export_log` writes a readable copy of the project into its **own** git repository (`uav-team-log`): one Markdown file per log entry, its photos, and CSV tables of test results, inventory, components and progress. The site stays the source: nothing is ever read back.
+
+**That repository is meant to become public one day, with its whole history.** So:
+
+- An entry is exported only if its author, or an admin, ticked **Include in the export** on its form. It is off by default. The command says how many entries it left out.
+- No names, e-mails, notes, serial numbers or datasheets are exported. Names in a text and faces in a photo cannot be found by a program: check them before you tick the box.
+- What was exported once stays in that repository's history, even if the entry is deleted here.
+- Before it is made public, work through [`docs/GOING_PUBLIC.md`](docs/GOING_PUBLIC.md).
+
+**Once:** make a new, empty, **private** repository, clone it outside this folder, then:
+
+```bash
+python manage.py export_log ../uav-team-log --init     # marks the clone and writes the first files
+```
+
+**Every time:**
+
+```bash
+python manage.py export_log ../uav-team-log                    # writes files, commits nothing
+git -C ../uav-team-log diff                                    # read what would be published
+python manage.py export_log ../uav-team-log --commit           # commits, under a neutral name
+python manage.py export_log ../uav-team-log --commit --push    # and pushes; never by force
+```
+
+With unchanged data it changes nothing. It refuses this repository, any folder that is not its own clone, and a file somebody changed by hand. `--actor <admin email>` names you on the Activity page.
+
+The CSV files use commas and UTF-8. If Excel puts a whole row into one column (Turkish settings), use **Data → From Text/CSV** instead of a double-click.
+
 ## Accounts
 
 - **First admin:** `python manage.py createsuperuser`. It asks for an `@metu.edu.tr` email, first and last name, department code (e.g. `EEE`) and a password of at least 10 characters. This account is approved, has the `admin` role and can sign in straight away.
@@ -232,6 +262,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `arch/`: the system model (layers, elements, flows, requirements, glossary), `import_model` (`importer.py`), the owner services, and the Architecture and Glossary pages (`page.py` builds the page state).
 - `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). `checks.py` holds the five check types, `services.py` runs them (`recheck`), raises and clears alerts and activates a version. `versions.py` copies, edits and corrects versions, `diff.py` compares two and lists what an activation changes. Its concurrency tests need PostgreSQL: they are skipped on SQLite.
 - `score/`: the score. `formulas.py` is the rulebook's formula as pure functions, `values.py` reads our values, `advice.py` tries the steps, `flights.py` and `scenarios.py` score a flight or a scenario, `compare.py` puts them side by side. `rules` never imports it.
+- `export/`: the export for the paper. `files.py` builds what leaves the app, `mirror.py` checks the clone, writes the difference, commits and pushes; `export_log` is the command. It has no tables.
 - `progress/`: the progress rail (phases, steps, ticks), its services, `import_seed` (`seed.py`) and the rail's write views.
 - `static/js/arch.js`: the layer diagram and the one-tap tick on the Architecture page only.
 - `templates/`: site-wide templates: `base.html` and the shell parts (`_topbar`, `_phases`, `_rail`, `_tabbar`, `_titleblock`, `_icons`).
@@ -241,5 +272,6 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `PRODUCT.md`: product context for design tools (points to `SPEC.md` and `docs/DESIGN.md`).
 - `var/`: local runtime data, not in git: the database, `var/media/` (uploaded photos; `MEDIA_ROOT` in `.env` moves it) and `var/tmp/` (large uploads while they arrive).
 - `core/images.py`: the photo pipeline. Every upload is checked and re-encoded as WebP with no metadata (EXIF, GPS); the original is never kept.
+- `core/backup.py`: `backup` and `restore_backup`. `core/csvfile.py`: every CSV file, with the formula guard.
 - `core/dates.py`: how dates and times read (local time, Northern Cyprus: `Asia/Famagusta`).
 - `docs/design/fonts.py`: cuts the font files to the weights in use (design-time tool, see DESIGN.md §10).

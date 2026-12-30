@@ -63,6 +63,7 @@ class Action(models.TextChoices):
     SCENARIO_CREATE = "scenario.create", "Saved a scenario"
     SCENARIO_DELETE = "scenario.delete", "Deleted a scenario"
     MEDIA_SWEEP = "media.sweep", "Removed orphan files"
+    EXPORT_RUN = "export.run", "Ran the export"
 
 
 # Changes that must say why (SPEC 3). `audit.services.record` refuses them

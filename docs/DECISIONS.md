@@ -736,3 +736,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Rows are sorted in Python. The component list is too, on its page as well: databases order Turkish letters differently.
 - **A test marks every text column of the database** and fails when a column that is not on the list reaches a file.
 - **Alternatives rejected:** refusing to export when a text holds an address (one entry would stop the whole mirror); looking for people's names in the text (it cannot be done reliably, so the form asks the author to check).
+
+## D93. How the export writes into its clone (2026-12-30, Milestone 6)
+
+- **Decision:**
+  - `.uav-export.json` marks the clone and lists every file of the last run with its SHA-256. The command changes and removes only these files, and stops before writing when one was changed by hand.
+  - It refuses this repository, a folder in or above it, its worktrees, and any clone that shares a remote with it. `--init` marks a clone once, and only an empty one.
+  - Commits carry the name "UAV Team Hub export" and an address that cannot exist, and their messages hold only counts. The command warns when another commit in the clone carries a person's address.
+  - `--commit` and `--push` are separate; a push is never forced. Every run that changes, commits or pushes something new writes one audit event, `export.run`.
+- **Why:** a commit publishes its author's e-mail, and deleting by folder could remove somebody's own file.
+- **Alternatives rejected:** a Python git library (a new dependency; `git` is there); emptying the folder and writing it again (loses files that are not ours).
