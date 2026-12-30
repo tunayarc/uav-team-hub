@@ -18,6 +18,7 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
 - Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
 - Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
+- Milestone 6 (export and backup): `backup` and `restore_backup`, the export for the paper (`export_log`) with its choice per log entry, and the test results as CSV. The real export repository is created when the team starts using the site.
 - Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
 
 ## Run it locally
@@ -188,21 +189,29 @@ On a new computer, set the project up first ([Run it locally](#run-it-locally)) 
 **That repository is meant to become public one day, with its whole history.** So:
 
 - An entry is exported only if its author, or an admin, ticked **Include in the export** on its form. It is off by default. The command says how many entries it left out.
-- No names, e-mails, notes, serial numbers or datasheets are exported. Names in a text and faces in a photo cannot be found by a program: check them before you tick the box.
+- **Inventory, components and progress are always exported**, whatever is ticked: every part's name, manufacturer, unit counts and mass, and every step of the progress rail. Once the repository is public, **competitors can read them**, old versions too.
+- No people's names, e-mails, notes, serial numbers or datasheets are exported. Names in a text and faces in a photo cannot be found by a program: check them before you tick the box.
 - What was exported once stays in that repository's history, even if the entry is deleted here.
 - Before it is made public, work through [`docs/GOING_PUBLIC.md`](docs/GOING_PUBLIC.md).
 
-**Once:** make a new, empty, **private** repository, clone it outside this folder, then:
+**Once, when the team starts using the site:**
+
+1. On GitHub, make a new **private** repository `uav-team-log`. Add nothing to it: no README, no `.gitignore`, no licence. (A file made there is a commit under your own name and address.)
+2. Clone it beside this folder, not inside it, and let the command mark it:
 
 ```bash
+git clone https://github.com/<owner>/uav-team-log.git ../uav-team-log
 python manage.py export_log ../uav-team-log --init     # marks the clone and writes the first files
 ```
+
+3. Go on with "Every time". From then on only `export_log` writes to it: a commit made by hand would publish its author's address.
 
 **Every time:**
 
 ```bash
 python manage.py export_log ../uav-team-log                    # writes files, commits nothing
-git -C ../uav-team-log diff                                    # read what would be published
+git -C ../uav-team-log add --intent-to-add .                   # so that the next line shows new files too
+git -C ../uav-team-log diff                                    # read what would be published; open new photos in images/
 python manage.py export_log ../uav-team-log --commit           # commits, under a neutral name
 python manage.py export_log ../uav-team-log --commit --push    # and pushes; never by force
 ```

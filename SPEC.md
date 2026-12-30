@@ -127,6 +127,7 @@ The database is the source of truth; the GitHub repo is a readable, versioned co
 - **M** Each log entry has a choice **"Include in the export"**: off by default, set by whoever may edit the entry, audited. Nothing of an entry without it is exported: no text, photo or test result. The command prints how many entries it left out.
 - **M** No person's name, e-mail, audit data, deleted entry or free-text note of the inventory or progress rail is exported.
 
+- Inventory, components and progress are always exported, with part names and masses (PO decision 2026-12-30, D94).
 - **S** Management command `export_log <dir>` writes:
   - `log/YYYY/YYYY-MM-DD-<slug>-<id>.md` per included entry, with YAML front-matter (id, title, date, type, subteam, flight, lang, capabilities, measurements, other values, configuration, model element) and the text;
   - `images/<entry-id>/…` copies of the included entries' images;
@@ -239,7 +240,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 
 4. **Project log and test analysis.** *(Done 2026-12-08, pending Tunay's review in the browser.)* First, before the log forms: a form that fails after a redirect shows its message next to that form, where the page lands, not only at the top of the page (found in the Milestone 3 design QA; WCAG 3.3.1). Then `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** *(Done 2026-12-28, pending Tunay's review in the browser.)* Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.
-6. **Export and backup.** `export_log`, CSV exports, `backup`. Tests.
+6. **Export and backup.** *(Done 2026-12-30, pending Tunay's review in the browser. The real `uav-team-log` repository is created when the team starts using the site; the analyses' part of the export comes with Milestone 8.)* `export_log`, CSV exports, `backup`. Tests.
 7. **Preparing for the server.** This milestone prepares everything and **deploys nothing**: the server comes later, only after Tunay has shown the site to the team and they agree (PO decision 2026-12-30). Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17). A per-user rate limit on write requests (e.g. 60 a minute), and the reverse proxy's real client IP setting (trusted `X-Forwarded-For`), so rate limits and the audit IP see the user's address, not the proxy's.
 8. **Analyses and simulations.** Records, private large files, polar plots and overlays, export rules (§10d). Tests.
 

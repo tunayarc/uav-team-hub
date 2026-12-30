@@ -1,6 +1,6 @@
 # Milestone 6: export and backup (SPEC §10, §11; D45, D63)
 
-Status: **approved by Tunay, 2026-12-30**, with the five recommendations and the changes listed at the end. No new dependency: Python's `sqlite3`, `zipfile`, `hashlib` and `csv`, plus the installed `git`.
+Status: **done 2026-12-30** (QA: `docs/design/qa/2026-12-30-milestone-6.md`). Approved by Tunay, 2026-12-30, with the five recommendations and the changes listed at the end. No new dependency: Python's `sqlite3`, `zipfile`, `hashlib` and `csv`, plus the installed `git`.
 
 ## Backup: `python manage.py backup`
 
@@ -87,4 +87,5 @@ Changes he added to the plan:
 - The choice per entry, and an export fit for the public from the first commit.
 - No free-text notes of the inventory or the progress rail in the CSVs.
 - Milestone 7 prepares the server and deploys nothing (SPEC §12).
+- After commit 5: inventory, components and progress are always exported, and the README says what that shows competitors; Download CSV on Test analysis keeps every live entry; the real `uav-team-log` is created only when the team starts using the site, so commit 6 tried the export with a temporary clone (D94).
 - The checklist `docs/GOING_PUBLIC.md`, for the export and for this repository. A checklist only: no history is changed.

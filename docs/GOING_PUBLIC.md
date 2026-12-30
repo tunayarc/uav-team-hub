@@ -22,6 +22,7 @@ Nothing here has been done yet, and no history has been changed. Rewriting histo
 - [ ] Every photo in the history has been looked at: faces, screens, papers, number plates, places. Photos carry no GPS, but a picture can show where it was taken.
 - [ ] Everyone who can be recognised in a photo agrees.
 - [ ] Entries that were deleted or taken out of the export later are still in the history. Decide about each one.
+- [ ] `data/*.csv` hold the whole inventory, with masses, and the whole progress rail, whatever was ticked on log entries. The team accepts that competitors read them, in every old version too.
 - [ ] `data/*.csv`: part names, manufacturers, and the steps the team added to the progress rail contain nothing private.
 - [ ] Nothing gives away what the team wants to keep from competitors before the competition.
 - [ ] The licence covers texts, data and photos (for example CC BY 4.0), not only code.

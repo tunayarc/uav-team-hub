@@ -70,7 +70,9 @@
     button.className = "capchip";
     const name = document.createElement("span");
     name.textContent = label.firstChild.textContent.trim();
-    const full = select.dataset.full || name.textContent;
+    // The spoken name must contain the visible one, or voice control cannot find the button.
+    const seen = name.textContent, long = select.dataset.full || "";
+    const full = long.toLowerCase().includes(seen.toLowerCase()) ? long : seen;
     const paint = (say) => {
       const state = STATES.find((s) => s[0] === select.value) || STATES[0];
       button.dataset.state = state[1];

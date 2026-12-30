@@ -746,3 +746,11 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - `--commit` and `--push` are separate; a push is never forced. Every run that changes, commits or pushes something new writes one audit event, `export.run`.
 - **Why:** a commit publishes its author's e-mail, and deleting by folder could remove somebody's own file.
 - **Alternatives rejected:** a Python git library (a new dependency; `git` is there); emptying the folder and writing it again (loses files that are not ours).
+
+## D94. What stays open to readers of the export and of the CSV (2026-12-30, Milestone 6)
+
+- **Decision (Tunay):**
+  - Inventory, components and progress are always exported, with part names and masses. Competitors can read them once the repository is public; the README and the checklist say so.
+  - **Download CSV** on Test analysis holds the results of every live entry, included in the export or not: only signed-in, approved people reach it.
+  - `uav-team-log` is created when the team starts using the site, not before.
+- **Why:** the paper needs the parts and masses, and the team can already see every result in the app.
