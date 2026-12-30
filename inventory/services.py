@@ -8,8 +8,6 @@ unit, photo or document is always looked up through its part.
 Reads look only at live rows.
 """
 
-import csv
-import io
 import re
 from collections import Counter
 from collections.abc import Iterable, Iterator
@@ -29,6 +27,7 @@ from accounts.models import Role
 from arch.models import Node
 from audit.actions import Action
 from audit.services import record
+from core.csvfile import to_csv
 from core.documents import check_pdf, stored_document
 from core.images import check_batch, process_upload, stored_files
 from core.text import clean_line, clean_lines, fold
@@ -1000,34 +999,22 @@ def component_list() -> ComponentList:
     return result
 
 
-def csv_text(value: str) -> str:
-    """A text cell that a spreadsheet will not run as a formula."""
-    if value.lstrip()[:1] in ("=", "+", "-", "@") or value[:1] in ("\t", "\r", "\n"):
-        return f"'{value}"
-    return value
-
-
 def components_csv(components: ComponentList) -> str:
-    """The component list as CSV, with a BOM so that Excel reads the Turkish letters."""
-    out = io.StringIO()
-    writer = csv.writer(out)
-    writer.writerow(
-        ["Group", "Category", "Part", "Manufacturer", "Make", "Revision"]
-        + [f"Units: {label}" for label in Status.labels]
-        + ["Mass per unit (g)", "Mass on aircraft (g)"]
-    )
+    """The component list as CSV (core.csvfile)."""
+    header = ["Group", "Category", "Part", "Manufacturer", "Make", "Revision"]
+    header += [f"Units: {label}" for label in Status.labels]
+    header += ["Mass per unit (g)", "Mass on aircraft (g)"]
     groups = (("On aircraft", components.on_aircraft), ("Ground equipment", components.ground))
-    for group, rows in groups:
-        for row in rows:
-            part = row.part
-            texts = [part.name, part.manufacturer, part.get_make_display(), part.revision]
-            writer.writerow(
-                [group, part.get_category_display()]
-                + [csv_text(text) for text in texts]
-                + [row.counts[status] for status in Status.values]
-                + [_num(part.mass_g), _num(row.mass_on_aircraft_g)]
-            )
-    return "﻿" + out.getvalue()
+    rows = [
+        [group, part.get_category_display(), part.name, part.manufacturer]
+        + [part.get_make_display(), part.revision]
+        + [row.counts[status] for status in Status.values]
+        + [_num(part.mass_g), _num(row.mass_on_aircraft_g)]
+        for group, found in groups
+        for row in found
+        for part in [row.part]
+    ]
+    return to_csv(header, rows)
 
 
 def _live_images() -> Prefetch:

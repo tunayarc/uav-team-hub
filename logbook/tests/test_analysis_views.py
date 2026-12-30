@@ -1,5 +1,7 @@
 """The Test analysis page and its admin panels."""
 
+import csv
+import io
 from datetime import date
 
 import pytest
@@ -97,3 +99,54 @@ def test_a_bad_type_shows_its_error_inside_the_form(admin_client_app):
     )
     assert 'class="ferr"' in response.content.decode()
     assert not MeasurementType.objects.filter(label="x").exists()
+
+
+def _rows(client) -> list[list[str]]:
+    response = client.get(reverse("analysis-csv"))
+    assert response.status_code == 200
+    assert response["Content-Type"] == "text/csv; charset=utf-8"
+    assert response["Content-Disposition"].startswith('attachment; filename="test-results-')
+    assert response.content.startswith(b"\xef\xbb\xbf")
+    return list(csv.reader(io.StringIO(response.content.decode("utf-8-sig"))))
+
+
+def test_the_csv_has_one_row_per_result_oldest_first(
+    viewer_client, member, tested, entry_data, cap
+):
+    day = date(2026, 12, 2)
+    gone = services.create_entry(member, entry_data(type="test", date=day), [(cap("fs"), "failed")])
+    services.delete_entry(member, gone.pk, "Twice")
+    services.create_entry(
+        member,
+        entry_data(type="test", date=day, title="=Uçuş ğış", is_flight=True, configuration="-B"),
+        [(cap("fs"), "partial"), (cap("to"), "success")],
+    )
+
+    header, *rows = _rows(viewer_client)
+
+    assert header[1:] == [
+        "Date",
+        "Title",
+        "Flight",
+        "Configuration",
+        "Capability",
+        "Capability name",
+        "Result",
+    ]
+    assert [(r[1], r[2], r[3], r[4], r[5], r[7]) for r in rows] == [
+        ("2026-12-01", "Run 1", "no", "airframe Rev B", "fs", "success"),
+        ("2026-12-02", "Run 2", "no", "airframe Rev B", "fs", "success"),
+        ("2026-12-02", "'=Uçuş ğış", "yes", "'-B", "to", "success"),
+        ("2026-12-02", "'=Uçuş ğış", "yes", "'-B", "fs", "partial"),
+        ("2026-12-03", "Run 3", "no", "airframe Rev B", "fs", "success"),
+    ]
+
+
+def test_the_csv_link_shows_once_there_are_results(viewer_client, imported):
+    assert "Download CSV" not in viewer_client.get(reverse("analysis")).content.decode()
+
+
+def test_the_csv_needs_a_signed_in_approved_person(client, pending):
+    assert client.get(reverse("analysis-csv")).status_code == 302
+    client.force_login(pending)
+    assert client.get(reverse("analysis-csv")).status_code == 302

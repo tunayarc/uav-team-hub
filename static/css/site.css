@@ -360,6 +360,7 @@ p.muted+.adder{margin-top:12px}
 .docs b{font-weight:600}
 .docs .go{margin-left:auto}
 .list-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.list-acts+.tblwrap{margin-top:16px}
 .tbl.comp th[scope=row]{font-weight:600}
 .tbl.comp td{font-variant-numeric:tabular-nums}
 .total{margin-top:12px}

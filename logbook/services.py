@@ -23,6 +23,7 @@ from accounts.models import Role
 from arch.models import Capability, Node
 from audit.actions import Action
 from audit.services import record
+from core.csvfile import to_csv
 from core.images import check_batch, process_upload, stored_files
 from core.text import detect_language, fold
 from rules import services as rules
@@ -739,6 +740,28 @@ def capability_stats(rules: TestRules | None = None) -> list[CapStat]:
             )
         )
     return stats
+
+
+def results_csv(results=None) -> str:
+    """One row per capability result, oldest first (SPEC §7). `results`: a queryset of
+    `CapabilityResult`; by default those of every live entry."""
+    if results is None:
+        results = CapabilityResult.objects.filter(entry__deleted_at__isnull=True)
+    found = sorted(
+        results.select_related("entry", "capability"),
+        key=lambda r: (r.entry.date, r.entry_id, r.capability.order, r.capability_id),
+    )
+    header = ["Entry", "Date", "Title", "Flight", "Configuration"]
+    header += ["Capability", "Capability name", "Result"]
+    return to_csv(
+        header,
+        (
+            [r.entry_id, r.entry.date.isoformat(), r.entry.title]
+            + ["yes" if r.entry.is_flight else "no", r.entry.configuration]
+            + [r.capability.key, r.capability.label, r.result]
+            for r in found
+        ),
+    )
 
 
 @dataclass(frozen=True)

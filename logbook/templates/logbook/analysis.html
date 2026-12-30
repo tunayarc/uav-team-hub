@@ -14,6 +14,7 @@
 
 <h2 class="sect" id="caps">Capabilities <span class="n">{{ stats|length }}</span></h2>
 <p class="rule-line">Verified means <b>{{ rules.verified_streak }} {% if rules.verified_streak == 1 %}success{% else %}successes{% endif %} in a row</b>, counting back from the latest attempt. A partial result or a failure ends the run.</p>
+{% if attempts %}<p class="list-acts"><a class="btn" href="{% url 'analysis-csv' %}">Download CSV<span class="sr"> of every test result</span></a></p>{% endif %}
 <div class="tblwrap">
 <table class="tbl an">
   <thead><tr><th scope="col">Capability</th><th scope="col">Attempts</th><th scope="col">Rate</th><th scope="col">In a row</th><th scope="col">First success</th><th scope="col">Last attempt</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>

@@ -12,8 +12,10 @@ from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Prefetch, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import Role
@@ -401,6 +403,16 @@ def analysis(request):
             ],
         },
     )
+
+
+@role_required(Role.VIEWER)
+@require_GET
+def results_csv(request):
+    body = services.results_csv()
+    response = HttpResponse(body, content_type="text/csv; charset=utf-8")
+    name = f"test-results-{timezone.localdate():%Y-%m-%d}.csv"
+    response["Content-Disposition"] = f'attachment; filename="{name}"'
+    return response
 
 
 def _admin_post(request, key, form, action):

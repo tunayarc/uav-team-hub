@@ -14,6 +14,7 @@ urlpatterns = [
         name="log-photo-delete",
     ),
     path("analysis/", views.analysis, name="analysis"),
+    path("analysis/results.csv", views.results_csv, name="analysis-csv"),
     path("analysis/rule/", views.change_rule, name="analysis-rule"),
     path("analysis/types/add/", views.add_type, name="analysis-type-add"),
     path("analysis/types/<int:pk>/edit/", views.edit_type, name="analysis-type-edit"),

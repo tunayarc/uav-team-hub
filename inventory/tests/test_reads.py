@@ -10,6 +10,7 @@ from django.utils import timezone
 
 from audit.models import AuditEvent
 from audit.targets import describe, describe_changes, describe_phrases
+from core.csvfile import csv_text
 from core.search import search
 from inventory import services
 from inventory.models import PartType
@@ -191,7 +192,7 @@ def test_the_csv_has_a_bom_and_one_row_per_part(components):
     "text", ["=1+1", "+1", "-1", "@SUM(A1)", "\t=1", "\r=1", "  =1+1", "\n=1", " =1"]
 )
 def test_a_cell_that_could_be_a_formula_is_quoted(text):
-    assert services.csv_text(text) == f"'{text}"
+    assert csv_text(text) == f"'{text}"
 
 
 def test_a_formula_in_a_part_name_reaches_the_csv_quoted(make_part, make_unit):
@@ -201,7 +202,7 @@ def test_a_formula_in_a_part_name_reaches_the_csv_quoted(make_part, make_unit):
 
     row = list(csv.reader(io.StringIO(text)))[1]
     assert row[2] == '\'=HYPERLINK("https://evil.example")'
-    assert services.csv_text("Şarj cihazı 3-6S") == "Şarj cihazı 3-6S"
+    assert csv_text("Şarj cihazı 3-6S") == "Şarj cihazı 3-6S"
 
 
 # --- the filters and the model's parts --------------------------------------------------------
