@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui formerrors %}
+{% block content %}
+<p class="muted">Saved by {{ scenario.created_by.get_full_name }}, {{ scenario.created_at|human }}. A scenario never changes, and keeps the limits it was judged by. Its total is against the best of the others saved with it.</p>
+<p class="slinks"><a class="go" href="{% url 'score-compare' %}?show=s{{ scenario.pk }}&amp;against=s{{ scenario.pk }}#columns">Compare</a> <a class="go" href="{% url 'score-scenario-new' %}?from={{ scenario.pk }}">{% if member %}Copy and change{% else %}Try other values{% endif %}</a></p>
+{% include "score/_result.html" %}
+<details class="rgroup">
+  <summary><h2 class="sect">Our values and the limits</h2></summary>
+  <ul class="plain svals">
+    {% for label, value, given in values %}<li><b>{{ label }}</b><span>{{ value }} {% include "score/_origin.html" with origin=given.origin %}</span><span class="muted">{{ given.source }}</span></li>{% endfor %}
+    {% for label, value, source in limits %}<li><b>{{ label }}</b><span>{{ value }} <span class="muted">rulebook</span></span><span class="muted">{{ source }}</span></li>{% endfor %}
+  </ul>
+</details>
+{% if may_delete %}
+<details class="manage"{% ferr_open "scenario-" scenario.pk %}>
+  <summary>Delete scenario</summary>
+  <form method="post" action="{% url 'score-scenario-delete' scenario.pk %}" class="lf">{% csrf_token %}
+    <label>Reason for deleting<input name="reason" required maxlength="500" autocomplete="off" placeholder="e.g. Saved with the wrong payload"{% ferr_attrs "scenario-" scenario.pk ".delete" %}></label>{% ferr "scenario-" scenario.pk ".delete" %}
+    <div class="acts"><button class="btn danger" type="submit">Delete</button></div>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

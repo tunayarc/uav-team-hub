@@ -679,3 +679,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The payload is read from the inventory only when exactly two payload units of the same mass are on the aircraft (p. 27). Otherwise it is missing and the note says why; a member's estimate still stands in.
 - **Alternatives rejected:** the parts sum as data when every filed part is weighed (D84: it cannot see a part nobody filed); trusting a weighing below the parts sum.
 
+## D86. Scenarios, flight scores and Compare (2026-12-30, Milestone 3c step 7)
+
+- **Decision:**
+  - A scenario stores everything the formula takes: our values, the success of each task, take-off and landing per task, detection, penalties, the best of the others and the five limits. Its values are written once; no service changes them. A copy is judged by the version active when it is saved.
+  - A value left as the form showed it keeps its origin; a changed one is "entered by hand". The server works out again what the form started from; it does not believe the browser about an origin.
+  - A flight takes its times, setup time, drops and results from its own entry only. Box, empty mass and payload come from our values when the entry has none, and the page says which. Today's Task 1 values never zero a flight that flew only Task 2.
+  - `f8` not logged or Partial counts as a success and is said so. Take-off and landing not logged are assumed autonomous, and the score with a manual one is shown.
+  - Compare has one field for all columns. Each column is still judged by its own rulebook's formula and limits.
+- **Alternatives rejected:** storing totals (they are computed from stored values and a formula that cannot change); hidden form fields that carry each origin.
+

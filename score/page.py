@@ -116,26 +116,28 @@ class Row:
     open: str  # "S1": V7 leaves this open
 
 
-def _rows(task, values, base, preset) -> list[Row]:
-    rows = []
+def rows(task, ours: dict, others: dict) -> list[Row]:
+    """`ours`: by term code, anything with `value` and `origin`. `others`: by quantity of the
+    field, (value, where from)."""
+    found = []
     for term in task.terms:
-        ours = values[term.code]
+        own = ours.get(term.code)
         field = "setup" if term.code.startswith("setup") else term.code
-        other = base.get((field, preset))
-        rows.append(
+        value, basis = others.get(field, (None, ""))
+        found.append(
             Row(
                 name=TERM_NAMES[term.code],
-                ours=amount(term.code, ours.value),
-                origin=ours.origin,
-                others=amount(field, other.value) if other else "",
-                basis=other.status if other else "",
+                ours=amount(term.code, own.value) if own else "",
+                origin=own.origin if own else "",
+                others=amount(field, value),
+                basis=basis,
                 points=points(term.points),
                 weight=number(term.weight),
                 why=WHY.get(term.why, ""),
                 open=OPEN.get(term.code, ""),
             )
         )
-    return rows
+    return found
 
 
 # What a step changes -> the quantity of the others it is compared with.
@@ -221,6 +223,11 @@ def build(formula: ScoreFormula, version, values: dict[str, OwnValue], preset: s
             f"{number(loaded)} g is over the {number(limits.mass_g)} g limit: "
             "eliminated (pp. 34, 61)."
         )
+    others = {
+        quantity: (row.value, row.status)
+        for (quantity, slot), row in base.items()
+        if slot == preset
+    }
     tasks = []
     for name, task in (("Task 1", total.task1), ("Task 2", total.task2)):
         tasks.append(
@@ -229,7 +236,7 @@ def build(formula: ScoreFormula, version, values: dict[str, OwnValue], preset: s
                 "points": points(task.points),
                 "maximum": number(task.maximum),
                 "factor": number(task.factor) if task.factor != 1 else "",
-                "rows": _rows(task, values, base, preset),
+                "rows": rows(task, values, others),
             }
         )
     video = values["video"]

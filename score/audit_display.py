@@ -1,9 +1,11 @@
 """How changes of the score's values read on the Activity page (ScoreConfig.ready)."""
 
+from django.urls import reverse
+
 from audit.actions import Action
 from audit.targets import Phrase, Target
 
-from .models import UNITS, BaseValue, Basis, Estimate, Quantity, Slot
+from .models import UNITS, BaseValue, Basis, Estimate, Quantity, Scenario, Slot
 
 
 def _label(quantity: str) -> str:
@@ -82,6 +84,34 @@ def describe_phrases(events):
     return result
 
 
+def describe_scenarios(ids, viewer):
+    rows = Scenario.objects.filter(pk__in=[int(one) for one in ids if one.isdigit()])
+    return {
+        str(row.pk): Target(
+            f"scenario {row.name}",
+            None if row.deleted_at else reverse("score-scenario", args=[row.pk]),
+        )
+        for row in rows
+    }
+
+
+def describe_scenario_changes(events):
+    return {
+        event.pk: [("Rulebook", "–", event.after["rulebook"])]
+        for event in events
+        if event.after and "rulebook" in event.after
+    }
+
+
+def describe_scenario_phrases(events):
+    return {
+        event.pk: Phrase(
+            "saved the" if event.action == Action.SCENARIO_CREATE else "deleted the", tag="Score"
+        )
+        for event in events
+    }
+
+
 def register() -> None:
     from audit import targets
 
@@ -93,3 +123,7 @@ def register() -> None:
         targets.register(label, target)
         targets.register_changes(label, changes)
         targets.register_phrases(label, describe_phrases)
+    label = Scenario._meta.label_lower
+    targets.register(label, describe_scenarios)
+    targets.register_changes(label, describe_scenario_changes)
+    targets.register_phrases(label, describe_scenario_phrases)

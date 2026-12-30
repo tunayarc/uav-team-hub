@@ -75,14 +75,20 @@ def _from_log(quantity: str, row, note: str = ""):
     return row.value, (_logged(row),), note
 
 
-def _box(found):
+def box_volume(found) -> Decimal | None:
+    """Litres of the cylinder, from the two measurements; None without both."""
     diameter, length = found.get("box_diameter"), found.get("box_length")
     if not diameter or not length or diameter.value <= 0 or length.value <= 0:
         return None
     litres = round(PI * (diameter.value / 2) ** 2 * length.value / 10**6, 3)
-    if litres <= 0:
+    return litres if litres > 0 else None
+
+
+def _box(found):
+    if (litres := box_volume(found)) is None:
         return None
-    return litres, (_logged(diameter), _logged(length)), "Cylinder from diameter and length."
+    sources = (_logged(found["box_diameter"]), _logged(found["box_length"]))
+    return litres, sources, "Cylinder from diameter and length."
 
 
 def _mass(weighing, estimate: Estimate | None) -> OwnValue:

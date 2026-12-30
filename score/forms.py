@@ -1,10 +1,19 @@
-"""One form for every value of ours that the log and the inventory do not give."""
+"""The estimate form of the Score page, and the form of a scenario."""
 
 from django import forms
 from django.db import transaction
 
 from . import services
-from .models import NOTE_LENGTH, UNITS, Quantity
+from .models import (
+    FIELD_VALUES,
+    NAME_LENGTH,
+    NOTE_LENGTH,
+    OUR_NUMBERS,
+    UNITS,
+    Origin,
+    Quantity,
+)
+from .scenarios import Given, Values
 
 YES_NO = [("", "Not set"), ("1", "Yes"), ("0", "No")]
 
@@ -94,3 +103,114 @@ class EstimateForm(forms.Form):
                 if services.set_estimate(actor, quantity, value, note, request=request):
                     saved += 1
         return saved
+
+
+# --- a scenario ----------------------------------------------------------------------------------
+
+YES_NO_FIELDS = {
+    # quantity: (label, choices). "" is allowed where "not known" means something.
+    "task1": ("Task 1", [("1", "Succeeds"), ("0", "Fails")]),
+    "task2": ("Task 2", [("1", "Succeeds"), ("0", "Fails")]),
+    "autonomous1": ("Task 1 take-off and landing", YES_NO[1:]),
+    "autonomous2": ("Task 2 take-off and landing", YES_NO[1:]),
+    "detected": ("Target detection", [("1", "Shown"), ("0", "Not shown")]),
+    "pole1": ("Pole passed inside, Task 1", [("0", "No"), ("1", "Yes")]),
+    "pole2": ("Pole passed inside, Task 2", [("0", "No"), ("1", "Yes")]),
+}
+CONTROL = [("", "Not logged"), ("1", "Autonomous"), ("0", "Manual")]
+DETECTION = [("", "Not logged"), ("1", "Shown"), ("0", "Not shown")]
+
+
+class ScenarioForm(forms.Form):
+    """Every value of a scenario, ours and the field's. A value left as it was keeps where it
+    is from; a changed one is "entered by hand"."""
+
+    name = forms.CharField(label="Name", required=False, max_length=NAME_LENGTH)
+    note = forms.CharField(label="Note", required=False, max_length=NOTE_LENGTH)
+
+    def __init__(self, ours: Values, field: Values, conduct_max, data=None):
+        super().__init__(data, auto_id="s-%s")
+        self.start_ours, self.start_field, self.conduct_max = ours, field, conduct_max
+        for quantity in OUR_NUMBERS:
+            self._number(quantity, Quantity(quantity).label, UNITS[quantity], ours.get(quantity))
+        for quantity, (label, choices) in YES_NO_FIELDS.items():
+            given = ours.get(quantity)
+            shown = "" if given is None else plain(given.value)
+            if quantity.startswith("autonomous"):
+                choices = CONTROL
+            elif quantity == "detected":
+                choices = DETECTION
+            self.fields[quantity] = forms.ChoiceField(
+                label=label, choices=choices, initial=shown, required=False
+            )
+        self._number("conduct", "Conduct penalty", "points", ours.get("conduct"))
+        for quantity in FIELD_VALUES:
+            name = f"field_{quantity}"
+            self._number(name, Quantity(quantity).label, UNITS[quantity], field.get(quantity))
+
+    def _number(self, name, label, unit, given):
+        field = forms.CharField(label=f"{label} ({unit})", required=False, max_length=20)
+        field.initial = "" if given is None else plain(given.value)
+        field.widget.attrs |= {"inputmode": "decimal", "autocomplete": "off"}
+        self.fields[name] = field
+
+    def group(self, names):
+        return [self[name] for name in names]
+
+    def our_numbers(self):
+        return self.group(OUR_NUMBERS)
+
+    def outcomes(self):
+        return self.group([*YES_NO_FIELDS, "conduct"])
+
+    def field_numbers(self):
+        return self.group([f"field_{name}" for name in FIELD_VALUES])
+
+    @property
+    def outcomes_open(self) -> bool:
+        return any(name in self.errors for name in (*YES_NO_FIELDS, "conduct"))
+
+    def _wrong(self, name, message):
+        self.add_error(name, message)
+        self.fields[name].widget.attrs |= {
+            "aria-invalid": "true",
+            "aria-describedby": f"s-{name}-e",
+        }
+
+    def clean(self):
+        data = super().clean()
+        ours = {}
+        for quantity in (*OUR_NUMBERS, *YES_NO_FIELDS, "conduct"):
+            if quantity not in data:
+                continue
+            try:
+                number = services.clean_estimate(quantity, data[quantity])
+                if quantity == "conduct" and number is not None and number > self.conduct_max:
+                    most = f"{self.conduct_max.normalize():f}"
+                    raise services.ValidationError(f"The conduct penalty is 0 to {most} points.")
+            except services.ValidationError as error:
+                self._wrong(quantity, error.messages)
+                continue
+            if number is not None:
+                ours[quantity] = self._given(self.start_ours.get(quantity), number)
+        field = {}
+        for quantity in FIELD_VALUES:
+            name = f"field_{quantity}"
+            try:
+                number = services.clean_estimate(quantity, data.get(name))
+                if number is None:
+                    raise services.ValidationError("Enter the best value of the others.")
+                if number == 0 and quantity == Quantity.SETUP:
+                    raise services.ValidationError("Enter a number above 0.")
+            except services.ValidationError as error:
+                self._wrong(name, error.messages)
+                continue
+            field[quantity] = self._given(self.start_field.get(quantity), number)
+        self.ours, self.field = ours, field
+        return data
+
+    @staticmethod
+    def _given(start, number):
+        if start is not None and start.value == number:
+            return start
+        return Given(number, Origin.MANUAL)

@@ -1,0 +1,4 @@
+<tr>
+  <th scope="row">{{ row.label }}{% if row.others %}<span class="muted">Others {{ row.others }} {% include "score/_origin.html" with origin=row.basis %}</span>{% endif %}</th>
+  {% for cell in row.cells %}<td data-label="{{ cell.column }}"><span{% if cell.bad %} class="sover"{% endif %}>{{ cell.text }}</span>{% if cell.origin %} {% include "score/_origin.html" with origin=cell.origin %}{% endif %}{% if cell.sub %}<span class="muted">{{ cell.sub }}</span>{% endif %}</td>{% endfor %}
+</tr>

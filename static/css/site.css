@@ -1060,6 +1060,21 @@ p.sover .i{flex:none;width:20px;height:20px}
 .svals .go{margin-right:var(--space-3)}
 .sform{max-width:calc(var(--measure) + 24rem)}
 .sform .row{align-items:start}
+.slinks{display:flex;flex-wrap:wrap;gap:0 var(--space-5);margin:var(--space-3) 0}
+.slinks a{display:inline-flex;align-items:center;min-height:44px}
+.sform{margin:var(--space-4) 0}
+.sform h2{font-size:var(--step-1)}
+.cmp{table-layout:fixed;margin-bottom:var(--space-4)}
+.cmp tbody th{font-weight:600}
+.cmp th .muted,.cmp td .muted{display:block;font-weight:400;font-size:var(--step--1)}
+.cmp td,.cmp th{overflow-wrap:anywhere}
+.cmpform{max-width:none}
+.picks{gap:0;max-width:calc(var(--measure) + 24rem)}
+.picks li{display:grid;gap:var(--space-1);padding:var(--space-3) 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.picks .chk{min-height:44px}
+.picks .slinks{margin:0}
+.cmpbar{display:flex;flex-wrap:wrap;gap:var(--space-3) var(--space-4);align-items:end}
+.cmpbar label{min-width:14rem}
 @media (max-width:760px){
   .svals li{grid-template-columns:minmax(0,1fr) auto}
   .svals li>:last-child{grid-column:1/-1}

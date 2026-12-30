@@ -1,6 +1,7 @@
-"""Changing the score's base values (admins) and our estimates (members), audited (SPEC §10c).
+"""Changing the score's base values (admins), our estimates and saved scenarios (members),
+audited (SPEC §10c).
 
-Neither takes `RuleGuard`: rules writes take it first, so nothing here can wait for one while
+None takes `RuleGuard`: rules writes take it first, so nothing here can wait for one while
 holding a row that it needs. A quantity's numbers must stay in order across several rows, which
 no constraint can check, so every write locks all rows of the quantity first.
 """
@@ -9,17 +10,21 @@ from decimal import Decimal, InvalidOperation
 
 from django.contrib.auth import get_user_model
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import transaction
+from django.db import IntegrityError, transaction
+from django.utils import timezone
 
 from accounts.models import Role
 from audit.actions import Action
 from audit.services import record
 from core.text import clean_line
+from rules.models import RulebookVersion, ScoreFormula, VersionStatus
 
+from . import scenarios
 from .models import (
     DIVISORS,
     FIELDS,
     HIGHER_IS_BETTER,
+    NAME_LENGTH,
     NOTE_LENGTH,
     OWN_QUANTITIES,
     SOURCE_LENGTH,
@@ -27,6 +32,9 @@ from .models import (
     Basis,
     Estimate,
     Quantity,
+    Scenario,
+    ScenarioValue,
+    Side,
 )
 
 VIDEO_MAX = 10
@@ -170,6 +178,91 @@ def set_estimate(actor, quantity: str, value, note: str = "", *, request=None) -
             target=row,
             before={"value": _text(before)},
             after={"value": _text(number)},
+            request=request,
+        )
+    return row
+
+
+# --- scenarios ------------------------------------------------------------------------------------
+
+REASON_LENGTH = 500
+NAME_TAKEN = "A scenario with this name is already saved."
+
+
+def save_scenario(actor, name: str, note: str, version_pk: int, ours, field, *, request=None):
+    """`ours` and `field`: `scenarios.Values`. The limits are read here, from the version."""
+    name, note = clean_line(name), clean_line(note)
+    if not name:
+        raise ValidationError({"name": "Give the scenario a name."})
+    if len(name) > NAME_LENGTH:
+        raise ValidationError({"name": f"Keep the name to {NAME_LENGTH} characters."})
+    if len(note) > NOTE_LENGTH:
+        raise ValidationError({"note": f"Keep the note to {NOTE_LENGTH} characters."})
+    try:
+        with transaction.atomic():
+            actor = _actor(actor, Role.MEMBER, "Only members and admins can save scenarios.")
+            version = RulebookVersion.objects.live().filter(pk=version_pk).first()
+            if version is None or version.status == VersionStatus.DRAFT:
+                raise ValidationError("A scenario needs an active or archived rulebook.")
+            formula = ScoreFormula.objects.filter(version=version).first()
+            if formula is None:
+                raise ValidationError(f"{version} has no score formula.")
+            limits = scenarios.limits_for(version)
+            judged = scenarios.judge(formula, ours, field, limits)
+            if judged.over:
+                raise ValidationError(judged.over)
+            if Scenario.objects.live().filter(name__iexact=name).exists():
+                raise ValidationError({"name": NAME_TAKEN})
+            row = Scenario.objects.create(name=name, note=note, version=version, created_by=actor)
+            sides = ((Side.OURS, ours), (Side.FIELD, field), (Side.LIMIT, limits))
+            ScenarioValue.objects.bulk_create(
+                ScenarioValue(
+                    scenario=row,
+                    side=side,
+                    quantity=quantity,
+                    value=given.value,
+                    origin=given.origin,
+                    source=given.source[:SOURCE_LENGTH],
+                )
+                for side, values in sides
+                for quantity, given in values.items()
+            )
+            record(
+                actor=actor,
+                action=Action.SCENARIO_CREATE,
+                target=row,
+                after={"name": name, "rulebook": str(version)},
+                request=request,
+            )
+    except IntegrityError as error:  # two people saved the same name at once
+        if "score_scenario_live_name" not in str(error):
+            raise
+        raise ValidationError({"name": NAME_TAKEN}) from error
+    return row
+
+
+def delete_scenario(actor, pk: int, reason: str, *, request=None) -> Scenario:
+    """Soft delete. A member deletes their own, an admin any."""
+    reason = clean_line(reason)
+    if not reason:
+        raise ValidationError({"reason": "Say why this scenario is being deleted."})
+    if len(reason) > REASON_LENGTH:
+        raise ValidationError({"reason": f"Keep the reason to {REASON_LENGTH} characters."})
+    with transaction.atomic():
+        actor = _actor(actor, Role.MEMBER, "Only members and admins can delete scenarios.")
+        row = Scenario.objects.live().select_for_update().filter(pk=pk).first()
+        if row is None:
+            raise ValidationError("This scenario is already deleted.")
+        if row.created_by_id != actor.pk and not actor.has_role(Role.ADMIN):
+            raise PermissionDenied("Only an admin can delete somebody else's scenario.")
+        row.deleted_at, row.deleted_by, row.delete_reason = timezone.now(), actor, reason
+        row.save(update_fields=["deleted_at", "deleted_by", "delete_reason"])
+        record(
+            actor=actor,
+            action=Action.SCENARIO_DELETE,
+            target=row,
+            before={"name": row.name},
+            reason=reason,
             request=request,
         )
     return row

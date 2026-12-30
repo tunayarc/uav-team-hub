@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not formula %}
+<div class="empty"><h2>No score formula</h2><p>A scenario uses the formula of the active rulebook.</p><a class="go" href="{% url 'score' %}">Score</a></div>
+{% else %}
+<p class="muted">{{ started }} A value you change is marked "entered by hand". An empty value of ours gives no points.</p>
+{% if judged %}{% include "score/_result.html" %}{% endif %}
+<form method="post" class="lf panel sform" action="#result" data-guard novalidate>
+  {% csrf_token %}
+  {% if form.errors %}<div class="nfe" role="alert"><p>{% if form.non_field_errors %}{{ form.non_field_errors|join:" " }}{% else %}Correct the marked fields.{% endif %}</p></div>{% endif %}
+  <h2>Ours</h2>
+  <div class="row">{% for field in form.our_numbers %}{% include "score/_field.html" %}{% endfor %}</div>
+  <details class="advmore"{% if form.outcomes_open %} open{% endif %}>
+    <summary>Failures and penalties</summary>
+    <div class="row">{% for field in form.outcomes %}{% include "score/_field.html" %}{% endfor %}</div>
+  </details>
+  <h2>Best of the others</h2>
+  <div class="row">{% for field in form.field_numbers %}{% include "score/_field.html" %}{% endfor %}</div>
+  {% if member %}
+  <h2>Save</h2>
+  <div class="row">{% include "score/_field.html" with field=form.name %}{% include "score/_field.html" with field=form.note %}</div>
+  {% endif %}
+  <div class="acts">
+    <button class="btn{% if not member %} pri{% endif %}" type="submit" name="do" value="try">Try</button>
+    {% if member %}<button class="btn pri" type="submit" name="do" value="save">Save as scenario</button>{% endif %}
+  </div>
+</form>
+{% endif %}
+{% endblock %}

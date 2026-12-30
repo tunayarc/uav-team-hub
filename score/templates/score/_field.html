@@ -1,0 +1,1 @@
+<label for="{{ field.id_for_label }}">{{ field.label }}{% if field.errors %}<span class="ferr" id="{{ field.id_for_label }}-e">{{ field.errors|join:" " }}</span>{% endif %}{{ field }}</label>

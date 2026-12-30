@@ -9,11 +9,14 @@ ours that nobody has measured yet. The formula itself is `score.formulas`, its n
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.db.models.functions import Lower
 
 from arch.models import not_blank
+from core.models import SoftDeletable
 
 SOURCE_LENGTH = 300
 NOTE_LENGTH = 300
+NAME_LENGTH = 80
 
 
 class Quantity(models.TextChoices):
@@ -176,3 +179,97 @@ class Estimate(models.Model):
 
     def __str__(self):
         return f"{self.quantity}: {self.value}"
+
+
+class Side(models.TextChoices):
+    OURS = "ours", "Ours"
+    FIELD = "field", "Best of the others"
+    LIMIT = "limit", "Limit"
+
+
+class Origin(models.TextChoices):
+    DATA = "data", "data"
+    ESTIMATE = "estimate", "estimate"
+    ASSUMPTION = "assumption", "assumption"
+    CALIBRATED = "calibrated", "calibrated"
+    MANUAL = "manual", "entered by hand"
+    RULEBOOK = "rulebook", "rulebook"
+
+
+# What a scenario stores, by side. Ours are the fields of `formulas.Own`, the others' those
+# of `formulas.Field`, the limits those of `formulas.Limits`.
+YES_NO_VALUES = ("task1", "task2", "autonomous1", "autonomous2", "detected", "pole1", "pole2")
+OUR_NUMBERS = tuple(one for one in OWN_QUANTITIES if one != "autonomous")
+OUR_VALUES = (*OUR_NUMBERS, *YES_NO_VALUES, "conduct")
+FIELD_VALUES = tuple(one for one in FIELD_QUANTITIES if one != "video")
+LIMIT_VALUES = ("mass_g", "setup_s", "time1_s", "time2_s", "drop_m")
+
+
+class Scenario(SoftDeletable):
+    """A named copy of all values, ours and the field's. Written once: to change one, copy
+    it and save again."""
+
+    name = models.CharField(max_length=NAME_LENGTH)
+    note = models.CharField(max_length=NOTE_LENGTH, blank=True)
+    version = models.ForeignKey("rules.RulebookVersion", on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(auto_now_add=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+
+    class Meta:
+        ordering = ["-pk"]
+        constraints = [
+            *SoftDeletable.Meta.constraints,
+            not_blank("name", "score_scenario_name_not_blank"),
+            models.UniqueConstraint(
+                Lower("name"),
+                condition=Q(deleted_at__isnull=True),
+                name="score_scenario_live_name",
+            ),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class ScenarioValue(models.Model):
+    scenario = models.ForeignKey(Scenario, on_delete=models.PROTECT, related_name="values")
+    side = models.CharField(max_length=6, choices=Side.choices)
+    quantity = models.CharField(max_length=12)
+    value = models.DecimalField(max_digits=12, decimal_places=3)
+    origin = models.CharField(max_length=10, choices=Origin.choices)
+    source = models.CharField(max_length=SOURCE_LENGTH, blank=True)
+
+    class Meta:
+        ordering = ["pk"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["scenario", "side", "quantity"], name="score_svalue_one_per_quantity"
+            ),
+            models.CheckConstraint(
+                condition=Q(side="ours", quantity__in=OUR_VALUES)
+                | Q(side="field", quantity__in=FIELD_VALUES)
+                | Q(side="limit", quantity__in=LIMIT_VALUES),
+                name="score_svalue_quantity_of_side",
+            ),
+            models.CheckConstraint(
+                condition=Q(origin__in=Origin.values), name="score_svalue_origin_valid"
+            ),
+            models.CheckConstraint(condition=Q(value__gte=0), name="score_svalue_not_negative"),
+            models.CheckConstraint(
+                condition=~(Q(quantity__in=(*DIVISORS, "setup")) | Q(side="limit"))
+                | Q(value__gt=0),
+                name="score_svalue_divisor_positive",
+            ),
+            models.CheckConstraint(
+                condition=~Q(quantity="video") | Q(value__lte=10), name="score_svalue_video_range"
+            ),
+            models.CheckConstraint(
+                condition=~Q(quantity__in=YES_NO_VALUES) | Q(value__in=[0, 1]),
+                name="score_svalue_yes_no",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.side} {self.quantity}: {self.value}"

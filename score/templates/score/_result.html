@@ -1,0 +1,15 @@
+<section class="panel stotal" aria-labelledby="h-total" id="result">
+  <h2 id="h-total">Total</h2>
+  {% if judged.over %}
+  <p class="bignum sover">No score</p>
+  <p class="sover"><svg class="i" aria-hidden="true"><use href="#i-fail"/></svg>{{ judged.over }}</p>
+  {% else %}
+  <p class="bignum">{% if judged.at_least %}<span class="pre">At least</span> {% endif %}<b>{{ judged.headline }}</b> <span class="of">of {{ judged.maximum }}</span></p>
+  {% endif %}
+  {% if judged.missing %}<p><b>Missing:</b> {{ judged.missing|join:"; " }}.</p>{% endif %}
+</section>
+{% for task in tasks %}
+<h3 class="scoreh">{{ task.name }} <span>{{ task.points }} of {{ task.maximum }}</span></h3>
+{% if task.why %}<p class="sover">{{ task.why }}</p>{% endif %}
+{% url 'score' as score_url %}{% include "score/_breakdown.html" with rows=task.rows open_at=score_url %}
+{% endfor %}

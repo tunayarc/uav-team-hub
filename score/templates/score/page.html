@@ -42,6 +42,8 @@
   </section>
 </div>
 
+<p class="slinks"><a class="go" href="{% url 'score-compare' %}">Compare flights and scenarios</a> <a class="go" href="{% url 'score-scenario-new' %}?field={{ preset }}">{% if form %}New scenario{% else %}Try other values{% endif %}</a></p>
+
 <details class="rgroup" id="breakdown">
   <summary><h2 class="sect">Breakdown</h2></summary>
   <p class="muted">Video, Task 1 and Task 2, each value against the best of the {{ preset_label|lower }}. Ours counts as the best where it is. V7, p. {{ formula.page }}.</p>
@@ -50,19 +52,7 @@
   {% for task in score.tasks %}
   <h3 class="scoreh">{{ task.name }} <span>{{ task.points }} of {{ task.maximum }}</span></h3>
   {% if task.factor %}<p class="muted">Manual take-off or landing: the terms are multiplied by {{ task.factor }}.</p>{% endif %}
-  <table class="tbl sc">
-    <thead><tr><th scope="col">Item</th><th scope="col">Ours</th><th scope="col">Best of the others</th><th scope="col">Points</th></tr></thead>
-    <tbody>
-    {% for row in task.rows %}
-      <tr>
-        <th scope="row">{{ row.name }}{% if row.open %} <a class="badge" href="#open">V7 leaves this open</a>{% endif %}{% if row.why %}<span class="rt-find">{{ row.why }}</span>{% endif %}</th>
-        <td data-label="Ours">{% if row.ours %}{{ row.ours }} {% include "score/_origin.html" with origin=row.origin %}{% else %}Missing{% endif %}</td>
-        <td data-label="Best of the others">{% if row.others %}{{ row.others }} {% include "score/_origin.html" with origin=row.basis %}{% else %}None{% endif %}</td>
-        <td data-label="Points">{{ row.points }} of {{ row.weight }}</td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+  {% include "score/_breakdown.html" with rows=task.rows %}
   {% endfor %}
 </details>
 

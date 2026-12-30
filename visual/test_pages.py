@@ -370,6 +370,9 @@ MODEL_PAGES = {
     "score",
     "score-estimates",
     "score-over",
+    "score-compare",
+    "score-scenario",
+    "score-new",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -410,6 +413,9 @@ PAGES = {
     "score": ("admin", "/score/"),
     "score-estimates": ("member", lambda s: _estimates(s, "/score/?values=1")),
     "score-over": ("admin", lambda s: _estimates(s, "/score/", mass="2320")),
+    "score-compare": ("member", lambda s: _compared(s)),
+    "score-scenario": ("member", lambda s: f"/score/scenarios/{_scenario(s).pk}/"),
+    "score-new": ("member", lambda s: _estimates(s, "/score/scenarios/new/")),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),
@@ -505,6 +511,49 @@ def _estimates(scene: Scene, path: str, **changes) -> str:
     for quantity, value in values.items():
         score.set_estimate(scene.deniz, quantity, value)
     return path
+
+
+def _scenario(scene: Scene, name: str = "Rev B, March", **changes):
+    """A saved scenario of invented values."""
+    from score import page, scenarios, services
+    from score.values import own_values
+
+    _estimates(scene, "", **changes)
+    ours = scenarios.from_current(own_values(date(2026, 12, 5)))
+    field = scenarios.from_preset(page.base_values(), "typical")
+    version = _active_version()
+    return services.save_scenario(scene.deniz, name, "Bigger payload bay.", version.pk, ours, field)
+
+
+def _active_version():
+    from rules import services
+
+    return services.active_version()
+
+
+def _flight(scene: Scene, title: str, results: dict, **measured):
+    from arch.models import Capability
+    from logbook import services as log
+    from logbook.models import MeasurementType
+
+    data = {"date": date(2026, 12, 4), "type": "test", "title": title, "is_flight": True}
+    pairs = [(Capability.objects.get(key=key), result) for key, result in results.items()]
+    rows = [(MeasurementType.objects.get(code=code), value) for code, value in measured.items()]
+    author = User.objects.get(pk=scene.deniz.pk)  # the scene's copy predates the approval
+    return log.create_entry(author, data, pairs, rows)
+
+
+def _compared(scene: Scene) -> str:
+    """Two flights and two scenarios side by side."""
+    first = _scenario(scene)
+    second = _scenario(scene, "Smaller box", box="30", payload="1600")
+    done = {"f8": "success", "to": "success", "land": "success", "det": "success"}
+    measured = {"task2_time": "210", "setup_time": "190"}
+    measured |= {"drop_error_4x4": "1.5", "drop_error_2x2": "2.5"}
+    good = _flight(scene, "Task 2 rehearsal", done, **measured)
+    bare = _flight(scene, "Short Task 1 run", {"fs": "success"}, task1_time="90")
+    shown = [f"s{first.pk}", f"s{second.pk}", f"f{good.pk}", f"f{bare.pk}"]
+    return "/score/compare/?" + "&".join(f"show={key}" for key in shown)
 
 
 def _rule_path(code: str) -> str:

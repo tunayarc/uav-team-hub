@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% if not formula %}
+<div class="empty"><h2>No score formula</h2><p>Flights are scored with the formula of the active rulebook.</p><a class="go" href="{% url 'score' %}">Score</a></div>
+{% else %}
+{% if table %}
+<section aria-labelledby="h-columns" id="columns">
+  <h2 class="sect" id="h-columns">Compared</h2>
+  <p class="muted">All against {{ against_words }}.{% if too_many %} Only the first {{ most }} are shown.{% endif %}</p>
+  <table class="tbl cmp">
+    <thead><tr><th scope="col">Item</th>{% for column in columns %}<th scope="col"><a class="go" href="{{ column.url }}">{{ column.name }}</a> <span class="muted">{{ column.kind }}, {{ column.rulebook }}</span></th>{% endfor %}</tr></thead>
+    <tbody>
+    {% for row in table.totals %}{% include "score/_cmp_row.html" %}{% endfor %}
+    </tbody>
+  </table>
+  <details class="advmore">
+    <summary>Item by item</summary>
+    <table class="tbl cmp">
+      <thead><tr><th scope="col">Item, best of the others</th>{% for column in columns %}<th scope="col">{{ column.name }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for row in table.terms %}{% include "score/_cmp_row.html" %}{% endfor %}</tbody>
+    </table>
+  </details>
+</section>
+{% endif %}
+<form method="get" action="{% url 'score-compare' %}#columns" class="lf cmpform">
+  <h2 class="sect">Flights</h2>
+  {% if flights %}
+  <ul class="plain picks">
+    {% for flight, key, scored in flights %}
+    <li>
+      <label class="chk"><input type="checkbox" name="show" value="{{ key }}"{% if key in asked %} checked{% endif %}> <b>{{ flight.name }}</b></label>
+      {% if scored.over %}<p class="sover">Over 4 kg: no score. {{ scored.over }}</p>{% endif %}
+      {% for task in scored.tasks %}
+      <p><span{% if task.failed %} class="sover"{% endif %}>{{ task.name }}: {% if scored.over %}no score{% else %}{% if task.at_least %}at least {% endif %}{{ task.points }} of {{ task.maximum }}{% endif %}</span>{% if task.why %} <span class="sover">{{ task.why }}</span>{% endif %}{% for note in task.notes %} <span class="muted">{{ note }}</span>{% endfor %}</p>
+      {% endfor %}
+      {% if scored.ours %}<p class="muted">{{ scored.ours }}</p>{% endif %}
+      <p class="slinks"><a class="go" href="{% url 'log' %}?open={{ flight.entry.pk }}#entry-{{ flight.entry.pk }}">Log entry</a> <a class="go" href="{% url 'score-scenario-new' %}?flight={{ flight.entry.pk }}">{% if member %}Save as scenario{% else %}Try other values{% endif %}</a></p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No flight with a task time is logged yet. Log a test, mark it as a flight and add a Task 1 or Task 2 time.</p>
+  {% endif %}
+  <h2 class="sect">Scenarios</h2>
+  {% if scenarios %}
+  <ul class="plain picks">
+    {% for row, key in scenarios %}
+    <li>
+      <label class="chk"><input type="checkbox" name="show" value="{{ key }}"{% if key in asked %} checked{% endif %}> <b>{{ row.name }}</b></label>
+      <p class="muted">{{ row.created_by.get_full_name }}, {{ row.created_at|human }}, {{ row.version }}. <a class="go" href="{% url 'score-scenario' row.pk %}">Open</a></p>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="muted">No scenario is saved yet. <a class="go" href="{% url 'score-scenario-new' %}">{% if member %}New scenario{% else %}Try other values{% endif %}</a></p>
+  {% endif %}
+  {% if flights or scenarios %}
+  <div class="cmpbar">
+    <label>Against
+      <select name="against">
+        {% for name, label in presets %}<option value="{{ name }}"{% if name == against %} selected{% endif %}>{{ label }} field</option>{% endfor %}
+        {% for row, key in scenarios %}<option value="{{ key }}"{% if key == against %} selected{% endif %}>Field of {{ row.name }}</option>{% endfor %}
+      </select>
+    </label>
+    <button class="btn pri" type="submit">Compare</button>
+    <span class="muted">Tick up to {{ most }}.</span>
+  </div>
+  {% endif %}
+</form>
+{% endif %}
+{% endblock %}

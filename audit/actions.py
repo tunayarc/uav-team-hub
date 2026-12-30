@@ -60,6 +60,8 @@ class Action(models.TextChoices):
     CHECK_ERROR = "check.error", "A rule check could not run"
     SCORE_ESTIMATE = "score.estimate", "Estimated a score value"
     SCORE_BASE_VALUE = "score.base_value", "Set a base value of the score"
+    SCENARIO_CREATE = "scenario.create", "Saved a scenario"
+    SCENARIO_DELETE = "scenario.delete", "Deleted a scenario"
     MEDIA_SWEEP = "media.sweep", "Removed orphan files"
 
 
@@ -84,5 +86,6 @@ REASON_REQUIRED = frozenset(
         Action.RULEBOOK_DELETE,
         Action.RULE_DELETE,
         Action.RULE_WITHDRAW,
+        Action.SCENARIO_DELETE,
     }
 )

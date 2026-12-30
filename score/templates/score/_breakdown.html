@@ -1,0 +1,13 @@
+<table class="tbl sc">
+  <thead><tr><th scope="col">Item</th><th scope="col">Ours</th><th scope="col">Best of the others</th><th scope="col">Points</th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <th scope="row">{{ row.name }}{% if row.open %} <a class="badge" href="{{ open_at }}#open">V7 leaves this open</a>{% endif %}{% if row.why %}<span class="rt-find">{{ row.why }}</span>{% endif %}</th>
+      <td data-label="Ours">{% if row.ours %}{{ row.ours }} {% include "score/_origin.html" with origin=row.origin %}{% else %}Missing{% endif %}</td>
+      <td data-label="Best of the others">{% if row.others %}{{ row.others }} {% include "score/_origin.html" with origin=row.basis %}{% else %}None{% endif %}</td>
+      <td data-label="Points">{{ row.points }} of {{ row.weight }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
