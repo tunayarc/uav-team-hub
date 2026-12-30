@@ -9,12 +9,6 @@ def live_photo(pk: int) -> LogImage | None:
     return LogImage.objects.live().filter(pk=pk, entry__deleted_at__isnull=True).first()
 
 
-def stored_paths():
-    for file, thumb in LogImage.objects.values_list("file", "thumb"):
-        yield file
-        yield thumb
-
-
 def register() -> None:
     register_photos("log", live_photo)
-    register_paths(stored_paths)
+    register_paths(LogImage, "file", "thumb")

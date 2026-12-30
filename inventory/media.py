@@ -13,13 +13,7 @@ def live_document(pk: int) -> PartDocument | None:
     return PartDocument.objects.live().filter(pk=pk, part_type__deleted_at__isnull=True).first()
 
 
-def stored_paths():
-    for file, thumb in PartImage.objects.values_list("file", "thumb"):
-        yield file
-        yield thumb
-    yield from PartDocument.objects.values_list("file", flat=True)
-
-
 def register() -> None:
     register_photos("part", live_photo)
-    register_paths(stored_paths)
+    register_paths(PartImage, "file", "thumb")
+    register_paths(PartDocument, "file")

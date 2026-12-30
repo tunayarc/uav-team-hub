@@ -95,6 +95,7 @@ python manage.py import_rules data/rules/2026-v7.json --actor <admin email>   # 
 python manage.py check_rules                  # run every rule check again, e.g. after a restore
 python manage.py createsuperuser
 python manage.py runserver
+python manage.py backup                      # database and uploads into one verified archive (var/backups)
 pytest
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image

@@ -140,6 +140,10 @@ IMAGE_MAX_REQUEST_BYTES = 40 * 1024 * 1024  # all photos of one request
 IMAGE_MAX_PIXELS = 25_000_000  # width x height, checked before the pixels are decoded
 DOCUMENT_MAX_BYTES = 20 * 1024 * 1024  # one datasheet PDF, checked before it is read
 
+# Where `python manage.py backup` puts its archives (D90). They hold personal data and
+# password hashes: never in git, never under MEDIA_ROOT. Copy them to another disk.
+BACKUP_DIR = env.path("BACKUP_DIR", default=VAR_DIR / "backups")
+
 # Cache: shared by all server processes (allauth keeps its rate-limit counters
 # here). The table is created by `python manage.py createcachetable`.
 CACHES = {

@@ -709,3 +709,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Before a repository is opened, `docs/GOING_PUBLIC.md` is worked through.
 - **Why:** git history is permanent. What a private mirror collects today is published on the day it is opened, so a filter added later comes too late.
 - **Alternatives rejected:** exporting everything and cleaning up before going public (it means rewriting history); a choice per export run (nobody re-reads every entry each time).
+
+## D90. A backup is one zip that was read back (2026-12-30, Milestone 6)
+
+- **Decision:** `backup` copies the database with SQLite's backup API, then the uploaded files, into one zip with a manifest (size and SHA-256 of each file, code commit, last migrations).
+  - The database is copied first: an upload writes its files before its rows, so every file the copy names is on disk.
+  - The archive is built in a `.partial-…` folder beside its place and renamed only after `integrity_check`, `foreign_key_check` and a full read against the manifest.
+  - If a file that a row names was already missing, the archive is kept, the command fails and no older archive is removed.
+  - The newest 10 stay, and the newest of each of the last 6 months.
+- **Why:** a name that ends in `.zip` then always means a complete archive, whatever interrupted the run.
+- **Good to know:** `integrity_check` also evaluates the check constraints, and ours use the `REGEXP` function that Django adds to SQLite. A plain `sqlite3` program reports an error on it; the command registers Django's functions first.
+- **Alternatives rejected:** copying the file (torn while someone writes); `dumpdata` (slow, and it needs the same code to load); encrypting the archive (a new dependency; an encrypted disk does it).

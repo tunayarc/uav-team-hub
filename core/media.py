@@ -17,6 +17,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.db.models import Model
 from django.http import FileResponse, Http404
 from django.utils.cache import get_conditional_response, patch_vary_headers
 
@@ -33,7 +34,7 @@ SWEEP_TARGET = ("core.media", "files")
 STORED_NAMES = tuple(re.compile(p) for p in (PHOTO_PATH, THUMB_PATH, DOCUMENT_PATH))
 
 _photo_finders: dict[str, Callable] = {}
-_path_listers: list[Callable[[], Iterable[str]]] = []
+_path_columns: list[tuple[type[Model], str]] = []
 
 
 def register_photos(kind: str, finder: Callable) -> None:
@@ -41,9 +42,23 @@ def register_photos(kind: str, finder: Callable) -> None:
     _photo_finders[kind] = finder
 
 
-def register_paths(lister: Callable[[], Iterable[str]]) -> None:
-    """`lister()` gives every stored path a row names, deleted rows included."""
-    _path_listers.append(lister)
+def register_paths(model: type[Model], *fields: str) -> None:
+    """These fields of `model` hold paths under MEDIA_ROOT."""
+    _path_columns.extend((model, field) for field in fields)
+
+
+def path_columns() -> list[tuple[str, str]]:
+    """[(table, column)] of every stored path, for a database that is not the live one."""
+    return [(m._meta.db_table, m._meta.get_field(f).column) for m, f in _path_columns]
+
+
+def _named_paths() -> set[str]:
+    """Every stored path a row names, deleted rows included."""
+    return {
+        path
+        for model, field in _path_columns
+        for path in model._base_manager.values_list(field, flat=True)
+    }
 
 
 def _private(response):
@@ -112,7 +127,7 @@ def sweep(min_age_seconds: int) -> Sweep:
     """Compare the disk with the rows. A young file is not an orphan: an upload writes its
     files before its rows are committed."""
     on_disk = dict(_files_on_disk())
-    named = {path for lister in _path_listers for path in lister()}
+    named = _named_paths()
     newest = time.time() - min_age_seconds
     return Sweep(
         orphans=sorted(p for p, mtime in on_disk.items() if p not in named and mtime <= newest),

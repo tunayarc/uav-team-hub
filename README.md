@@ -157,6 +157,20 @@ python manage.py sweep_media --delete  # remove the orphan files (audited; --act
 
 Files younger than an hour are never treated as orphans, because an upload writes its files before its rows are saved. Run it only with the database and `MEDIA_ROOT` that belong together.
 
+### Backups
+
+```bash
+python manage.py backup                      # into BACKUP_DIR, by default var/backups
+python manage.py backup --to E:/uav-backups  # into another folder, e.g. an encrypted USB disk
+```
+
+It is safe while the site is running. One run writes one `uav-hub-<date and time in UTC>.zip` with the database, every uploaded file and a list of checksums. The archive gets its name only after it was read back and compared with that list; a run that fails leaves no archive and removes none. The newest 10 archives stay, and the newest of each of the last 6 months (`--keep`, `--keep-months`).
+
+- **An archive holds personal data and password hashes, and it is not encrypted.** Never put one in git or in a shared folder.
+- `var/backups` is on the same disk as the database. Copy archives to another, encrypted disk.
+- `.env` is not in the archive. Keep a copy of it in a password manager.
+- Do not run `sweep_media --delete` at the same time.
+
 ## Accounts
 
 - **First admin:** `python manage.py createsuperuser`. It asks for an `@metu.edu.tr` email, first and last name, department code (e.g. `EEE`) and a password of at least 10 characters. This account is approved, has the `admin` role and can sign in straight away.
