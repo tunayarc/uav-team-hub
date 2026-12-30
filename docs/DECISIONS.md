@@ -700,3 +700,12 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 
 - **Decision:** once two versions have a score formula, the Score page offers them (SPEC §10c, "the selected rulebook version"); the active one is the default. Drafts are left out, because their formula can still change. New scenarios and flights always use the active version, and the page says so.
 - **Alternatives rejected:** a choice on every score page (a scenario already keeps its own version, and one flight judged by two rulebooks would need two columns).
+
+## D89. The export is fit for the public from its first commit (2026-12-30, PO decision; Milestone 6; changes SPEC §10)
+
+- **Decision:** the mirror starts private and becomes public, with its history, once the team really uses the site.
+  - A log entry is exported only when somebody who may edit it ticked "Include in the export". It is off by default, for seeded entries too, and audited. The command prints how many it left out.
+  - No names: the entry's subteam stands where SPEC had the author. No e-mail, audit data, deleted row, or free-text note of the inventory or progress rail.
+  - Before a repository is opened, `docs/GOING_PUBLIC.md` is worked through.
+- **Why:** git history is permanent. What a private mirror collects today is published on the day it is opened, so a filter added later comes too late.
+- **Alternatives rejected:** exporting everything and cleaning up before going public (it means rewriting history); a choice per export run (nobody re-reads every entry each time).

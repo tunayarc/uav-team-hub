@@ -26,7 +26,7 @@ About 8 team members, plus possibly an academic advisor.
 | Role | Can |
 |---|---|
 | `viewer` | read everything |
-| `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images, set the owner of model nodes and interfaces (§4), confirm rule compliance (§10b), save score scenarios (§10c), add/edit own analyses (§10d) |
+| `member` | viewer + tick/untick progress items, add/edit own log entries, add/edit inventory, upload images, set the owner of model nodes and interfaces (§4), choose which own log entries go into the export (§10), confirm rule compliance (§10b), save score scenarios (§10c), add/edit own analyses (§10d) |
 | `admin` | member + approve accounts, change roles, edit others' entries, edit the architecture model, import or edit rulebook versions, edit the score's base values (§10c), run imports/exports |
 
 - **M** Authentication with **django-allauth**. Two ways to sign in:
@@ -78,7 +78,7 @@ The model contains: 4 layers (`oa, sa, la, pa`) with nodes (id, label, x, y, w, 
 
 ## 6. Project log
 
-Entry fields: date (of the event, editable), type (`test`, `decision`, `issue`, `change`, `analysis`), title, text (free, Turkish or English), configuration (free text, e.g. "airframe Rev B, param set 3"), linked model element (optional), capability results (0..n of capability → `success|partial|failed`), measurements (0..n of measurement type → value, from the registry in §10e; plus free key/value/unit rows for information only), images (0..n), language tag (`tr|en`), author (= creator), created/updated timestamps.
+Entry fields: date (of the event, editable), type (`test`, `decision`, `issue`, `change`, `analysis`), title, text (free, Turkish or English), configuration (free text, e.g. "airframe Rev B, param set 3"), linked model element (optional), capability results (0..n of capability → `success|partial|failed`), measurements (0..n of measurement type → value, from the registry in §10e; plus free key/value/unit rows for information only), images (0..n), language tag (`tr|en`), "Include in the export" (off by default, §10), author (= creator), created/updated timestamps.
 
 - **M** Create, edit (own entries; admins any, with reason), soft delete with reason.
 - **M** Language tag auto-detected on save (Turkish characters or common Turkish words → `tr`), user can override. Filter "Needs translation" = `lang = tr`.
@@ -122,11 +122,14 @@ Part type also has **in use** (yes/no, with a note why when no): parts in use fo
 
 ## 10. Export to GitHub (one-way mirror)
 
-The database is the source of truth; the GitHub repo is a readable, versioned copy for the paper.
+The database is the source of truth; the GitHub repo is a readable, versioned copy for the paper. It starts private and becomes public, with its git history, once the team really uses the site: every export is fit for the public from the first commit (D89; checklist in `docs/GOING_PUBLIC.md`).
+
+- **M** Each log entry has a choice **"Include in the export"**: off by default, set by whoever may edit the entry, audited. Nothing of an entry without it is exported: no text, photo or test result. The command prints how many entries it left out.
+- **M** No person's name, e-mail, audit data, deleted entry or free-text note of the inventory or progress rail is exported.
 
 - **S** Management command `export_log <dir>` writes:
-  - `log/YYYY/YYYY-MM-DD-<slug>.md` per entry, with YAML front-matter (id, date, type, author, lang, capabilities, configuration, model element) and the text;
-  - `images/<entry-id>/…` copies of entry images;
+  - `log/YYYY/YYYY-MM-DD-<slug>-<id>.md` per included entry, with YAML front-matter (id, title, date, type, subteam, flight, lang, capabilities, measurements, other values, configuration, model element) and the text;
+  - `images/<entry-id>/…` copies of the included entries' images;
   - `data/test-results.csv`, `data/inventory.csv`, `data/progress.csv`, `data/components.csv`;
   - `analyses/…` (§10d): each record's text and conditions, its CSV files and small images; large files listed by name, size and sha256, never copied;
   - uploaded datasheet PDFs are left out: they are third-party documents (D63);
@@ -221,7 +224,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 - **M** Basic accessibility: keyboard reachable controls, labels on inputs, visible focus, sufficient contrast.
 - **M** Tests: permission checks for every write view, audit written for every change (asserted as the events the action added, never by emptying the trail: D38), Turkish fold function, import idempotency, mass budget arithmetic, test-analysis statistics.
 - **M** `python manage.py check --deploy` clean when `DEBUG=False` settings are used (secure cookies, HSTS configurable, allowed hosts from env).
-- **S** Backup: management command `backup` that copies the SQLite file (using SQLite's backup API) and media into a dated archive.
+- **S** Backup: management command `backup` that copies the SQLite file (using SQLite's backup API) and media into a dated, verified archive, and `restore_backup` that unpacks one into an empty folder.
 - **W** Real-time multi-user editing, notifications, mobile app.
 
 ## 12. Milestones (build in this order)
@@ -237,7 +240,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 4. **Project log and test analysis.** *(Done 2026-12-08, pending Tunay's review in the browser.)* First, before the log forms: a form that fails after a redirect shows its message next to that form, where the page lands, not only at the top of the page (found in the Milestone 3 design QA; WCAG 3.3.1). Then `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** *(Done 2026-12-28, pending Tunay's review in the browser.)* Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.
 6. **Export and backup.** `export_log`, CSV exports, `backup`. Tests.
-7. **Hardening for the server.** Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17). A per-user rate limit on write requests (e.g. 60 a minute), and the reverse proxy's real client IP setting (trusted `X-Forwarded-For`), so rate limits and the audit IP see the user's address, not the proxy's.
+7. **Preparing for the server.** This milestone prepares everything and **deploys nothing**: the server comes later, only after Tunay has shown the site to the team and they agree (PO decision 2026-12-30). Production settings, `check --deploy`, deployment notes in `docs/DEPLOY.md` (gunicorn + nginx or the IEEE server's stack, decided later). The app's database user gets no UPDATE/DELETE privilege on the audit table (DECISIONS D17). A per-user rate limit on write requests (e.g. 60 a minute), and the reverse proxy's real client IP setting (trusted `X-Forwarded-For`), so rate limits and the audit IP see the user's address, not the proxy's.
 8. **Analyses and simulations.** Records, private large files, polar plots and overlays, export rules (§10d). Tests.
 
 Each milestone is done when: tests pass, ruff is clean, the app runs, README is current, and Tunay has seen it in the browser.
