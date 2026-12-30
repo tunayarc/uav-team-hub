@@ -43,6 +43,7 @@
   <p class="muted">No flight with a task time is logged yet. Log a test, mark it as a flight and add a Task 1 or Task 2 time.</p>
   {% endif %}
   <h2 class="sect">Scenarios</h2>
+  <p class="slinks"><a class="go" href="{% url 'score-scenario-new' %}">{% if member %}New scenario{% else %}Try other values{% endif %}</a> <a class="go" href="{% url 'score' %}">Score</a></p>
   {% if scenarios %}
   <ul class="plain picks">
     {% for row, key in scenarios %}
@@ -53,7 +54,7 @@
     {% endfor %}
   </ul>
   {% else %}
-  <p class="muted">No scenario is saved yet. <a class="go" href="{% url 'score-scenario-new' %}">{% if member %}New scenario{% else %}Try other values{% endif %}</a></p>
+  <p class="muted">No scenario is saved yet.</p>
   {% endif %}
   {% if flights or scenarios %}
   <div class="cmpbar">

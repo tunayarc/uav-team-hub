@@ -30,9 +30,10 @@
   </div>
   {% include "_rulelight.html" %}
   {% if can_add_entry %}<a class="btn newentry" href="{% url 'log-new' %}" data-key="n"><svg class="i" aria-hidden="true"><use href="#i-plus"/></svg>New entry<kbd aria-hidden="true">N</kbd></a>{% endif %}
-  <button class="me" type="button" popovertarget="usermenu" aria-label="Account menu for {{ user.full_name }}">
+  <button class="me" type="button" popovertarget="usermenu">
+    <span class="sr">Account menu for {{ user.full_name }}, {{ user.get_role_display }}</span>
     <span class="mono sub-{{ user.subteam|default:'none' }}" aria-hidden="true">{{ user|initials }}</span>
-    <span class="me-t"><b>{{ user.full_name }}</b><small>{{ user.get_role_display }}</small></span>
+    <span class="me-t" aria-hidden="true"><b>{{ user.full_name }}</b><small>{{ user.get_role_display }}</small></span>
   </button>
   <div id="usermenu" class="menu" popover>
     {% include "_account_menu.html" %}

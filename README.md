@@ -17,7 +17,8 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 3 (model and progress): the system model imported from `data/model.json`; the Architecture page (V-model, the four layers, the diagram, element details with traceability, owners on LA/PA elements and PA interfaces, the owner filter); the progress rail with ticks, unticks, added and deleted steps, every change audited; the Glossary. Search also finds model elements and requirements.
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
 - Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
-- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page. Next: the score (Milestone 3c).
+- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
+- Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
 
 ## Run it locally
 
@@ -105,6 +106,40 @@ A mistake in the **active** version is corrected on the rule's own page (**Corre
 
 `/log/` lists entries by day with filters and search; **New entry** (`N`) takes a title and Save. A *test* entry also takes a result per capability and measurements. `/analysis/` computes attempts, success rate, the run of successes and the Verified badge from those results. Admins set the number of successes that count as verified, and the measurement types, on that page; both are audited.
 
+### Score
+
+`/score/` answers two questions: how many of the 110 points would we get, and what should we work on next? The formula compares us with the best of the other teams, which we do not know, so a **field** (weak, typical or strong) stands in for them. Every number says where it comes from: **data** (log or inventory), **estimate** (typed in by us) or **assumption** (about the others).
+
+**Enter estimates** (members)
+
+1. **Score → Enter estimates**, or open **Our values**.
+2. Fill in what you can and leave the rest empty. Clear a field to take an estimate back.
+3. **Save estimates.** Until every value is there, the total says "At least".
+
+An estimate counts only while there is no data. To replace one with data, log a test with its measurements (setup time, box diameter and length, unloaded take-off mass, task times, drop errors), or put the two weighed payloads on the aircraft in **Inventory**.
+
+**Read the advice**
+
+1. Pick the field: **Weak**, **Typical** or **Strong**.
+2. **What gains the most points** lists the best steps first: the gain, the step, and the formula before → after.
+3. Each step is tried alone. A heavier or slower aircraft may change other items, which the formula does not know.
+4. Do not trust a gain more than its numbers: the line below says whether ours and the others' are data, estimates or assumptions.
+
+**Save a scenario** (members)
+
+1. **Score → New scenario.** The form starts from today's values.
+2. Change what you want to test, ours or the others', and press **Try**. Nothing is saved yet.
+3. Give it a name and press **Save as scenario**. It never changes again; to vary it, open it and choose **Copy and change**.
+
+**Compare flights**
+
+1. Log the flight: a *test* entry marked **Flight**, with a Task 1 or Task 2 time and the results (figure-eight, take-off, landing, detection).
+2. **Score → Compare flights and scenarios.** Each flight shows the points it would have earned. What was not logged is never counted as failed; the page says what it assumed.
+3. Tick up to four flights and scenarios, choose the field under **Against**, and press **Compare**. All columns use that one field.
+4. **Save as scenario** under a flight keeps it as it is today.
+
+**The other teams' numbers:** **Score → The field**. Admins change them one at a time under **Sources, edit**, each with a source; use "calibrated" only for a published result or our own measurement.
+
 Edit `.env` before running: set `SECRET_KEY` to a random string. This command prints one:
 
 ```bash
@@ -172,6 +207,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 - `deadlines/`: the calendar (`Deadline`), its services, the Calendar page and the countdown rules (`timeline.py`).
 - `arch/`: the system model (layers, elements, flows, requirements, glossary), `import_model` (`importer.py`), the owner services, and the Architecture and Glossary pages (`page.py` builds the page state).
 - `rules/`: the rulebook as data (versions, rules, checks, confirmations, alerts) and `import_rules` (`importer.py`). `checks.py` holds the five check types, `services.py` runs them (`recheck`), raises and clears alerts and activates a version. `versions.py` copies, edits and corrects versions, `diff.py` compares two and lists what an activation changes. Its concurrency tests need PostgreSQL: they are skipped on SQLite.
+- `score/`: the score. `formulas.py` is the rulebook's formula as pure functions, `values.py` reads our values, `advice.py` tries the steps, `flights.py` and `scenarios.py` score a flight or a scenario, `compare.py` puts them side by side. `rules` never imports it.
 - `progress/`: the progress rail (phases, steps, ticks), its services, `import_seed` (`seed.py`) and the rail's write views.
 - `static/js/arch.js`: the layer diagram and the one-tap tick on the Architecture page only.
 - `templates/`: site-wide templates: `base.html` and the shell parts (`_topbar`, `_phases`, `_rail`, `_tabbar`, `_titleblock`, `_icons`).

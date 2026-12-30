@@ -1022,6 +1022,8 @@ p.rb-off{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-
 }
 
 /* ---- score --------------------------------------------------------------------- */
+/* One width for every block, whatever its text size (a ch differs with it). */
+#content{--score-w:72rem}
 .score-top{display:grid;gap:var(--space-4);align-items:start}
 .stotal{display:grid;gap:var(--space-3);justify-items:start}
 .stotal h2,.sadvice h2{font-size:var(--step-1)}
@@ -1051,30 +1053,32 @@ p.sover .i{flex:none;width:20px;height:20px}
 .fieldsw a{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--space-4);border-radius:var(--radius-pill);text-decoration:none;font-weight:600;font-size:var(--step-0);color:var(--muted)}
 .fieldsw a:hover{color:var(--ink)}
 .fieldsw a[aria-current]{color:var(--ink);box-shadow:inset 0 0 0 2px var(--brand)}
-.scoreh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-2);margin:var(--space-6) 0 var(--space-3);max-width:calc(var(--measure) + 24rem);font-size:var(--step-2)}
-.sc{max-width:calc(var(--measure) + 24rem);table-layout:fixed}
+.scoreh{display:flex;flex-wrap:wrap;justify-content:space-between;gap:var(--space-2);margin:var(--space-6) 0 var(--space-3);max-width:var(--score-w);font-size:var(--step-2)}
+.sc{max-width:var(--score-w);table-layout:fixed}
 .sc thead th:first-child{width:36%}
 .sc tbody th{font-weight:400}
-.svals{gap:0;max-width:calc(var(--measure) + 24rem);margin:var(--space-3) 0 var(--space-5)}
+.svals{gap:0;max-width:var(--score-w);margin:var(--space-3) 0 var(--space-5)}
 .svals li{display:grid;grid-template-columns:15rem 12rem minmax(0,1fr);gap:0 var(--space-4);padding:var(--space-2) 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .svals .go{margin-right:var(--space-3)}
-.sform{max-width:calc(var(--measure) + 24rem)}
+.sform{max-width:var(--score-w)}
 .sform .row{align-items:start}
 .slinks{display:flex;flex-wrap:wrap;gap:0 var(--space-5);margin:var(--space-3) 0}
 .slinks a{display:inline-flex;align-items:center;min-height:44px}
 .sform{margin:var(--space-4) 0}
 .sform h2{font-size:var(--step-1)}
-.cmp{table-layout:fixed;margin-bottom:var(--space-4)}
+.sform h2:not(:first-of-type){margin-top:var(--space-3)}
+.cmp{table-layout:fixed;margin:var(--space-4) 0}
 .cmp tbody th{font-weight:600}
 .cmp th .muted,.cmp td .muted{display:block;font-weight:400;font-size:var(--step--1)}
 .cmp td,.cmp th{overflow-wrap:anywhere}
 .cmpform{max-width:none}
-.picks{gap:0;max-width:calc(var(--measure) + 24rem)}
+.cmpform .sect{margin-bottom:0}
+.picks{gap:0;max-width:var(--score-w)}
 .picks li{display:grid;gap:var(--space-1);padding:var(--space-3) 0;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
 .picks .chk{min-height:44px}
 .picks .slinks{margin:0}
 /* The field: one table row per item; its disclosure shows the row under it. */
-.ftab{max-width:72rem}
+.ftab{max-width:var(--score-w)}
 .ftab th,.ftab td{vertical-align:middle;padding-top:var(--space-1);padding-bottom:var(--space-1)}
 .ftab thead th{padding-bottom:var(--space-2)}
 .ftab td{font-variant-numeric:tabular-nums;white-space:nowrap}

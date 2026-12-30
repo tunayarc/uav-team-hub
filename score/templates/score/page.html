@@ -20,8 +20,14 @@
     <p><b>{{ score.missing|length }} value{{ score.missing|length|pluralize }} missing</b>{% if form %} <a class="go" href="#values">Enter estimates</a>{% endif %}</p>
     {% endif %}
     <nav class="fieldsw" aria-label="Field to compare with">
-      {% for name, label in presets %}<a href="?field={{ name }}"{% if name == preset %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      {% for name, label in presets %}<a href="?field={{ name }}{{ version_query }}"{% if name == preset %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
     </nav>
+    {% if versions|length > 1 %}
+    <nav class="fieldsw" aria-label="Rulebook">
+      {% for one in versions %}<a href="?field={{ preset }}&amp;version={{ one.pk }}"{% if one == version %} aria-current="true"{% endif %}>{{ one }}</a>{% endfor %}
+    </nav>
+    {% if not current %}<p class="muted">{{ version }} is not the active rulebook. Scenarios and flights use the active one.</p>{% endif %}
+    {% endif %}
   </section>
   <section class="sadvice" aria-labelledby="h-advice">
     <h2 id="h-advice">What gains the most points</h2>
@@ -46,7 +52,7 @@
 
 <details class="rgroup" id="breakdown">
   <summary><h2 class="sect">Breakdown</h2></summary>
-  <p class="muted">Video, Task 1 and Task 2, each value against the best of the {{ preset_label|lower }}. Ours counts as the best where it is. V7, p. {{ formula.page }}.</p>
+  <p class="muted">Video, Task 1 and Task 2, each value against the best of the {{ preset_label|lower }}. Ours counts as the best where it is. {{ version }}, p. {{ formula.page }}.</p>
   <h3 class="scoreh">Video <span>{% if score.video.value %}{{ score.video.value }}{% else %}0.0{% endif %} of {{ score.video.maximum }}</span></h3>
   <p class="muted scv">{% if score.video.origin %}<em class="est">estimate</em>{% if score.video.note %} {{ score.video.note }}{% endif %}{% else %}No value of ours: no points yet.{% endif %} <a class="badge" href="#open">V7 leaves this open</a></p>
   {% for task in score.tasks %}
@@ -64,12 +70,12 @@
     {% for one in values %}
     <li><b>{{ one.label }}</b>
       <span>{% if one.value %}{{ one.value }} {% include "score/_origin.html" with origin=one.origin %}{% else %}Missing{% endif %}</span>
-      <span class="muted">{% for source in one.sources %}{% if source.entry_id %}<a class="go" href="{% url 'log' %}?open={{ source.entry_id }}#entry-{{ source.entry_id }}">{{ source.text }}</a>{% else %}<a class="go" href="{% url 'inventory' %}">{{ source.text }}</a>{% endif %} {% endfor %}{% if one.note %}{{ one.note }} {% endif %}{% if one.estimate %}{% if one.origin == "data" or one.estimated != one.value %}Estimate {{ one.estimated }} {% endif %}by {{ one.estimate.updated_by.get_full_name }}, {{ one.estimate.updated_at|human }}{% if one.estimate.note %}: {{ one.estimate.note }}{% endif %}{% endif %}</span></li>
+      <span class="muted">{% for source in one.sources %}{% if source.entry_id %}<a class="go" href="{% url 'log' %}?open={{ source.entry_id }}#entry-{{ source.entry_id }}">{{ source.text }}</a>{% else %}<a class="go" href="{% url 'inventory' %}">{{ source.text }}</a>{% endif %} {% endfor %}{% if one.note %}{{ one.note }} {% endif %}{% if one.estimate %}{% if one.origin == "data" or one.estimated != one.value %}Estimate {{ one.estimated }} by{% else %}By{% endif %} {{ one.estimate.updated_by.get_full_name }}, {{ one.estimate.updated_at|human }}{% if one.estimate.note %}: {{ one.estimate.note }}{% endif %}{% endif %}</span></li>
     {% endfor %}
   </ul>
   {% if form.quantities %}
   <form method="post" action="{% url 'score-estimates' %}" class="lf panel sform" data-guard novalidate>
-    {% csrf_token %}<input type="hidden" name="field" value="{{ preset }}">
+    {% csrf_token %}<input type="hidden" name="field" value="{{ preset }}">{% if not current %}<input type="hidden" name="version" value="{{ version.pk }}">{% endif %}
     <h3>Estimates</h3>
     <p class="hint">Fill in what you can. Leave a field empty if nobody can tell; clear it to take an estimate back.</p>
     {% if form.errors %}<p class="nfe" role="alert">Nothing was saved. Correct the marked fields.</p>{% endif %}

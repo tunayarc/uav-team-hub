@@ -32,7 +32,7 @@ def test_everyone_approved_sees_the_banner(client, make_user, two_cameras, role)
     for name in ("architecture", "log", "inventory", "calendar", "rules"):
         html = page(client, name)
         assert "Broken rules, 1" in html
-        assert 'aria-label="Rules, 2026 V7: 1 broken, 0 to check"' in html
+        assert '<span class="sr">Rules, 2026 V7: 1 broken, 0 to check</span>' in html
 
 
 def test_not_on_sign_in_or_waiting_pages(client, pending, two_cameras):
@@ -75,7 +75,7 @@ def test_an_alert_no_longer_proven_says_so(viewer_client, active_check, site):
 
     assert "Not confirmed fixed: failsafe reaction time was 6 seconds" in html
     # Counted apart, in violet: red is only for what is broken now.
-    assert 'aria-label="Rules, 2026 V7: 0 broken, 1 not confirmed, 0 to check"' in html
+    assert '<span class="sr">Rules, 2026 V7: 0 broken, 1 not confirmed, 0 to check</span>' in html
     assert "Rules not confirmed fixed, 1" in html and "Broken rules" not in html
     assert "rb-red" not in html and "li-w st-fail" not in html
 
@@ -100,12 +100,12 @@ def test_a_check_that_could_not_run_never_looks_like_all_well(viewer_client, two
     html = page(viewer_client)
 
     assert "Rule checks that could not run" in html
-    assert "1 check could not run" in html
+    assert "1 could not run" in html
     assert "the check could not run" in html
 
 
 def test_no_rulebook(viewer_client):
-    assert 'aria-label="Rules: no rulebook is active"' in page(viewer_client)
+    assert '<span class="sr">Rules: no rulebook is active</span>' in page(viewer_client)
 
 
 def test_a_failure_to_read_does_not_break_the_page(viewer_client, monkeypatch):

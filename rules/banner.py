@@ -74,7 +74,7 @@ class Status:
             parts.append(f"{self.unconfirmed} not confirmed")
         parts.append(f"{self.to_check} to check")
         if self.errors:
-            parts.append(f"{self.errors} check{'s' * (self.errors > 1)} could not run")
+            parts.append(f"{self.errors} could not run")
         return f"Rules, {self.version}: {', '.join(parts)}"
 
     @property

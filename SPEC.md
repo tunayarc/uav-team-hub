@@ -232,7 +232,7 @@ A separate tab from Rules: a decision tool that applies the selected rulebook ve
 
 **3b. Rules.** *(Done 2026-12-29, pending Tunay's review in the browser.)* Rulebook versions, rules as data with outcome categories, compliance, automatic checks and violation alerts (banner, status lights), version diff (§10b). Tests.
 
-**3c. Score.** Our values, base values (presets, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
+**3c. Score.** *(Done 2026-12-30, pending Tunay's review in the browser; the generator is postponed, D79.)* Our values, base values (presets, manual), flight simulation, saved scenarios, improvement advice (§10c). Tests.
 
 4. **Project log and test analysis.** *(Done 2026-12-08, pending Tunay's review in the browser.)* First, before the log forms: a form that fails after a redirect shows its message next to that form, where the page lands, not only at the top of the page (found in the Milestone 3 design QA; WCAG 3.3.1). Then `import_seed` for the prototype's log, checks and inventory; log CRUD, filters, search, language tag; analysis page. Tests.
 5. **Inventory and images.** *(Done 2026-12-28, pending Tunay's review in the browser.)* Part types (with "in use"), units (with location/status), specs, mass budget over on-aircraft units, component list with CSV, image pipeline, PA links, TPM current value. Tests.

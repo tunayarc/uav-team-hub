@@ -28,7 +28,8 @@ def _value(quantity: str, value) -> str:
 
 def describe_base_values(ids, viewer):
     """The id is the quantity: its numbers belong together."""
-    return {one: Target(_label(one)) for one in ids}
+    page = reverse("score-field")
+    return {one: Target(_label(one), f"{page}?open={one}#q-{one}") for one in ids}
 
 
 def describe_base_changes(events):
@@ -51,7 +52,8 @@ def describe_base_changes(events):
 
 def describe_estimates(ids, viewer):
     rows = Estimate.objects.filter(pk__in=[int(one) for one in ids if one.isdigit()])
-    return {str(row.pk): Target(f"our {_name(row.quantity)}") for row in rows}
+    page = f"{reverse('score')}?values=1#values"
+    return {str(row.pk): Target(f"our {_name(row.quantity)}", page) for row in rows}
 
 
 def describe_estimate_changes(events):

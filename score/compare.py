@@ -38,6 +38,7 @@ def _of(column: Column, field: Values) -> dict:
     cells = {}
     for index, task in ((1, total.task1), (2, total.task2)):
         if index not in flown:
+            cells[index] = _cell("Not flown")
             continue
         if over:
             cells[index] = _cell("No score", bad=True)
@@ -64,8 +65,9 @@ def _of(column: Column, field: Values) -> dict:
         else:
             floor = "at least " if judged.at_least else ""
             cells["total"] = _cell(f"{floor}{judged.headline} of {judged.maximum}")
-    elif over:
-        cells["total"] = _cell(sub=over, bad=True)
+    else:
+        points_only = _cell("Task points only")
+        cells["total"] = _cell("No score", sub=over, bad=True) if over else points_only
     return cells
 
 

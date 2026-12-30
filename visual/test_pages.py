@@ -1199,7 +1199,7 @@ def test_the_status_light_says_its_words_in_a_tooltip(width, scene, browser, req
             light.focus()
             page.wait_for_timeout(250)
             assert not tip.evaluate(shown)
-            assert "1 broken" in light.get_attribute("aria-label")
+            assert "1 broken" in light.locator(".sr").text_content()
             return
         assert not tip.evaluate(shown)
         light.hover()

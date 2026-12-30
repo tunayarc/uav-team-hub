@@ -1,6 +1,7 @@
 {% comment %}The status light (top bar): one link to the Rules page. Never green.{% endcomment %}
 {% with s=rule_status %}
-<a class="lights" href="{% url 'rules' %}" aria-label="{{ s.summary }}">
+<a class="lights" href="{% url 'rules' %}">
+  <span class="sr">{{ s.summary }}</span>
   <span class="li-l" aria-hidden="true">Rules {{ s.version }}</span>
   {% if not s.available %}<span class="li-n" aria-hidden="true"><span class="li-w st-partial"><svg class="i"><use href="#i-partial"/></svg><b>–</b> <span class="li-t">unavailable</span></span></span>
   {% elif not s.version %}<span class="li-n" aria-hidden="true"><span class="li-w"><svg class="i"><use href="#i-todo"/></svg><b>–</b> <span class="li-t">no rulebook</span></span></span>

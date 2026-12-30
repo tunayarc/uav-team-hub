@@ -16,7 +16,7 @@ from accounts.models import Role
 from accounts.permissions import role_required
 from core.formerrors import flash_form_error
 from rules import services as rules
-from rules.models import ScoreFormula
+from rules.models import RulebookVersion, ScoreFormula, VersionStatus
 
 from . import compare, flights, page, scenarios, services
 from .formats import number, points
@@ -36,6 +36,12 @@ from .values import own_values
 PRESETS = [(name, Slot(name).label.removesuffix(" field")) for name in FIELDS]
 
 
+def _versions() -> list[RulebookVersion]:
+    """The versions with a formula to choose from; a draft can still change, so it is none."""
+    rows = RulebookVersion.objects.live().filter(score_formula__isnull=False)
+    return list(rows.exclude(status=VersionStatus.DRAFT).select_related("score_formula"))
+
+
 def _render(request, preset: str, form=None, status=200):
     context = {
         "page_title": "Score",
@@ -44,9 +50,13 @@ def _render(request, preset: str, form=None, status=200):
         "presets": PRESETS,
         "preset_label": Slot(preset).label,
     }
-    version = rules.active_version()
-    formula = version and ScoreFormula.objects.filter(version=version).first()
-    context |= {"version": version, "formula": formula}
+    versions = _versions()
+    asked = _id((request.POST if form else request.GET).get("version", ""))
+    version = next((one for one in versions if one.pk == asked), None) or rules.active_version()
+    formula = next((one.score_formula for one in versions if one == version), None)
+    current = not version or version.status == VersionStatus.ACTIVE
+    context |= {"version": version, "formula": formula, "versions": versions, "current": current}
+    context["version_query"] = "" if current else f"&version={version.pk}"
     if formula:
         today = timezone.localdate()
         values = form.values if form else own_values(today)
@@ -95,7 +105,9 @@ def estimates(request):
         messages.success(request, f"Saved {saved} estimate{'' if saved == 1 else 's'}.")
     else:
         messages.info(request, "Nothing changed.")
-    return HttpResponseRedirect(f"{reverse('score')}?field={preset}&values=1#values")
+    chosen = _id(request.POST.get("version", ""))
+    version = f"&version={chosen}" if chosen else ""
+    return HttpResponseRedirect(f"{reverse('score')}?field={preset}{version}&values=1#values")
 
 
 # --- scenarios and flights ------------------------------------------------------------------
@@ -133,14 +145,20 @@ def _start(request, today, preset):
 def _judged_context(formula, ours, field, limits) -> dict:
     judged = scenarios.judge(formula, ours, field, limits)
     others = {name: (given.value, given.origin) for name, given in field.items()}
+    video = ours.get("video")
     return {
         "judged": judged,
+        "video": video and {"points": points(video.value), "origin": video.origin},
+        "video_max": number(formula.video_max),
+        "conduct": points(judged.total.conduct) if judged.total.conduct else "",
         "tasks": [
             {
                 "name": name,
                 "points": points(task.points),
                 "maximum": number(task.maximum),
                 "why": flights.WHY.get(task.why, ""),
+                "factor": number(task.factor) if task.factor != 1 else "",
+                "penalty": number(task.penalty) if task.penalty else "",
                 "rows": page.rows(task, ours, others),
             }
             for name, task in (("Task 1", judged.total.task1), ("Task 2", judged.total.task2))
@@ -163,7 +181,7 @@ def scenario_new(request):
     member = request.user.has_role(Role.MEMBER)
     status = 200
     context |= {
-        "lead": "Try other values, ours or the field's. Nothing changes until you save.",
+        "lead": "Try other values, ours or the field’s. Nothing changes until you save.",
         "form": form,
         "member": member,
         "started": started,

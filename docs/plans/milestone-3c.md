@@ -1,6 +1,6 @@
 # Milestone 3c: score (SPEC §10c, §10e)
 
-Status: **approved by Tunay, 2026-12-29**, with three changes (see "Decisions" at the end).
+Status: **done 2026-12-30** (QA: `docs/design/qa/2026-12-30-milestone-3c.md`). Approved by Tunay, 2026-12-29, with three changes (see "Decisions" at the end).
 
 ## Context
 

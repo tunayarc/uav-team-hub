@@ -365,6 +365,22 @@ def test_a_missing_reason_is_said_on_the_page(client, member, rulebook):
     assert client.get(reverse("score-scenario", args=[row.pk])).status_code == 404
 
 
+def test_the_parts_shown_add_up_to_the_total(client, member, rulebook):
+    ours, field = values(rulebook)
+    for code, value in {"autonomous1": "0", "pole2": "1", "conduct": "3"}.items():
+        ours[code] = scenarios.Given(Decimal(value), "manual")
+    row = services.save_scenario(member, "Rough day", "", rulebook.pk, ours, field)
+
+    response = client.get(reverse("score-scenario", args=[row.pk]))
+
+    context, text = response.context, response.content.decode()
+    parts = [Decimal(one["points"]) for one in (context["video"], *context["tasks"])]
+    total = Decimal(context["judged"].headline)
+    assert abs(sum(parts) - Decimal(context["conduct"]) - total) <= Decimal("0.2")  # rounding
+    assert "multiplied by 0.7" in text and "takes 10 points off" in text
+    assert "Conduct penalty <span>−3.0</span>" in text
+
+
 def test_compare_uses_one_field_for_all_columns(client, member, rulebook, flight):
     mine = save(member, rulebook)
     ours, field = values(rulebook, field=FIELD | {"box": "20"})
@@ -377,7 +393,7 @@ def test_compare_uses_one_field_for_all_columns(client, member, rulebook, flight
 
     for context in (typical, theirs):
         first, second, third = context["table"]["totals"][0]["cells"]
-        assert first["text"] == second["text"] and third["text"] == "–"
+        assert first["text"] == second["text"] and third["text"] == "Task points only"
     assert typical["table"]["totals"][0]["cells"] != theirs["table"]["totals"][0]["cells"]
     assert theirs["against_words"] == "the field saved in Strong box"
     box = theirs["table"]["terms"][0]

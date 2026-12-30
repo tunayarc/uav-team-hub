@@ -8,8 +8,13 @@
   {% endif %}
   {% if judged.missing %}<p><b>Missing:</b> {{ judged.missing|join:"; " }}.</p>{% endif %}
 </section>
+<h3 class="scoreh">Video <span>{{ video.points|default:"0.0" }} of {{ video_max }}</span></h3>
+<p class="muted">{% if video %}{% include "score/_origin.html" with origin=video.origin %}{% else %}No value of ours: no points yet.{% endif %}</p>
 {% for task in tasks %}
 <h3 class="scoreh">{{ task.name }} <span>{{ task.points }} of {{ task.maximum }}</span></h3>
 {% if task.why %}<p class="sover">{{ task.why }}</p>{% endif %}
+{% if task.factor %}<p class="muted">Manual take-off or landing: the terms are multiplied by {{ task.factor }}.</p>{% endif %}
+{% if task.penalty %}<p class="muted">A pole passed on the inside takes {{ task.penalty }} points off.</p>{% endif %}
 {% url 'score' as score_url %}{% include "score/_breakdown.html" with rows=task.rows open_at=score_url %}
 {% endfor %}
+{% if conduct %}<h3 class="scoreh">Conduct penalty <span>−{{ conduct }}</span></h3>{% endif %}

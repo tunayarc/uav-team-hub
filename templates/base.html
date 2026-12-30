@@ -30,9 +30,11 @@
 {% endif %}
 <main id="content"{% block main_attrs %}{% endblock %}>
 {% if page_messages %}
-<ul class="msgs" role="status">
+<div role="status">
+<ul class="msgs">
   {% for message in page_messages %}<li class="msg {{ message.tags }}"><svg class="i" aria-hidden="true"><use href="#i-{% if message.level_tag == 'error' %}fail{% else %}pass{% endif %}"/></svg>{{ message }}</li>{% endfor %}
 </ul>
+</div>
 {% endif %}
 {% block page_header %}{% if page_title and nav_items %}
 <header class="pagehead">

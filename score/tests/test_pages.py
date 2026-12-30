@@ -212,3 +212,44 @@ def test_with_no_data_there_is_no_advice_but_a_sentence(client, member, rulebook
     page = client.get(reverse("score"))
 
     assert "No advice yet" in page.content.decode()
+
+
+def test_a_rulebook_with_a_formula_can_be_chosen_once_there_are_two(
+    client, member, rulebook, admin, new_events
+):
+    from rules import services as rules
+    from rules import versions
+    from rules.models import RulebookVersion, ScoreFormula
+
+    enter(member)
+    assert 'aria-label="Rulebook"' not in client.get(reverse("score")).content.decode()
+
+    fields = {"year": 2027, "revision": "V1", "source_name": "2027.pdf", "source_sha256": "b" * 64}
+    draft = versions.copy_version(admin, rulebook.pk, fields | {"published_on": None})
+    client.get(reverse("score"), {"version": draft.pk})
+    assert client.get(reverse("score"), {"version": draft.pk}).context["version"] == rulebook
+
+    ScoreFormula.objects.filter(version=draft).update(manual_factor="0.5")
+    RulebookVersion.objects.filter(pk=rulebook.pk).update(status="archived")
+    RulebookVersion.objects.filter(pk=draft.pk).update(
+        status="active", activated_at=rulebook.activated_at or admin.date_joined, activated_by=admin
+    )
+    assert rules.active_version().pk == draft.pk
+
+    now, old = client.get(reverse("score")), client.get(reverse("score"), {"version": rulebook.pk})
+    assert now.context["version"].pk == draft.pk and old.context["version"] == rulebook
+    assert "2026 V7 is not the active rulebook" in old.content.decode()
+    data = {"field": "typical", "version": rulebook.pk, "box": "45", "was_box": "50"}
+    saved = client.post(reverse("score-estimates"), data)
+    assert f"version={rulebook.pk}" in saved.url
+
+
+def test_activity_links_to_what_was_changed(client, member, admin, rulebook):
+    from score.services import set_base_value
+
+    set_estimate(member, "box", "50")
+    set_base_value(admin, "box", "typical", value="30", status="assumption", source="A guess")
+
+    text = client.get(reverse("activity")).content.decode()
+
+    assert "/score/field/?open=box#q-box" in text and "/score/?values=1#values" in text

@@ -695,3 +695,8 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Two weighed payloads on the aircraft are the payload, and their sum is data. Two real payloads never weigh exactly the same, so a difference is a note that gives it in grams ("V7 asks for equal payloads (p. 27)"), not a missing value. One payload, three or more, or one that is not weighed is still missing (D85).
   - The base values are one table with a row per item. Status, source and the edit form of each number open in a second row under the item; on a phone the item is folded.
 - **Alternatives rejected:** a tolerance under which the payloads count as equal (V7 names none); a popover per number, which cannot reopen on a failed form without script.
+
+## D88. Choosing the rulebook on the Score page (2026-12-30, Milestone 3c step 9)
+
+- **Decision:** once two versions have a score formula, the Score page offers them (SPEC §10c, "the selected rulebook version"); the active one is the default. Drafts are left out, because their formula can still change. New scenarios and flights always use the active version, and the page says so.
+- **Alternatives rejected:** a choice on every score page (a scenario already keeps its own version, and one flight judged by two rulebooks would need two columns).
