@@ -1031,7 +1031,10 @@ p.rb-off{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-
 .adv li>span{display:grid;gap:var(--space-1)}
 .adv .muted{font-size:var(--step-0)}
 .adv .gain{font:800 var(--step-3)/1 var(--font-display);font-stretch:var(--tight-stretch)}
-.advmore summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600}
+.advmore summary{display:inline-flex;align-items:center;min-height:44px;cursor:pointer;font-weight:600;list-style:none}
+.advmore summary::-webkit-details-marker{display:none}
+.advmore summary::after{content:"";width:7px;height:7px;margin-left:10px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg) translateY(-2px);transition:transform var(--fast) var(--ease)}
+.advmore[open] summary::after{transform:rotate(225deg) translateY(-1px)}
 @media (min-width:1181px){
   .score-top{grid-template-columns:minmax(0,26rem) minmax(0,48rem)}
   .sadvice{padding-top:var(--space-5)}

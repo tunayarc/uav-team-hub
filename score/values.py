@@ -14,6 +14,7 @@ from inventory.models import Category
 from logbook.models import Result
 from rules.checks import live_measurements, live_results
 
+from .formats import number
 from .formulas import Own
 from .models import DIVISORS, OWN_QUANTITIES, Estimate, Quantity
 
@@ -84,27 +85,47 @@ def _box(found):
     return litres, (_logged(diameter), _logged(length)), "Cylinder from diameter and length."
 
 
-def _mass(found):
-    weighing = found.get("takeoff_mass_unloaded")
+def _mass(weighing, estimate: Estimate | None) -> OwnValue:
+    """Only a logged weighing of the unloaded aircraft is data. The weighed parts are a floor
+    (a part may not be filed yet): they raise a lower figure, and alone they are no value."""
+    quantity = Quantity.MASS.value
     parts = aircraft_mass(without=Category.PAYLOAD)
-    options = []
+    floor = parts.total_g
+    weighed = Source(f"Weighed parts on the aircraft ({len(parts.weighed_units)})")
     if weighing and weighing.value > 0:
-        options.append((weighing.value, (_logged(weighing),), ""))
-    if parts.units and not parts.unweighed and parts.total_g > 0:
-        source = Source(f"Weighed parts on the aircraft ({parts.units})")
-        options.append((parts.total_g, (source,), ""))
-    if not options:
-        return None, "A part on the aircraft is not weighed." if parts.unweighed else ""
-    return max(options, key=lambda one: one[0]), ""
+        if floor <= weighing.value:
+            return OwnValue(
+                quantity, weighing.value, "data", (_logged(weighing),), estimate=estimate
+            )
+        value = max(floor, estimate.value) if estimate else floor
+        note = (
+            f"The last weighing, {number(weighing.value)} g on "
+            f"{short_date(weighing.entry.date)}, is lighter than the parts: weigh again."
+        )
+    elif estimate and floor <= estimate.value:
+        return OwnValue(quantity, estimate.value, "estimate", estimate=estimate)
+    elif estimate:
+        value, note = floor, "The parts weighed so far are heavier than the estimate."
+    else:
+        note = f"Parts weighed so far: {number(floor)} g" if floor else ""
+        return OwnValue(quantity, note=note)
+    sources = (weighed,) if value == floor else ()
+    return OwnValue(quantity, value, "estimate", sources, note, estimate)
 
 
 def _payload():
+    """Two payloads of the same mass (p. 27): anything else is no payload to count on."""
     parts = aircraft_mass(category=Category.PAYLOAD)
     if not parts.units:
         return None, "No payload part is on the aircraft."
     if parts.unweighed:
         return None, "A payload on the aircraft is not weighed."
-    source = Source(f"Payload parts on the aircraft ({parts.units})")
+    if parts.units != 2:
+        only = "Only one payload is" if parts.units == 1 else f"{parts.units} payloads are"
+        return None, f"{only} on the aircraft: the rules ask for two equal ones (p. 27)."
+    if len(set(parts.masses)) != 1:
+        return None, "The two payloads do not weigh the same: they must be equal (p. 27)."
+    source = Source("Two payloads on the aircraft")
     return (parts.total_g, (source,), ""), ""
 
 
@@ -133,7 +154,6 @@ def own_values(today: date) -> dict[str, OwnValue]:
     data, notes = {}, {}
 
     data["box"] = _box(found)
-    data["mass"], notes["mass"] = _mass(found)
     data["payload"], notes["payload"] = _payload()
     data["setup1"] = _from_log("setup1", found.get("setup_time"))
     task2 = {row.entry_id for row in rows if row.type.code == "task2_time"}
@@ -155,13 +175,18 @@ def own_values(today: date) -> dict[str, OwnValue]:
     values = {}
     for quantity in OWN_QUANTITIES:
         estimate = estimates.get(quantity)
-        if data.get(quantity):
+        note = notes.get(quantity, "")
+        if quantity == Quantity.MASS:
+            values[quantity] = _mass(found.get("takeoff_mass_unloaded"), estimate)
+        elif data.get(quantity):
             value, sources, note = data[quantity]
             values[quantity] = OwnValue(quantity, value, "data", sources, note, estimate)
         elif estimate:
-            values[quantity] = OwnValue(quantity, estimate.value, "estimate", estimate=estimate)
+            values[quantity] = OwnValue(
+                quantity, estimate.value, "estimate", note=note, estimate=estimate
+            )
         else:
-            values[quantity] = OwnValue(quantity, note=notes.get(quantity, ""))
+            values[quantity] = OwnValue(quantity, note=note)
     return values
 
 

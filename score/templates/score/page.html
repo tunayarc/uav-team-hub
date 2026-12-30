@@ -17,7 +17,7 @@
     {% endif %}
     <p class="muted">{{ preset_label }}, no penalties. {{ score.counts }}.</p>
     {% if score.missing %}
-    <p><b>{{ score.missing|length }} value{{ score.missing|length|pluralize }} missing:</b> {{ score.missing|join:"; " }}.{% if form %} <a class="go" href="#values">Enter estimates</a>{% endif %}</p>
+    <p><b>{{ score.missing|length }} value{{ score.missing|length|pluralize }} missing</b>{% if form %} <a class="go" href="#values">Enter estimates</a>{% endif %}</p>
     {% endif %}
     <nav class="fieldsw" aria-label="Field to compare with">
       {% for name, label in presets %}<a href="?field={{ name }}"{% if name == preset %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
@@ -74,7 +74,7 @@
     {% for one in values %}
     <li><b>{{ one.label }}</b>
       <span>{% if one.value %}{{ one.value }} {% include "score/_origin.html" with origin=one.origin %}{% else %}Missing{% endif %}</span>
-      <span class="muted">{% for source in one.sources %}{% if source.entry_id %}<a class="go" href="{% url 'log' %}?open={{ source.entry_id }}#entry-{{ source.entry_id }}">{{ source.text }}</a>{% else %}<a class="go" href="{% url 'inventory' %}">{{ source.text }}</a>{% endif %} {% endfor %}{% if one.note %}{{ one.note }} {% endif %}{% if one.estimate %}{% if one.origin == "data" %}Estimate {{ one.estimated }} {% endif %}by {{ one.estimate.updated_by.get_full_name }}, {{ one.estimate.updated_at|human }}{% if one.estimate.note %}: {{ one.estimate.note }}{% endif %}{% endif %}</span></li>
+      <span class="muted">{% for source in one.sources %}{% if source.entry_id %}<a class="go" href="{% url 'log' %}?open={{ source.entry_id }}#entry-{{ source.entry_id }}">{{ source.text }}</a>{% else %}<a class="go" href="{% url 'inventory' %}">{{ source.text }}</a>{% endif %} {% endfor %}{% if one.note %}{{ one.note }} {% endif %}{% if one.estimate %}{% if one.origin == "data" or one.estimated != one.value %}Estimate {{ one.estimated }} {% endif %}by {{ one.estimate.updated_by.get_full_name }}, {{ one.estimate.updated_at|human }}{% if one.estimate.note %}: {{ one.estimate.note }}{% endif %}{% endif %}</span></li>
     {% endfor %}
   </ul>
   {% if form.quantities %}

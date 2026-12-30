@@ -110,8 +110,8 @@ Until the organisers answer, the page does what the last column says and marks t
 
 | Term | Read from | Today |
 |---|---|---|
-| Empty mass | Latest `takeoff_mass_unloaded`, or the parts on the aircraft without the payloads. If both exist, the heavier one | Nothing weighed |
-| Payload | Units on the aircraft in category Payload, both together | No payload part |
+| Empty mass | Latest `takeoff_mass_unloaded`. Without one, the estimate, or the weighed parts without the payloads if heavier; parts alone are a note, not a value (D85) | Nothing weighed |
+| Payload | Two units of equal mass on the aircraft in category Payload, together; anything else is missing (D85, p. 27) | No payload part |
 | Setup time, per task | Latest `setup_time`; for Task 2 the latest from an entry that also has `task2_time`, else Task 1's value with a note | None logged |
 | Flight times | Latest `task1_time`, `task2_time` | None logged |
 | Drops | Latest `drop_error_4x4`, `drop_error_2x2` | None logged |
@@ -123,7 +123,7 @@ Until the organisers answer, the page does what the last column says and marks t
 - "Latest" means the same as in the rule checks (D59). The rule checks' two private look-ups become public functions that both use, so they cannot disagree. If an entry has several values, the worst counts.
 - **A missing value** is typed in by a member in one form for all of them. It is labelled "estimate" with name and date. Box, setup, mass and times must be above 0, because the formula divides by them. When data arrives, the data is used and the estimate is shown beside it.
 - **While a value is missing** the page never fills it in silently: "At least 31.2 points. 4 values are missing."
-- If a part on the aircraft is not weighed, the parts list gives no empty mass: it would be too low, and the score too good.
+- The weighed parts are only a floor for the empty mass, also when some are not weighed (D85).
 
 ## Base values: the other teams
 

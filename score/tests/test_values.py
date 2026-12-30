@@ -8,7 +8,8 @@ from arch.models import Capability
 from inventory import services as inventory
 from logbook import services as log
 from logbook.models import MeasurementType
-from score import services
+from rules.models import ScoreFormula
+from score import page, services
 from score.values import as_own, own_values
 
 pytestmark = pytest.mark.django_db
@@ -116,33 +117,120 @@ def test_a_type_whose_unit_was_changed_is_not_read(entry):
     assert own_values(today())["time1"].value is None
 
 
-def test_empty_mass_is_the_heavier_of_weighing_and_parts_without_payloads(entry, admin):
+def test_a_logged_weighing_is_the_empty_mass(entry, admin):
     part(admin, "airframe", "Wing", "900")
-    part(admin, "payload", "Ball", "800", units=2)
-    values = own_values(today())
-    assert (values["mass"].value, values["payload"].value) == (900, 1600)
-
+    services.set_estimate(admin, "mass", "1500")
     entry(takeoff_mass_unloaded="1700")
-
-    assert own_values(today())["mass"].value == 1700
-
-
-def test_an_unweighed_part_gives_no_mass_from_the_parts(admin):
-    part(admin, "airframe", "Wing", "900")
-    part(admin, "motor", "Motor", "")
 
     mass = own_values(today())["mass"]
 
-    assert mass.value is None and "not weighed" in mass.note
+    assert (mass.value, mass.origin) == (1700, "data")
+    assert mass.estimate.value == 1500
 
 
-def test_an_unweighed_payload_gives_no_payload_but_still_an_empty_mass(admin):
+def test_parts_alone_are_no_empty_mass_only_a_note(admin):
+    part(admin, "airframe", "Wing", "1850")
+
+    mass = own_values(today())["mass"]
+
+    assert (mass.value, mass.origin) == (None, "")
+    assert mass.note == "Parts weighed so far: 1850 g"
+
+
+def test_without_a_weighing_the_estimate_counts(admin):
     part(admin, "airframe", "Wing", "900")
-    part(admin, "payload", "Ball", "")
+    services.set_estimate(admin, "mass", "1500")
 
-    values = own_values(today())
+    mass = own_values(today())["mass"]
 
-    assert (values["mass"].value, values["payload"].value) == (900, None)
+    assert (mass.value, mass.origin, mass.note) == (1500, "estimate", "")
+
+
+def test_parts_heavier_than_the_estimate_replace_it(admin):
+    services.set_estimate(admin, "mass", "1500")
+    part(admin, "airframe", "Wing", "1850")
+
+    mass = own_values(today())["mass"]
+
+    assert (mass.value, mass.origin) == (1850, "estimate")
+    assert "heavier than the estimate" in mass.note
+    assert mass.estimate.value == 1500
+
+
+@pytest.mark.parametrize(("estimate", "expected"), [(None, 1850), ("1500", 1850), ("2000", 2000)])
+def test_a_weighing_lighter_than_the_parts_is_not_believed(entry, admin, estimate, expected):
+    services.set_estimate(admin, "mass", estimate)
+    entry(takeoff_mass_unloaded="1700")
+    part(admin, "airframe", "Wing", "1850")
+
+    mass = own_values(today())["mass"]
+
+    assert (mass.value, mass.origin) == (expected, "estimate")
+    assert "weigh again" in mass.note
+
+
+def test_an_unweighed_part_does_not_lower_the_floor(admin):
+    services.set_estimate(admin, "mass", "800")
+    part(admin, "airframe", "Wing", "900")
+    part(admin, "motor", "Motor", "")
+
+    assert own_values(today())["mass"].value == 900
+
+
+def test_adding_weighed_parts_never_makes_the_score_better(admin, rulebook):
+    for quantity, value in {"mass": "1500", "payload": "1000", "box": "40"}.items():
+        services.set_estimate(admin, quantity, value)
+
+    def scored():
+        values = own_values(today())
+        formula = ScoreFormula.objects.get(version=rulebook)
+        return page.build(formula, rulebook, values, "typical").total.at_least
+
+    scores = [scored()]
+    for name, mass in (("Wing", "900"), ("Tail", "400"), ("Motor", ""), ("Gear", "700")):
+        part(admin, "airframe", name, mass)
+        scores.append(scored())
+
+    assert scores == sorted(scores, reverse=True)
+    assert scores[-1] < scores[0] and max(scores) == scores[0]
+
+
+def test_two_equal_payloads_are_the_payload(admin):
+    part(admin, "payload", "Ball", "800", units=2)
+
+    payload = own_values(today())["payload"]
+
+    assert (payload.value, payload.origin) == (1600, "data")
+
+
+@pytest.mark.parametrize(
+    ("masses", "note"),
+    [
+        ([], "No payload part"),
+        (["800"], "Only one payload"),
+        (["800", "800", "800"], "3 payloads"),
+        (["800", "700"], "do not weigh the same"),
+        ([""], "not weighed"),
+    ],
+)
+def test_anything_but_two_equal_payloads_is_missing_and_says_why(admin, masses, note):
+    for index, mass in enumerate(masses):
+        part(admin, "payload", f"Ball {index}", mass)
+
+    payload = own_values(today())["payload"]
+
+    assert (payload.value, payload.origin) == (None, "")
+    assert note in payload.note
+
+
+def test_an_estimate_stands_in_for_a_single_payload_and_keeps_the_note(admin):
+    part(admin, "payload", "Ball", "800")
+    services.set_estimate(admin, "payload", "1600")
+
+    payload = own_values(today())["payload"]
+
+    assert (payload.value, payload.origin) == (1600, "estimate")
+    assert "Only one payload" in payload.note
 
 
 @pytest.mark.parametrize(

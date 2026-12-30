@@ -24,6 +24,7 @@ class AircraftMass:
     units: int
     unweighed: list[Unweighed]
     weighed_units: list[int] = field(default_factory=list)  # heaviest first
+    masses: list[Decimal] = field(default_factory=list)  # of the weighed units, same order
 
 
 def aircraft_mass(*, category: str = "", without: str = "") -> AircraftMass:
@@ -52,4 +53,6 @@ def aircraft_mass(*, category: str = "", without: str = "") -> AircraftMass:
             total += mass
             weighed.append((-mass, unit_id))
     unweighed = [Unweighed(part_id, name, n) for (part_id, name), n in missing.items()]
-    return AircraftMass(total, count, unweighed, [pk for _, pk in sorted(weighed)])
+    weighed.sort()
+    units, masses = [pk for _, pk in weighed], [-mass for mass, _ in weighed]
+    return AircraftMass(total, count, unweighed, units, masses)

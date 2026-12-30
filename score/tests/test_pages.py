@@ -46,7 +46,8 @@ def test_with_no_data_the_page_names_what_is_missing(client, member, rulebook):
     assert score.headline == "0.0" and score.at_least
     assert len(score.missing) == 11
     text = page.content.decode()
-    assert "Total if both tasks succeed" in text and "11 values missing" in text
+    assert "Total if both tasks succeed" in text and "11 values missing</b>" in text
+    assert "11 values missing:" not in text  # the values are listed once, under Our values
     assert "0 from data, 0 estimates, 8 assumptions" in text
     assert page.context["open_values"]
 

@@ -669,3 +669,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - While a value is missing, the large number is the floor ("At least"), which also takes a take-off or landing nobody logged as manual. Over the mass limit of the version there is no number at all.
   - The estimate form saves only the fields that were changed in it, so a page left open cannot put old values back.
 - **Alternatives rejected:** a number that assumes something for a missing value; hiding the total until everything is entered (the first weeks would show nothing).
+
+## D85. The parts are a floor, not the empty mass; a payload is two equal parts (2026-12-30, Milestone 3c, PO decision, changes D84)
+
+- **Decision:**
+  - Only a logged weighing of the unloaded aircraft is data for the empty mass. The weighed parts are a lower bound, because a part, the airframe for one, may not be in Inventory yet.
+  - Without a weighing the member's estimate counts, or the parts sum if it is higher (labelled "estimate"). Without an estimate the value is missing, with the note "Parts weighed so far: … g". So filing a part can never improve the score.
+  - A weighing lighter than the parts is treated the same way and the page asks for a new one: the aircraft cannot weigh less than what is on it.
+  - The payload is read from the inventory only when exactly two payload units of the same mass are on the aircraft (p. 27). Otherwise it is missing and the note says why; a member's estimate still stands in.
+- **Alternatives rejected:** the parts sum as data when every filed part is weighed (D84: it cannot see a part nobody filed); trusting a weighing below the parts sum.
+
