@@ -842,7 +842,8 @@ def test_phone_rules(name, width, scene, browser, request):
         page.route("http://testserver/**", _serve(response.content, media))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.querySelectorAll('details').forEach(d => d.open = true)")
-        assert page.evaluate("document.documentElement.scrollWidth - innerWidth") <= 0
+        # Not innerWidth: a phone zooms out to fit a page that is too wide, and that grows with it.
+        assert page.evaluate("document.documentElement.scrollWidth") <= width
         assert page.evaluate(SMALL_TARGETS) == []
         page.evaluate("document.fonts.ready")  # the fallback font is narrower
         assert page.evaluate(HEADINGS_SQUEEZED) == []
