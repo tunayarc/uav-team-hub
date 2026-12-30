@@ -42,7 +42,7 @@
   </section>
 </div>
 
-<p class="slinks"><a class="go" href="{% url 'score-compare' %}">Compare flights and scenarios</a> <a class="go" href="{% url 'score-scenario-new' %}?field={{ preset }}">{% if form %}New scenario{% else %}Try other values{% endif %}</a></p>
+<p class="slinks"><a class="go" href="{% url 'score-compare' %}">Compare flights and scenarios</a> <a class="go" href="{% url 'score-scenario-new' %}?field={{ preset }}">{% if form %}New scenario{% else %}Try other values{% endif %}</a> <a class="go" href="{% url 'score-field' %}">The field</a></p>
 
 <details class="rgroup" id="breakdown">
   <summary><h2 class="sect">Breakdown</h2></summary>

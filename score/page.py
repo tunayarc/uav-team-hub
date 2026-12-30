@@ -58,7 +58,7 @@ def amount(quantity: str, value: Decimal | None) -> str:
         return ""
     if quantity == Quantity.AUTONOMOUS:
         return "Yes" if value == 1 else "No"
-    unit = UNITS[quantity]
+    unit = "point" if quantity == Quantity.VIDEO and value == 1 else UNITS[quantity]
     return f"{number(value, 1 if quantity == Quantity.BOX else 3)} {unit}".strip()
 
 

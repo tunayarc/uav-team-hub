@@ -416,6 +416,7 @@ PAGES = {
     "score-compare": ("member", lambda s: _compared(s)),
     "score-scenario": ("member", lambda s: f"/score/scenarios/{_scenario(s).pk}/"),
     "score-new": ("member", lambda s: _estimates(s, "/score/scenarios/new/")),
+    "score-field": ("admin", "/score/field/"),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),

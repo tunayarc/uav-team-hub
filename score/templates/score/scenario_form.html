@@ -3,7 +3,7 @@
 {% if not formula %}
 <div class="empty"><h2>No score formula</h2><p>A scenario uses the formula of the active rulebook.</p><a class="go" href="{% url 'score' %}">Score</a></div>
 {% else %}
-<p class="muted">{{ started }} A value you change is marked "entered by hand". An empty value of ours gives no points.</p>
+<p class="muted">{{ started }} A value you change is marked “entered by hand”. An empty value of ours gives no points.</p>
 {% if judged %}{% include "score/_result.html" %}{% endif %}
 <form method="post" class="lf panel sform" action="#result" data-guard novalidate>
   {% csrf_token %}

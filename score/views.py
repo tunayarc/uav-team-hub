@@ -6,7 +6,7 @@ save scenarios. The services check the role again.
 
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.http import HttpResponseRedirect
+from django.http import Http404, HttpResponseRedirect
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -21,7 +21,16 @@ from rules.models import ScoreFormula
 from . import compare, flights, page, scenarios, services
 from .formats import number, points
 from .forms import CONTROL, YES_NO_FIELDS, EstimateForm, ScenarioForm
-from .models import FIELDS, Quantity, Scenario, Slot
+from .models import (
+    FIELD_QUANTITIES,
+    FIELDS,
+    BaseValue,
+    Basis,
+    Quantity,
+    Scenario,
+    Slot,
+    slots_of,
+)
 from .values import own_values
 
 PRESETS = [(name, Slot(name).label.removesuffix(" field")) for name in FIELDS]
@@ -330,3 +339,70 @@ def compare_page(request):
         "sheet_counts": [("Rulebook", str(version)), ("Flights", len(flown))],
     }
     return render(request, "score/compare.html", context)
+
+
+# --- the field: the base values ----------------------------------------------------------------
+
+
+def _key_of(quantity: str) -> str:
+    """For a form key (`core.formerrors`), which takes no underscore."""
+    return quantity.replace("_", "-")
+
+
+def _field_groups() -> list[dict]:
+    """By quantity, in the order of the formula, each number with its source and status."""
+    rows = BaseValue.objects.select_related("updated_by")
+    found = {(row.quantity, row.slot): row for row in rows}
+    groups = []
+    for quantity in FIELD_QUANTITIES:
+        numbers = [
+            {
+                "slot": slot,
+                "label": Slot(slot).label,
+                "row": row,
+                "shown": page.amount(quantity, row.value),
+                "plain": f"{row.value.normalize():f}",
+            }
+            for slot in slots_of(quantity)
+            if (row := found.get((quantity, slot)))
+        ]
+        label = Quantity(quantity).label
+        key = _key_of(quantity)
+        groups.append({"quantity": quantity, "key": key, "label": label, "numbers": numbers})
+    return groups
+
+
+@role_required(Role.VIEWER)
+@require_GET
+def field_page(request):
+    context = {
+        "page_title": "The field",
+        "lead": "What we take the other teams to have. These are not measurements of theirs.",
+        "groups": _field_groups(),
+        "bases": Basis.choices,
+        "admin": request.user.has_role(Role.ADMIN),
+    }
+    return render(request, "score/field.html", context)
+
+
+@role_required(Role.ADMIN)
+@require_POST
+def field_edit(request, quantity, slot):
+    if quantity not in FIELD_QUANTITIES or slot not in slots_of(quantity):
+        raise Http404
+    try:
+        services.set_base_value(
+            request.user,
+            quantity,
+            slot,
+            value=request.POST.get("value", ""),
+            status=request.POST.get("status", ""),
+            source=request.POST.get("source", ""),
+            request=request,
+        )
+    except ValidationError as error:
+        flash_form_error(request, f"base-{_key_of(quantity)}.{slot}", error)
+    else:
+        label = Quantity(quantity).label
+        messages.success(request, f"Saved {label}, {Slot(slot).label.lower()}.")
+    return redirect(f"{reverse('score-field')}#q-{quantity}")
