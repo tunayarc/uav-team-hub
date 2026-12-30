@@ -323,3 +323,68 @@ def _build(source: Path, copy: Path, target: Path, now: datetime) -> tuple[int, 
         out.flush()
         os.fsync(out.fileno())
     return len(files) - 1, manifest["missing"]
+
+
+# --- the way back ----------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Restored:
+    database: Path
+    media: Path
+    created_at: str
+    files: int
+    missing: list[str]
+
+
+def _unpack(archive: zipfile.ZipFile, name: str, target: Path, expected: dict) -> None:
+    target.parent.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256()
+    with archive.open(name) as read, target.open("xb") as write:
+        while chunk := read.read(CHUNK):
+            digest.update(chunk)
+            write.write(chunk)
+    if digest.hexdigest() != expected["sha256"]:
+        raise BackupError(f"{name} in the archive is damaged.")
+
+
+def restore(path: Path, folder: Path) -> Restored:
+    """Unpack an archive into a new or empty folder, never over anything, and check it.
+
+    The site goes on using its own database until `.env` points at the new one."""
+    path, folder = Path(path), check_target(folder)
+    if not path.is_file():
+        raise BackupError(f"There is no archive at {path}.")
+    if folder.exists() and any(folder.iterdir()):
+        raise BackupError(f"{folder} is not empty. Choose a new folder: nothing is overwritten.")
+    manifest = verify(path)
+    needed = sum(file["size"] for file in manifest["files"].values()) + SPARE_BYTES
+    try:
+        folder.parent.mkdir(parents=True, exist_ok=True)
+        if (free := shutil.disk_usage(folder.parent).free) < needed:
+            raise BackupError(
+                f"Not enough room: {free // 2**20} MB free, {needed // 2**20 + 1} MB needed."
+            )
+        # Built beside its place, so that a run that fails leaves no half-restored folder.
+        with tempfile.TemporaryDirectory(prefix=WORK_PREFIX, dir=folder.parent) as work:
+            built = Path(work) / "site"
+            (built / MEDIA).mkdir(mode=0o700, parents=True)
+            with zipfile.ZipFile(path) as archive:
+                for name, expected in manifest["files"].items():
+                    _unpack(archive, name, built / name, expected)
+            check_database(built / DATABASE)
+            on_disk = {p.relative_to(built / MEDIA).as_posix() for p in (built / MEDIA).rglob("*")}
+            missing = sorted(named_files(built / DATABASE) - on_disk)
+            if folder.exists():
+                folder.rmdir()  # empty, or this fails
+            os.rename(built, folder)
+    except OSError as error:
+        why = "the disk is full" if error.errno == errno.ENOSPC else error
+        raise BackupError(f"Nothing was restored: {why}.") from error
+    return Restored(
+        folder / DATABASE,
+        folder / MEDIA.rstrip("/"),
+        manifest["created_at"],
+        len(manifest["files"]) - 1,
+        missing,
+    )

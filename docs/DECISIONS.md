@@ -720,3 +720,9 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** a name that ends in `.zip` then always means a complete archive, whatever interrupted the run.
 - **Good to know:** `integrity_check` also evaluates the check constraints, and ours use the `REGEXP` function that Django adds to SQLite. A plain `sqlite3` program reports an error on it; the command registers Django's functions first.
 - **Alternatives rejected:** copying the file (torn while someone writes); `dumpdata` (slow, and it needs the same code to load); encrypting the archive (a new dependency; an encrypted disk does it).
+
+## D91. A restore goes into an empty folder, and `.env` switches the site (2026-12-30, Milestone 6)
+
+- **Decision:** `restore_backup` never writes where data is. It unpacks into a new folder, checks it, and prints the two `.env` lines that make the site use it. It needs no database, so it works on a new computer.
+- **Why:** a restore is run on a bad day. The old data is still there if the archive is the wrong one, and going back means restoring two lines.
+- **Alternatives rejected:** replacing the live files after a question (one wrong answer loses data; an old SQLite journal beside the new file can damage it); a `--force` flag.

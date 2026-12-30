@@ -96,6 +96,7 @@ python manage.py check_rules                  # run every rule check again, e.g.
 python manage.py createsuperuser
 python manage.py runserver
 python manage.py backup                      # database and uploads into one verified archive (var/backups)
+python manage.py restore_backup <zip> --to <empty folder>   # never over the live data; steps in README
 pytest
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image

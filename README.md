@@ -171,6 +171,16 @@ It is safe while the site is running. One run writes one `uav-hub-<date and time
 - `.env` is not in the archive. Keep a copy of it in a password manager.
 - Do not run `sweep_media --delete` at the same time.
 
+**Restore a backup**
+
+1. Stop the site.
+2. `python manage.py restore_backup <the .zip> --to <a new folder>`, e.g. `--to var/restored-2027-01-15`. It checks the archive and everything it unpacks, and refuses a folder that is not empty. The old data stays where it is.
+3. Put the two lines it prints (`DATABASE_URL` and `MEDIA_ROOT`) into `.env`. Keep the old lines as comments: they are the way back.
+4. `python manage.py migrate`, `python manage.py createcachetable`, `python manage.py check_rules`, then `python manage.py sweep_media`, which only reports: it should find no missing file.
+5. Start the site, sign in, and look at the newest log entries and a photo. What was entered after the backup is not there.
+
+On a new computer, set the project up first ([Run it locally](#run-it-locally)) as far as `.env`, with the old `.env` if you have it, then start at step 2. Try a restore once every few months: it changes nothing on the live site as long as `.env` stays the same.
+
 ## Accounts
 
 - **First admin:** `python manage.py createsuperuser`. It asks for an `@metu.edu.tr` email, first and last name, department code (e.g. `EEE`) and a password of at least 10 characters. This account is approved, has the `admin` role and can sign in straight away.
