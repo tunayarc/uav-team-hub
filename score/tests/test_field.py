@@ -70,7 +70,23 @@ def test_a_number_out_of_order_says_why_at_its_form(client, signed_in, quantity)
 
     text = response.content.decode()
     assert "must go down" in text and 'aria-invalid="true"' in text
+    # The item's row is open, and in it the form of the number.
+    assert response.context["open"] == quantity
+    assert text.count('<details class="manage" open>') == 2
     assert BaseValue.objects.get(quantity=quantity, slot="typical").value == before
+
+
+def test_the_table_has_a_row_per_item_and_mixed_statuses_are_counted(client, signed_in):
+    signed_in(Role.VIEWER)
+    BaseValue.objects.filter(quantity="box", slot="weak").update(status="calibrated")
+
+    page = client.get(reverse("score-field"))
+
+    groups = {group["quantity"]: group for group in page.context["groups"]}
+    assert len(groups) == 9 and all(len(group["cells"]) == 5 for group in groups.values())
+    assert groups["box"]["statuses"] == [("assumption", 4), ("calibrated", 1)]
+    assert [shown for *_, shown in groups["payload"]["cells"]].count("") == 1
+    assert [shown for *_, shown in groups["video"]["cells"]].count("") == 4
 
 
 def test_there_is_no_address_for_a_number_that_does_not_exist(client, signed_in):

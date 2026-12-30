@@ -689,3 +689,9 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - Compare has one field for all columns. Each column is still judged by its own rulebook's formula and limits.
 - **Alternatives rejected:** storing totals (they are computed from stored values and a formula that cannot change); hidden form fields that carry each origin.
 
+## D87. Two payloads that differ are still data; the field as one table (2026-12-30, Milestone 3c step 9, PO decision, changes D85)
+
+- **Decision:**
+  - Two weighed payloads on the aircraft are the payload, and their sum is data. Two real payloads never weigh exactly the same, so a difference is a note that gives it in grams ("V7 asks for equal payloads (p. 27)"), not a missing value. One payload, three or more, or one that is not weighed is still missing (D85).
+  - The base values are one table with a row per item. Status, source and the edit form of each number open in a second row under the item; on a phone the item is folded.
+- **Alternatives rejected:** a tolerance under which the payloads count as equal (V7 names none); a popover per number, which cannot reopen on a failed form without script.

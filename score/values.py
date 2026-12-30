@@ -120,7 +120,8 @@ def _mass(weighing, estimate: Estimate | None) -> OwnValue:
 
 
 def _payload():
-    """Two payloads of the same mass (p. 27): anything else is no payload to count on."""
+    """The sum of the two payloads. The rules ask for equal ones (p. 27) and real ones never weigh
+    exactly the same, so a difference is a note; any other number of them is no value."""
     parts = aircraft_mass(category=Category.PAYLOAD)
     if not parts.units:
         return None, "No payload part is on the aircraft."
@@ -129,10 +130,10 @@ def _payload():
     if parts.units != 2:
         only = "Only one payload is" if parts.units == 1 else f"{parts.units} payloads are"
         return None, f"{only} on the aircraft: the rules ask for two equal ones (p. 27)."
-    if len(set(parts.masses)) != 1:
-        return None, "The two payloads do not weigh the same: they must be equal (p. 27)."
-    source = Source("Two payloads on the aircraft")
-    return (parts.total_g, (source,), ""), ""
+    source, note = Source("Two payloads on the aircraft"), ""
+    if difference := parts.masses[0] - parts.masses[1]:  # heaviest first
+        note = f"They differ by {number(difference)} g. V7 asks for equal payloads (p. 27)."
+    return (parts.total_g, (source,), note), ""
 
 
 def _autonomous(today: date):

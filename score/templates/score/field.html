@@ -3,30 +3,40 @@
 {% block content %}
 <p class="muted">A preset (weak, typical, strong) is compared with our values. “Assumption” is a judgement; “calibrated” is a published result or our own measurement, and its source says which. Saved scenarios keep the numbers they were saved with.</p>
 <p class="slinks"><a class="go" href="{% url 'score' %}">Score</a></p>
-{% for group in groups %}
-<section aria-labelledby="q-{{ group.quantity }}">
-  <h2 class="sect" id="q-{{ group.quantity }}">{{ group.label }}</h2>
-  <ul class="plain fvals">
-    {% for one in group.numbers %}
-    <li>
-      <b>{{ one.label }}</b>
-      <span>{{ one.shown }} {% include "score/_origin.html" with origin=one.row.status %}</span>
-      <span class="muted">{{ one.row.source }}{% if one.row.updated_by %} Set by {{ one.row.updated_by.get_full_name }}, {{ one.row.updated_at|human }}.{% endif %}</span>
-      {% if admin %}
-      <details class="manage"{% ferr_open "base-" group.key "." one.slot %}>
-        <summary>Edit<span class="sr"> {{ group.label }}, {{ one.label }}</span></summary>
-        <form method="post" action="{% url 'score-field-edit' group.quantity one.slot %}" class="lf">{% csrf_token %}
-          {% ferr "base-" group.key "." one.slot %}
-          <label>Value<input name="value" value="{{ one.plain }}" required inputmode="decimal" autocomplete="off"{% ferr_attrs "base-" group.key "." one.slot %}></label>
-          <label>Status<select name="status">{% for code, label in bases %}<option value="{{ code }}"{% if code == one.row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
-          <label>Source<input name="source" value="{{ one.row.source }}" required maxlength="300" autocomplete="off"></label>
-          <div class="acts"><button class="btn" type="submit">Save</button></div>
-        </form>
-      </details>
-      {% endif %}
-    </li>
-    {% endfor %}
-  </ul>
-</section>
-{% endfor %}
+<table class="tbl ftab">
+  <thead><tr><th scope="col">Item</th><th scope="col">Weak</th><th scope="col">Typical</th><th scope="col">Strong</th><th scope="col">Lowest</th><th scope="col">Step</th><th scope="col">Status</th><th scope="col"><span class="sr">Sources</span></th></tr></thead>
+  {% for group in groups %}
+  <tbody id="q-{{ group.quantity }}">
+    <tr>
+      <th scope="row">{{ group.label }}</th>
+      {% for label, slot, shown in group.cells %}<td class="f-{{ slot }}" data-label="{{ label }}">{{ shown|default:"–" }}</td>{% endfor %}
+      <td class="f-status">{% for status, count in group.statuses %}{% if group.statuses|length > 1 %}{{ count }} {% endif %}{% include "score/_origin.html" with origin=status %} {% endfor %}</td>
+      <td class="f-more"><details class="manage"{% if open == group.quantity %} open{% endif %}><summary>Sources{% if admin %}<span class="f-ed">, edit</span>{% endif %}<span class="sr"> of {{ group.label }}</span></summary></details></td>
+    </tr>
+    <tr class="f-row"><td colspan="8">
+      <ul class="plain fvals">
+        {% for one in group.numbers %}
+        <li>
+          <b>{{ one.label }}</b>
+          <span>{{ one.shown }} {% include "score/_origin.html" with origin=one.row.status %}</span>
+          <span class="muted">{{ one.row.source }}{% if one.row.updated_by %} Set by {{ one.row.updated_by.get_full_name }}, {{ one.row.updated_at|human }}.{% endif %}</span>
+          {% if admin %}
+          <details class="manage"{% ferr_open "base-" group.key "." one.slot %}>
+            <summary>Edit<span class="sr"> {{ group.label }}, {{ one.label }}</span></summary>
+            <form method="post" action="{% url 'score-field-edit' group.quantity one.slot %}" class="lf">{% csrf_token %}
+              {% ferr "base-" group.key "." one.slot %}
+              <label>Value<input name="value" value="{{ one.plain }}" required inputmode="decimal" autocomplete="off"{% ferr_attrs "base-" group.key "." one.slot %}></label>
+              <label>Status<select name="status">{% for code, label in bases %}<option value="{{ code }}"{% if code == one.row.status %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+              <label>Source<input name="source" value="{{ one.row.source }}" required maxlength="300" autocomplete="off"></label>
+              <div class="acts"><button class="btn" type="submit">Save</button></div>
+            </form>
+          </details>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </td></tr>
+  </tbody>
+  {% endfor %}
+</table>
 {% endblock %}

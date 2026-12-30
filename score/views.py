@@ -368,7 +368,18 @@ def _field_groups() -> list[dict]:
         ]
         label = Quantity(quantity).label
         key = _key_of(quantity)
-        groups.append({"quantity": quantity, "key": key, "label": label, "numbers": numbers})
+        used = [one["row"].status for one in numbers]
+        by_slot = {one["slot"]: one["shown"] for one in numbers}
+        groups.append(
+            {
+                "quantity": quantity,
+                "key": key,
+                "label": label,
+                "numbers": numbers,
+                "cells": [(Slot(slot).label, slot, by_slot.get(slot, "")) for slot in Slot.values],
+                "statuses": [(code, used.count(code)) for code in Basis.values if code in used],
+            }
+        )
     return groups
 
 
@@ -380,6 +391,7 @@ def field_page(request):
         "lead": "What we take the other teams to have. These are not measurements of theirs.",
         "groups": _field_groups(),
         "bases": Basis.choices,
+        "open": request.GET.get("open", ""),
         "admin": request.user.has_role(Role.ADMIN),
     }
     return render(request, "score/field.html", context)
@@ -405,4 +417,4 @@ def field_edit(request, quantity, slot):
     else:
         label = Quantity(quantity).label
         messages.success(request, f"Saved {label}, {Slot(slot).label.lower()}.")
-    return redirect(f"{reverse('score-field')}#q-{quantity}")
+    return redirect(f"{reverse('score-field')}?open={quantity}#q-{quantity}")

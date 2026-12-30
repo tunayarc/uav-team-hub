@@ -373,6 +373,7 @@ MODEL_PAGES = {
     "score-compare",
     "score-scenario",
     "score-new",
+    "score-field-open",
 }
 
 # Page name -> (who is signed in, address). Every GET page of the app.
@@ -417,6 +418,7 @@ PAGES = {
     "score-scenario": ("member", lambda s: f"/score/scenarios/{_scenario(s).pk}/"),
     "score-new": ("member", lambda s: _estimates(s, "/score/scenarios/new/")),
     "score-field": ("admin", "/score/field/"),
+    "score-field-open": ("admin", "/score/field/?open=drop_4x4"),
     "glossary": ("admin", "/glossary/"),
     "search": ("admin", "/search/?q=deniz"),
     "calendar": ("admin", "/calendar/"),

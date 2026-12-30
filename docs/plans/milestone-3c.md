@@ -111,7 +111,7 @@ Until the organisers answer, the page does what the last column says and marks t
 | Term | Read from | Today |
 |---|---|---|
 | Empty mass | Latest `takeoff_mass_unloaded`. Without one, the estimate, or the weighed parts without the payloads if heavier; parts alone are a note, not a value (D85) | Nothing weighed |
-| Payload | Two units of equal mass on the aircraft in category Payload, together; anything else is missing (D85, p. 27) | No payload part |
+| Payload | Two weighed units on the aircraft in category Payload, together; a difference between them is a note (p. 27); any other number of them is missing (D87) | No payload part |
 | Setup time, per task | Latest `setup_time`; for Task 2 the latest from an entry that also has `task2_time`, else Task 1's value with a note | None logged |
 | Flight times | Latest `task1_time`, `task2_time` | None logged |
 | Drops | Latest `drop_error_4x4`, `drop_error_2x2` | None logged |

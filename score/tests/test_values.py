@@ -200,7 +200,18 @@ def test_two_equal_payloads_are_the_payload(admin):
 
     payload = own_values(today())["payload"]
 
-    assert (payload.value, payload.origin) == (1600, "data")
+    assert (payload.value, payload.origin, payload.note) == (1600, "data", "")
+
+
+@pytest.mark.parametrize("masses", [["800", "787.5"], ["787.5", "800"]])
+def test_two_payloads_that_differ_are_data_with_the_difference_noted(admin, masses):
+    for index, mass in enumerate(masses):
+        part(admin, "payload", f"Ball {index}", mass)
+
+    payload = own_values(today())["payload"]
+
+    assert (payload.value, payload.origin) == (Decimal("1587.5"), "data")
+    assert payload.note == "They differ by 12.5 g. V7 asks for equal payloads (p. 27)."
 
 
 @pytest.mark.parametrize(
@@ -209,11 +220,11 @@ def test_two_equal_payloads_are_the_payload(admin):
         ([], "No payload part"),
         (["800"], "Only one payload"),
         (["800", "800", "800"], "3 payloads"),
-        (["800", "700"], "do not weigh the same"),
         ([""], "not weighed"),
+        (["800", ""], "not weighed"),
     ],
 )
-def test_anything_but_two_equal_payloads_is_missing_and_says_why(admin, masses, note):
+def test_anything_but_two_weighed_payloads_is_missing_and_says_why(admin, masses, note):
     for index, mass in enumerate(masses):
         part(admin, "payload", f"Ball {index}", mass)
 
