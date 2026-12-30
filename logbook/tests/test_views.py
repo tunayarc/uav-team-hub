@@ -344,3 +344,84 @@ def test_a_future_date_is_said_next_to_the_field(member_client, imported):
     html = response.content.decode()
     assert "This date is in the future. Enter the date it happened." in html
     assert "2199-01-01" in html  # what was typed is kept
+
+
+# --- "Include in the export" (D89) ------------------------------------------------------------
+
+
+EXPORT_WARNING = (
+    "The export may become public. Check the text and photos for names, faces, phone numbers "
+    "and places. What was exported stays in its history."
+)
+
+
+def _posted(entry, **changes):
+    body = {"type": entry.type, "title": entry.title, "text": entry.text}
+    body |= {"date": entry.date.isoformat(), "configuration": entry.configuration}
+    body |= {"subteam": entry.subteam}
+    for prefix in ("m", "i"):
+        body |= {f"{prefix}-TOTAL_FORMS": "0", f"{prefix}-INITIAL_FORMS": "0"}
+    return body | changes
+
+
+def test_the_form_offers_the_export_unticked_with_its_warning(member_client, imported):
+    response = member_client.get(reverse("log-new"))
+    html = response.content.decode()
+    assert EXPORT_WARNING in html and response.context["form"]["in_export"].value() is None
+    assert 'aria-describedby="id_in_export_helptext"' in html
+
+
+def test_the_author_includes_an_entry_and_it_is_audited(
+    member_client, member, entry_data, imported, new_events
+):
+    entry = services.create_entry(member, entry_data())
+    assert entry.in_export is False
+    url = reverse("log-edit", args=[entry.pk])
+    new_events_before = len(new_events())
+
+    member_client.post(url, _posted(entry, in_export="on"))
+    entry.refresh_from_db()
+    assert entry.in_export is True
+    assert member_client.get(url).context["form"]["in_export"].value() is True
+
+    member_client.post(url, _posted(entry))  # an unticked box is not sent
+    entry.refresh_from_db()
+    assert entry.in_export is False
+    events = new_events()[new_events_before:]
+    assert [(e.action, e.before, e.after) for e in events] == [
+        ("log.edit", {"in_export": False}, {"in_export": True}),
+        ("log.edit", {"in_export": True}, {"in_export": False}),
+    ]
+
+
+def test_only_who_may_edit_the_entry_may_include_it(
+    client, make_user, viewer, admin_user, entry_data, imported
+):
+    from accounts.models import Role
+
+    entry = services.create_entry(make_user(Role.MEMBER), entry_data())
+    url = reverse("log-edit", args=[entry.pk])
+    for user in (viewer, make_user(Role.MEMBER)):
+        client.force_login(user)
+        assert client.post(url, _posted(entry, in_export="on")).status_code == 403
+    client.force_login(admin_user)
+    assert client.post(url, _posted(entry, in_export="on")).status_code == 400  # says why
+    entry.refresh_from_db()
+    assert entry.in_export is False
+    client.post(url, _posted(entry, in_export="on", reason="Tunay asked"))
+    entry.refresh_from_db()
+    assert entry.in_export is True
+
+
+def test_an_open_entry_says_that_it_is_exported(member_client, member, entry_data, imported):
+    plain = services.create_entry(member, entry_data())
+    public = services.create_entry(member, entry_data(in_export=True))
+    text = "Included; it may become public"
+    assert (
+        text
+        not in member_client.get(f"/log/?open={plain.pk}")
+        .content.decode()
+        .split(f'id="entry-{plain.pk}"')[1]
+        .split("</li>")[0]
+    )
+    assert text in member_client.get(f"/log/?open={public.pk}").content.decode()

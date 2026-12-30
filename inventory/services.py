@@ -989,7 +989,8 @@ def component_list() -> ComponentList:
     """The parts in use: those with a unit on the aircraft, then those used on the ground."""
     result = ComponentList()
     parts = PartType.objects.live().filter(in_use=True).prefetch_related(_live_units())
-    for part in parts.order_by("category", "name", "pk"):
+    # Sorted here: databases order Turkish letters differently, and the export must not change.
+    for part in sorted(parts, key=lambda p: (p.category, fold(p.name), p.name, p.pk)):
         found = Counter(unit.status for unit in part.units.all())
         row = ComponentRow(part, {status: found[status] for status in Status.values})
         if row.counts[Status.ON_AIRCRAFT]:
@@ -1014,6 +1015,26 @@ def components_csv(components: ComponentList) -> str:
         for row in found
         for part in [row.part]
     ]
+    return to_csv(header, rows)
+
+
+def inventory_csv() -> str:
+    """Every live part type with its unit counts, for the export (SPEC §10). No notes, specs,
+    links or units one by one: they are free text nobody checked for the public (D89)."""
+    header = ["Part", "Category", "Name", "Manufacturer", "Make", "Revision", "Element", "In use"]
+    header += [f"Units: {label}" for label in Status.labels]
+    header += ["Mass per unit (g)"]
+    parts = PartType.objects.live().select_related("pa_node").prefetch_related(_live_units())
+    rows = []
+    for part in parts.order_by("pk"):
+        found = Counter(unit.status for unit in part.units.all())
+        rows.append(
+            [part.pk, part.get_category_display(), part.name, part.manufacturer]
+            + [part.get_make_display(), part.revision]
+            + [part.pa_node.key if part.pa_node else "", "yes" if part.in_use else "no"]
+            + [found[status] for status in Status.values]
+            + [_num(part.mass_g)]
+        )
     return to_csv(header, rows)
 
 

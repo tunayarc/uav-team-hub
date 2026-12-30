@@ -88,6 +88,12 @@ class EntryForm(forms.Form):
         required=False,
         choices=[("", "Detect it"), *Lang.choices],
     )
+    in_export = forms.BooleanField(
+        label="Include in the export",
+        required=False,
+        help_text="The export may become public. Check the text and photos for names, faces, "
+        "phone numbers and places. What was exported stays in its history.",
+    )
     reason = reason_field()
 
     def __init__(self, *args, needs_reason=False, **kwargs):
@@ -143,6 +149,7 @@ class EntryForm(forms.Form):
                 "node",
                 "subteam",
                 "lang",
+                "in_export",
             )
         }
         data["text"] = data["text"] or ""

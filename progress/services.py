@@ -16,6 +16,7 @@ from django.utils import timezone
 from accounts.models import Role
 from audit.actions import Action
 from audit.services import record
+from core.csvfile import to_csv
 
 from .models import ITEM_TEXT_MAX, Item, Origin, Phase
 
@@ -203,3 +204,20 @@ def rail() -> Rail:
     for item in items:
         rows[item.phase_id].items.append(item)
     return Rail(list(rows.values()))
+
+
+def progress_csv() -> str:
+    """Every step of the rail, for the export (SPEC §10): never who added or ticked it."""
+    header = ["Phase", "Phase name", "Step", "Text", "Element", "Added by the team"]
+    header += ["Done", "Done on"]
+    return to_csv(
+        header,
+        (
+            [row.phase.key, row.phase.name, item.key or f"team-{item.pk}", item.text]
+            + [item.node.key if item.node else "", "yes" if item.is_team else "no"]
+            + ["yes" if item.is_checked else "no"]
+            + [timezone.localdate(item.checked_at).isoformat() if item.is_checked else ""]
+            for row in rail().phases
+            for item in row.items
+        ),
+    )

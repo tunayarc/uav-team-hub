@@ -20,6 +20,7 @@ FIELD_LABELS = {
     "lang": "Language",
     "subteam": "Subteam",
     "is_flight": "Flight",
+    "in_export": "Included in the export",
     "results": "Results",
     "measurements": "Measurements",
     "info": "Other values",
@@ -71,7 +72,7 @@ def _value(field, value) -> str:
         return EntryType(value).label if value in EntryType.values else str(value)
     if field == "lang":
         return Lang(value).label if value in Lang.values else str(value)
-    if field == "is_flight":
+    if field in ("is_flight", "in_export"):
         return "Yes" if value else "No"
     if field == "retired":
         return "Yes" if value else "No"

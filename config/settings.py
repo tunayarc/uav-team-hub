@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     "inventory",
     "rules",
     "score",
+    "export",
 ]
 
 MIDDLEWARE = [

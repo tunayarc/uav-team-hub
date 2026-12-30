@@ -726,3 +726,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Decision:** `restore_backup` never writes where data is. It unpacks into a new folder, checks it, and prints the two `.env` lines that make the site use it. It needs no database, so it works on a new computer.
 - **Why:** a restore is run on a bad day. The old data is still there if the archive is the wrong one, and going back means restoring two lines.
 - **Alternatives rejected:** replacing the live files after a question (one wrong answer loses data; an old SQLite journal beside the new file can damage it); a `--force` flag.
+
+## D92. What the export's files look like (2026-12-30, Milestone 6)
+
+- **Decision:**
+  - One Markdown file per included entry, `log/YYYY/YYYY-MM-DD-<slug>-<id>.md`. The data at its top is written as JSON values, which are valid YAML, so no YAML library is needed and no title can break out of it.
+  - The CSVs hold no free text but entry titles and configurations, part names, manufacturers and revisions, and the steps of the progress rail. Datasheet links stay out: they can lead to a private Drive.
+  - An e-mail address in any text becomes `[e-mail removed]`, and the command names the file.
+  - Rows are sorted in Python. The component list is too, on its page as well: databases order Turkish letters differently.
+- **A test marks every text column of the database** and fails when a column that is not on the list reaches a file.
+- **Alternatives rejected:** refusing to export when a text holds an address (one entry would stop the whole mirror); looking for people's names in the text (it cannot be done reliably, so the form asks the author to check).

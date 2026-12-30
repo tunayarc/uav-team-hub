@@ -19,6 +19,7 @@ Expects `item` (a LogEntry with `can_edit`, `open`, and for the open one `histor
         <div><dt>By</dt><dd>{% if item.author %}<a href="{% url 'person' item.author.pk %}">{{ item.author.credit }}</a>{% else %}{{ item.author_label }} <span class="muted">(imported)</span>{% endif %}</dd></div>
         <div><dt>Added</dt><dd>{{ item.created_at|human }}</dd></div>
         {% if item.updated_by %}<div><dt>Edited</dt><dd>{{ item.updated_at|human }} by {{ item.updated_by.full_name }}</dd></div>{% endif %}
+        {% if item.in_export %}<div><dt>Export</dt><dd>Included; it may become public</dd></div>{% endif %}
         <div><dt>Link</dt><dd><a href="{% url 'log-entry' item.pk %}">This entry</a></dd></div>
       </dl>
       {% if item.history %}

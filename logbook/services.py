@@ -105,6 +105,7 @@ def snapshot(entry: LogEntry, results: dict, measurements: list, info: list) -> 
         "lang": entry.lang,
         "subteam": entry.subteam,
         "is_flight": entry.is_flight,
+        "in_export": entry.in_export,
         "results": dict(sorted(results.items())),
         "measurements": [{"type": code, "value": _num(value)} for code, value in measurements],
         "info": [list(row) for row in info],
@@ -193,6 +194,7 @@ def _clean_entry(data: dict) -> dict:
     out["configuration"] = (data.get("configuration") or "").strip()
     out["subteam"] = data.get("subteam") or ""
     out["is_flight"] = bool(data.get("is_flight"))
+    out["in_export"] = bool(data.get("in_export"))  # never exported unless somebody says so
     if not out["title"]:
         raise ValidationError({"title": "Give the entry a title."})
     if len(out["title"]) > TITLE_MAX:
@@ -228,6 +230,7 @@ def _apply(entry: LogEntry, data: dict) -> None:
     entry.node = data.get("node")
     entry.subteam = data["subteam"]
     entry.is_flight = data["is_flight"] and data["type"] == EntryType.TEST
+    entry.in_export = data["in_export"]
     if data["lang"]:
         entry.lang, entry.lang_manual = data["lang"], True
     elif not entry.lang_manual or not entry.pk:
@@ -325,7 +328,7 @@ def create_entry(
     actor, data: dict, results=(), measurements=(), info=(), *, photos=(), request=None
 ):
     """A new entry by `actor`. `data`: date, type, title, text, configuration, node, subteam,
-    lang ("" detects), is_flight."""
+    lang ("" detects), is_flight, in_export."""
     _require(actor, Role.MEMBER)
     data = _clean_entry(data)
     rows = _clean_rows(data["type"], data["is_flight"], results, measurements, info)

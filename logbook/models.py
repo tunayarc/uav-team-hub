@@ -103,6 +103,9 @@ class LogEntry(models.Model):
     )
     subteam = models.CharField(max_length=32, choices=subteam_choices, blank=True)
     is_flight = models.BooleanField(default=False, help_text="A test flown with the aircraft.")
+    in_export = models.BooleanField(
+        default=False, help_text="Its text, photos and results go into the export (D89)."
+    )
     author = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )

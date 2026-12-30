@@ -70,6 +70,9 @@
   {% if photos_dropped %}<p class="hint">Choose the photos again: they were not saved.</p>{% endif %}
   <p class="hint">JPEG, PNG or WebP, up to 15 MB each, at most {{ max_photos }} per entry. Location data is removed.{% if photo_count %} This entry has {{ photo_count }}; delete photos from the entry in the log.{% endif %}</p>
 
+  <label class="chk">{{ form.in_export }} {{ form.in_export.label }}</label>
+  <p class="hint" id="{{ form.in_export.auto_id }}_helptext">{{ form.in_export.help_text }}</p>
+
   {% if form.reason %}{% include "logbook/_field.html" with field=form.reason %}{% endif %}
 
   <div class="acts">

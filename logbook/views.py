@@ -134,6 +134,7 @@ def _entry_initial(entry) -> tuple[dict, list, list]:
         "text": entry.text,
         "date": entry.date,
         "is_flight": entry.is_flight,
+        "in_export": entry.in_export,
         "configuration": entry.configuration,
         "node": entry.node_id or "",
         "subteam": entry.subteam,
