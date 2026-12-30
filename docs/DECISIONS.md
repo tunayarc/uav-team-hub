@@ -754,3 +754,10 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - **Download CSV** on Test analysis holds the results of every live entry, included in the export or not: only signed-in, approved people reach it.
   - `uav-team-log` is created when the team starts using the site, not before.
 - **Why:** the paper needs the parts and masses, and the team can already see every result in the app.
+
+## D95. SITE_ENV has no default (2026-12-30, Milestone 7a)
+
+- **Decision:** the site starts only with `SITE_ENV=local`, from the environment or `.env`. `local` refuses every host that is not this computer or a private network address. `production` is refused until Milestone 7b brings its settings.
+- **Why:** `DEBUG` cannot tell a laptop from a server: a server with `DEBUG=True` is exactly the mistake to catch. Without a default, a forgotten value stops the site instead of relaxing it.
+- **Error pages** are drawn without the request, so no context processor asks the database; they still work when the database is what failed. They follow the device's light or dark theme, not the account's.
+- **Alternatives rejected:** `local` as the default (a server that forgot it would run with a laptop's settings); a separate settings module per place (two files that drift apart).

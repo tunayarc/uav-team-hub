@@ -187,6 +187,7 @@ The rail is always collapsed to icons, and the account button shows only the mon
 | Measurement types | `.mtypes` | A list of the registry with an admin "Change" disclosure per type and an "Add a measurement type" disclosure. |
 | Messages | `[role=status] > .msgs .msg`, `.msg.error` | The live region wraps the list, so the list stays a list. After an action: what happened, in a few words ("Approved Deniz Koç."). A save that breaks a rule adds "This breaks a rule: take-off mass 4120 g, limit 4000 g.", one that mends it "Rule no longer broken: take-off mass." (`rules/middleware.py`). |
 | Empty state | `.empty` | A raised card; says what is missing and what to do next. |
+| Error page | `error.html` (`.errpage`), texts in `core/errors.py` | 400, 403, 404, 429, 500 and an outdated form. Stands alone: no navigation and no database query, so the light or dark theme follows the device. The error number, what happened, what to do now, one button to the start page. |
 | Menu / sheet | `[popover].menu`, `.sheet` | Native popover: Escape and outside click close it. |
 | Timeline | `audit/_timeline.html` (`.tl`), built by `audit/timeline.py` | See below. Used by Activity and person pages; the Project log will use it. |
 | Dimension line | `p.dim` | A hairline with end ticks and a muted label in the middle, like a dimension on a drawing. Under each timeline day header, for its count. |

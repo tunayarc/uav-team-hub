@@ -12,6 +12,7 @@ import sys
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time
 from pathlib import Path
+from unittest.mock import patch
 from urllib.parse import urlsplit
 
 import pytest
@@ -433,7 +434,13 @@ PAGES = {
     "signup": (None, "/accounts/signup/"),
     "verification-sent": (None, "/accounts/confirm-email/"),
     "account-inactive": (None, "/accounts/inactive/"),
+    "error-form": (None, "/accounts/login/"),
+    "error-not-found": ("admin", "/no-such-page/"),
+    "error-server": (None, "/accounts/login/"),
 }
+
+# Pages that are the answer to something that went wrong: how to get it, and its status.
+ERROR_PAGES = {"error-form": 403, "error-not-found": 404, "error-server": 500}
 
 
 def _seed_entry_pk() -> int:
@@ -656,8 +663,17 @@ def _response(name: str, scene: Scene, request):
     if callable(path):
         path = path(scene)
     client = _client(who, scene)
-    response = client.get(path)
-    assert response.status_code == 200, f"{path} answered {response.status_code}"
+    if name == "error-form":
+        client.handler.enforce_csrf_checks = True
+        response = client.post(path)
+    elif name == "error-server":
+        client.raise_request_exception = False
+        with patch("allauth.account.views.LoginView.dispatch", side_effect=RuntimeError):
+            response = client.get(path)
+    else:
+        response = client.get(path)
+    expected = ERROR_PAGES.get(name, 200)
+    assert response.status_code == expected, f"{path} answered {response.status_code}"
     return path, client, response
 
 

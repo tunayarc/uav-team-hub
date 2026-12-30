@@ -18,6 +18,7 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
 - Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
 - Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
+- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) waits for the team's decision.
 - Milestone 6 (export and backup): `backup` and `restore_backup`, the export for the paper (`export_log`) with its choice per log entry, and the test results as CSV. The real export repository is created when the team starts using the site.
 - Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
 
@@ -58,6 +59,8 @@ python manage.py createsuperuser
 python manage.py import_rules data/rules/2026-v7.json --actor <the email you just entered>
 python manage.py runserver
 ```
+
+`.env` must hold `SITE_ENV=local`; the example has it. Without it nothing starts, and the error says which line to add. With `local`, `ALLOWED_HOSTS` may name only this computer and private network addresses.
 
 Then open http://127.0.0.1:8000/. The rules are a draft until an admin activates them: see [The rulebook](#the-rulebook).
 

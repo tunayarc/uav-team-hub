@@ -10,6 +10,8 @@ from pathlib import Path
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
+from . import site_env
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
@@ -23,6 +25,9 @@ if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY is not set. Copy .env.example to .env and set it.")
 
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
+
+# Required: "local" on your own computer (D95).
+SITE_ENV = site_env.check(env.str("SITE_ENV", default=""), ALLOWED_HOSTS)
 
 # Local runtime data (SQLite database, uploaded media, collected static files).
 # Kept together under var/ so a backup is one directory; ignored by git.
@@ -257,6 +262,7 @@ SESSION_COOKIE_AGE = 60 * 60 * 24 * 14  # 14 days
 SESSION_COOKIE_HTTPONLY = True
 SESSION_COOKIE_SAMESITE = "Lax"  # Lax, not Strict: the Google redirect needs it
 X_FRAME_OPTIONS = "DENY"
+CSRF_FAILURE_VIEW = "core.errors.form_expired"  # the other error pages: config/urls.py
 SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 

@@ -8,6 +8,7 @@ import os
 
 os.environ.setdefault("SECRET_KEY", "test-only-not-a-secret")
 os.environ.setdefault("DEBUG", "False")
+os.environ.setdefault("SITE_ENV", "local")
 
 from config.settings import *  # noqa: E402, F403
 

@@ -30,7 +30,7 @@ Status: **approved by Tunay, 2026-12-30, and split.** 7a (commits 1 and 2: the d
 - **`check --deploy` clean**, with one warning silenced on purpose: HSTS preload is hard to undo. HSTS grows from an hour to a week to a year.
 - **CSP:** only our own scripts, styles, fonts and images; the one inline script by its hash; style attributes allowed for the bars; Google allowed as a form target. A few lines of our own, until Django 6's built-in version. *Rejected: django-csp (a dependency for one fixed header).*
 - **Secrets** are in `/etc/uav-hub/`, split by who needs them. `.env` is not read in production. The code folder belongs to root, and the site cannot write to it.
-- **Error pages:** 400, 403, 404, 413, 429, 500 and 502, in the site's look, without a database query.
+- **Error pages:** 400, 403, 404, 429 and 500 come with 7a, in the site's look, without a database query. nginx's own two, 413 (too large) and 502 (restarting), come with `deploy/`.
 - **Logs:** nginx writes time, method, path, status and duration; no address, no query, and no secret from a reset or confirmation link. PostgreSQL logs no statements or row values. Our log masks e-mails and drops the text of database errors. nginx's error log does hold addresses; it is kept 14 days.
 
 ## The audit table

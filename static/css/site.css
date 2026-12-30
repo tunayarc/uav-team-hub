@@ -224,6 +224,8 @@ main{padding:0 48px 112px;width:100%;min-width:0}
 
 /* empty states: say what is missing and what to do */
 .empty{display:grid;gap:8px;justify-items:start;padding:32px;border-radius:var(--radius-lg);background:var(--raised);max-width:var(--measure)}
+.errpage{display:grid;gap:16px;align-content:start;justify-items:start}
+.errpage p{max-width:var(--measure)}
 .empty h2{font-size:var(--step-2)}
 .empty p{color:var(--muted)}
 

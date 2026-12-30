@@ -1,0 +1,24 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+<title>{{ error.title }} · UAV Team Hub</title>
+<link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+<link rel="stylesheet" href="{% static 'css/site.css' %}">
+</head>
+{# Stands alone, without base.html: see core/errors.py. #}
+<body class="bare">
+{% include "_icons.html" %}
+<header class="topbar bare-top"><a class="logo" href="/"><svg class="i mark" aria-hidden="true"><use href="#i-mark"/></svg><span>UAV Team Hub</span></a></header>
+<main id="content" class="errpage">
+<p class="muted">Error {{ error.status }}</p>
+<h1>{{ error.title }}</h1>
+<p>{{ error.text }}</p>
+<p><a class="btn pri" href="/">Go to the start page</a></p>
+</main>
+</body>
+</html>
