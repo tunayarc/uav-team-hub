@@ -11,7 +11,7 @@ Chapters: [1 What you get](#1-what-you-get-and-what-it-needs) · [2 Musts](#2-th
 
 ## 1. What you get and what it needs
 
-A Django site for 8 people: server-rendered pages, one PostgreSQL database, a folder of uploaded photos and PDFs. Nothing runs in the background except one nightly job.
+A Django site for 10 people: server-rendered pages, one PostgreSQL database, a folder of uploaded photos and PDFs. Nothing runs in the background except one nightly job.
 
 ```text
 browser ── https ── nginx ── /run/uav-hub.sock ── gunicorn (user uavhub) ── PostgreSQL (user uavhub)

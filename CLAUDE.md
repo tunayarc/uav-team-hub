@@ -4,7 +4,7 @@ Read this file and `SPEC.md` at the start of every session. `SPEC.md` says **wha
 
 ## What this project is
 
-A private web app for an 8-person university team (IEEE student branch, METU NCC) building a fixed-wing UAV for the TEKNOFEST International UAV Competition. It replaces Capella and spreadsheets as the team's single shared tool: system architecture (Arcadia layers OA/SA/LA/PA), progress rail, project log, test analysis, inventory, glossary.
+A private web app for a 10-person university team (IEEE student branch, METU NCC) building a fixed-wing UAV for the TEKNOFEST International UAV Competition. It replaces Capella and spreadsheets as the team's single shared tool: system architecture (Arcadia layers OA/SA/LA/PA), progress rail, project log, test analysis, inventory, glossary.
 
 The working prototype is `docs/prototype/index.html` (a single HTML page). Open it in a browser to see the expected behaviour; the look is now set by `docs/DESIGN.md`. Its data is exported in `data/model.json` and `data/seed_state.json`.
 

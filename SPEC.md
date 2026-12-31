@@ -21,7 +21,7 @@ The prototype `docs/prototype/index.html` shows all of this working in one page.
 
 ## 2. Users and roles
 
-About 8 team members, plus possibly an academic advisor.
+10 people. An academic advisor, if there is one, is counted: the rulebook allows at most 10 (rule `team-size`).
 
 | Role | Can |
 |---|---|

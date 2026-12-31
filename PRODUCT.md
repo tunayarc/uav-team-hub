@@ -12,7 +12,7 @@ Server-rendered Django pages, designed for desktop (1440 px) and phone (390 px),
 
 ## Users
 
-About 8 students of the IEEE student branch at METU NCC who build a fixed-wing UAV for the TEKNOFEST International UAV Competition, possibly with an academic advisor. Roles: viewer (reads everything), member (ticks progress, writes log entries, edits inventory), admin (approves accounts, changes roles, edits the architecture model). They use it at their desks while designing and on their phones in the lab and at the flying field.
+A team of 10 from the IEEE student branch at METU NCC that builds a fixed-wing UAV for the TEKNOFEST International UAV Competition, an academic advisor included if there is one. Roles: viewer (reads everything), member (ticks progress, writes log entries, edits inventory), admin (approves accounts, changes roles, edits the architecture model). They use it at their desks while designing and on their phones in the lab and at the flying field.
 
 ## Product Purpose
 

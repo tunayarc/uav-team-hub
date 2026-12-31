@@ -1,6 +1,6 @@
 # UAV Team Hub
 
-A private site for our 8-person team at METU NCC, which builds a fixed-wing UAV for the TEKNOFEST International UAV Competition. It is the one place for our design, our work and our evidence: what we decided, what we tested, and what is left to do. Only people whom an admin has approved can see it.
+A private site for our 10-person team at METU NCC, which builds a fixed-wing UAV for the TEKNOFEST International UAV Competition. It is the one place for our design, our work and our evidence: what we decided, what we tested, and what is left to do. Only people whom an admin has approved can see it.
 
 ![The Architecture page: the menu, the countdowns and the V-model with its four layers](docs/images/architecture.webp)
 *The people in this picture are invented.*
