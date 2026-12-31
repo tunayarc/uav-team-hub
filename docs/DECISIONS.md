@@ -795,3 +795,17 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** he has the server and the experience. An app that refuses to start with an unsafe setting protects the team whatever server it runs on.
 - **What it costs:** he has root, so he can read and change everything, the audit table too (D17 protects against the app and its users, not against him). The remedy is a second person with an encrypted copy: **Tunay** fetches it from the server and keeps the only private key; the team leader never gets it.
 - **Alternatives rejected:** a new Debian server of our own (the plan of 2026-12-30: a machine for us to pay for and look after); deploying on his server ourselves (it hosts other things of his).
+
+## D100. The site refuses to start with unsafe settings (2026-12-31, Milestone 7b)
+
+- **Decision:**
+  - `SITE_ENV=production` counts only from the process environment; `.env` is then not read. `config/site_env.py` checks the settings before every command and names the first one that is wrong, never a secret value.
+  - `config/web.py` checks what only the web process may be judged by: it can write neither the code nor the backups, nor any folder above them, and cannot read the backups. The commands are not checked, because other users run them and may do more.
+  - The CSP is sent by the app (`core/csp.py`). The snapshot tests load every page in Chromium with it and fail when it blocks something.
+  - In production a traceback in the log has the places in the code and the kind of each error, not its text: that text can quote a form or a database row.
+  - The cookies are called `__Host-…` on a server, because other sites may share its domain.
+  - `requirements.txt` is what a server installs; tests and ruff moved to `requirements-dev.txt`.
+  - "No account with this address" is no longer sent by mail, so nobody can make the site write to strangers.
+- **Why:** somebody else sets up the server (D99). A site that starts with a hole in it looks the same as a safe one.
+- **What it costs:** an error without its text takes longer to understand. The time, the place and the kind are there, and the same case can be repeated on a laptop.
+- **Alternatives rejected:** warnings in the log (nobody reads them on a working site); django-csp (a dependency for one fixed header; Django 6 has it built in); masking only e-mail addresses in the error text (typed text can hold anything).

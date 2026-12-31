@@ -1,7 +1,7 @@
-# Pinned dependencies (direct and transitive). Python 3.14.
+# What the site needs to run, pinned (direct and transitive). Python 3.12 or newer.
+# This is all a server installs; the tests and tools are in requirements-dev.txt.
 # Update deliberately: change a pin, run the full checks, commit.
 
-# --- Runtime ---
 Django==5.2.20            # LTS, supported until April 2028
 asgiref==3.13.0           # Django dependency
 sqlparse==0.6.1           # Django dependency
@@ -22,13 +22,7 @@ markdown-it-py==4.3.0     # Markdown in log entries, CommonMark (D56)
 mdurl==0.1.2              # markdown-it-py dependency
 nh3==0.3.8                # sanitises the rendered Markdown (D56)
 pillow==13.0.0            # re-encodes uploaded photos: strips EXIF/GPS, resizes (rule 7, D62)
-
-# --- Development: tests and lint ---
-pytest==9.2.0
-pytest-django==4.14.0
-iniconfig==2.3.1          # pytest dependency
-packaging==26.4           # pytest dependency
-pluggy==1.7.0             # pytest dependency
-Pygments==2.21.0          # pytest dependency
-colorama==0.4.6 ; sys_platform == "win32"   # pytest dependency on Windows
-ruff==0.17.6
+psycopg==3.3.11           # PostgreSQL (D99)
+psycopg-binary==3.3.11    # psycopg's PostgreSQL client library, built in
+typing_extensions==4.16.0 ; python_version < "3.13"   # psycopg dependency
+gunicorn==27.0.1 ; sys_platform != "win32"   # runs the site on a server (D99)

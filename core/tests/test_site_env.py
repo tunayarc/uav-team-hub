@@ -30,7 +30,7 @@ def test_local_refuses_any_other_host(host):
 
 @pytest.mark.parametrize(
     ("value", "message"),
-    [("", "SITE_ENV=local"), ("production", "Milestone 7b"), ("Local", "must be local")],
+    [("", "SITE_ENV=local"), ("Local", "must be local")],
 )
 def test_other_values_stop_the_site(value, message):
     with pytest.raises(ImproperlyConfigured, match=message):

@@ -1,8 +1,19 @@
-# Development only: the visual snapshot tests (`pytest visual`). Not needed on the
-# server. Install with `pip install -r requirements-dev.txt`, then
+# Development only: the tests, ruff, and the visual snapshot tests (`pytest visual`). Not
+# needed on the server. Install with `pip install -r requirements-dev.txt`, then
 # `python -m playwright install chromium` (about 150 MB, outside the project).
 -r requirements.txt
 
+# --- Tests and lint ---
+pytest==9.2.0
+pytest-django==4.14.0
+iniconfig==2.3.1          # pytest dependency
+packaging==26.4           # pytest dependency
+pluggy==1.7.0             # pytest dependency
+Pygments==2.21.0          # pytest dependency
+colorama==0.4.6 ; sys_platform == "win32"   # pytest dependency on Windows
+ruff==0.17.6
+
+# --- Visual snapshot tests ---
 pytest-playwright==0.10.0                  # Playwright browser fixtures for pytest
 pytest-playwright-visual-snapshot==0.5.1   # assert_snapshot: screenshots against baselines
 playwright==1.65.3                         # pytest-playwright dependency (drives Chromium)

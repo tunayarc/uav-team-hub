@@ -18,7 +18,7 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
 - Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
 - Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
-- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) waits for the team's decision.
+- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) is in work: the team leader deploys the site himself, and we prepare the app for it (`docs/plans/milestone-7.md`).
 - Milestone 6 (export and backup): `backup` and `restore_backup`, the export for the paper (`export_log`) with its choice per log entry, and the test results as CSV. The real export repository is created when the team starts using the site.
 - Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
 
@@ -32,7 +32,7 @@ Windows (PowerShell):
 py -3.14 -m venv .venv
 .venv\Scripts\Activate.ps1
 $env:PYTHONUTF8 = "1"
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 copy .env.example .env
 python manage.py migrate
 python manage.py createcachetable
@@ -49,7 +49,7 @@ macOS / Linux:
 python3.14 -m venv .venv
 source .venv/bin/activate
 export PYTHONUTF8=1
-pip install -r requirements.txt
+pip install -r requirements-dev.txt
 cp .env.example .env
 python manage.py migrate
 python manage.py createcachetable
@@ -248,7 +248,7 @@ ruff check .
 ruff format --check .
 pytest
 python manage.py check
-pytest visual        # page screenshots against the baselines (needs requirements-dev.txt)
+pytest visual        # page screenshots against the baselines (needs Chromium, see below)
 ```
 
 ### Visual snapshot tests
@@ -256,7 +256,6 @@ pytest visual        # page screenshots against the baselines (needs requirement
 `visual/` renders every page at 390 and 1440 px, in light and dark, with Chromium (Playwright) and compares it with the baseline images in `visual/__snapshots__/`. The clock is frozen (Saturday 5 December 2026, 20:33 in Cyprus), so the pages look the same on any day. Baselines are per platform (the file name ends in `win32`, `linux`, …), because fonts render differently.
 
 ```bash
-pip install -r requirements-dev.txt
 python -m playwright install chromium     # once, about 150 MB, outside the project
 pytest visual                             # a failure leaves actual/expected/diff images in visual/snapshot_failures/
 pytest visual --update-snapshots          # only for an intended change: look at every image, then commit them
@@ -270,7 +269,7 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 
 ## Layout
 
-- `config/`: Django settings and root URLs. Settings come from environment variables or `.env`. Tests use `config/test_settings.py`.
+- `config/`: Django settings and root URLs. Settings come from environment variables or, on your own computer, `.env`; `requirements.txt` is what a server installs. `site_env.py` refuses unsafe settings, `web.py` what only the web process must check. Tests use `config/test_settings.py`.
 - `core/`: base pages and navigation.
 - `accounts/`: the user model, sign-up rules (allauth adapter, forms, approval stage), the Team page and its services.
 - `audit/`: the append-only `AuditEvent`, `audit.services.record()`, the timeline component (`timeline.py`, `_timeline.html`) and the Activity page.

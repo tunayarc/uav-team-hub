@@ -1,0 +1,212 @@
+"""SITE_ENV=production: unsafe settings stop the site, and the message says which (D99)."""
+
+import re
+from pathlib import Path
+
+import pytest
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
+
+from config import web
+from config.site_env import check, production_problem
+
+from .production import SECRET, good_env, run
+
+SMTP = "django.core.mail.backends.smtp.EmailBackend"
+
+
+@pytest.fixture
+def values(tmp_path):
+    """The settings as config/settings.py reads them, all safe."""
+    return {
+        "BASE_DIR": tmp_path / "code",
+        "DEBUG": False,
+        "SECRET_KEY": SECRET,
+        "ALLOWED_HOSTS": ["uav.example.org"],
+        "DATABASES": {"default": {"ENGINE": "django.db.backends.postgresql"}},
+        "VAR_DIR": tmp_path / "var",
+        "MEDIA_ROOT": tmp_path / "var/media",
+        "STATIC_ROOT": tmp_path / "var/staticfiles",
+        "BACKUP_DIR": tmp_path / "backups",
+        "EMAIL_BACKEND": SMTP,
+        "EMAIL_HOST": "smtp.example.org",
+        "EMAIL_USE_TLS": True,
+        "EMAIL_USE_SSL": False,
+        "DEFAULT_FROM_EMAIL": "Hub <noreply@example.org>",
+    }
+
+
+GIVEN = {"VAR_DIR", "BACKUP_DIR"}
+
+
+def test_safe_values_have_no_problem(values):
+    assert production_problem(values, GIVEN) is None
+
+
+@pytest.mark.parametrize(
+    ("name", "value"),
+    [
+        ("DEBUG", True),
+        ("SECRET_KEY", "short"),
+        ("SECRET_KEY", "a" * 80),
+        ("SECRET_KEY", "change-me-to-a-long-random-string-0123456789-abcdefghij"),
+        ("SECRET_KEY", "django-insecure-0123456789abcdefghijklmnopqrstuvwxyz0123456789"),
+        ("ALLOWED_HOSTS", []),
+        ("ALLOWED_HOSTS", ["*"]),
+        ("ALLOWED_HOSTS", ["uav.example.org", "*.example.org"]),
+        ("ALLOWED_HOSTS", [".example.org"]),
+        ("ALLOWED_HOSTS", ["203.0.113.7"]),
+        ("ALLOWED_HOSTS", ["[2a00::1]"]),
+        ("ALLOWED_HOSTS", ["localhost"]),
+        ("VAR_DIR", Path("var")),
+        ("EMAIL_HOST", ""),
+        ("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend"),
+        ("EMAIL_BACKEND", "django.core.mail.backends.dummy.EmailBackend"),
+        ("EMAIL_USE_TLS", False),
+        ("EMAIL_USE_SSL", True),  # together with TLS
+        ("DEFAULT_FROM_EMAIL", "UAV Team Hub <noreply@localhost>"),
+    ],
+)
+def test_an_unsafe_value_is_named(values, name, value):
+    assert name in production_problem(values | {name: value}, GIVEN)
+
+
+def test_only_postgresql(values):
+    other = {"DATABASES": {"default": {"ENGINE": "django.db.backends.sqlite3"}}}
+    assert "DATABASE_URL" in production_problem(values | other, GIVEN)
+
+
+@pytest.mark.parametrize("name", ["VAR_DIR", "MEDIA_ROOT", "STATIC_ROOT", "BACKUP_DIR"])
+def test_no_data_inside_the_code(values, name):
+    inside = values | {name: values["BASE_DIR"] / "x"}
+    assert f"{name} is inside the code folder" in production_problem(inside, GIVEN)
+
+
+@pytest.mark.parametrize("name", ["VAR_DIR", "MEDIA_ROOT", "STATIC_ROOT"])
+def test_no_backups_where_the_site_writes(values, name):
+    values |= {"MEDIA_ROOT": values["BASE_DIR"].parent / "media"}
+    values |= {"STATIC_ROOT": values["BASE_DIR"].parent / "static"}
+    inside = values | {"BACKUP_DIR": Path(values[name]) / "backups"}
+    assert f"BACKUP_DIR is inside {name}" in production_problem(inside, GIVEN)
+
+
+@pytest.mark.parametrize("name", sorted(GIVEN))
+def test_the_folders_have_no_default(values, name):
+    assert f"{name} is not set" in production_problem(values, GIVEN - {name})
+
+
+def test_mail_may_stay_on_the_machine_without_tls(values):
+    for host in ("localhost", "127.0.0.1", "::1"):
+        assert production_problem(values | {"EMAIL_HOST": host, "EMAIL_USE_TLS": False}, GIVEN) is (
+            None
+        )
+
+
+def test_production_from_the_env_file_does_not_count():
+    with pytest.raises(ImproperlyConfigured, match="does not count in the file .env"):
+        check("production", [], from_process=False)
+
+
+# --- the real settings file, in a process of its own ------------------------------------------
+
+
+def test_check_deploy_is_clean(tmp_path):
+    done = run(good_env(tmp_path), "manage.py", "check", "--deploy", "--fail-level", "WARNING")
+    assert done.returncode == 0, done.stderr
+    assert "no issues" in done.stdout
+    assert not (tmp_path / "var").exists()  # a command run by the wrong user makes no folder
+
+
+def test_one_unsafe_setting_stops_every_command(tmp_path):
+    env = good_env(tmp_path) | {"DEBUG": "True"}
+    done = run(env, "manage.py", "check")
+    assert done.returncode != 0 and "Set DEBUG=False" in done.stderr
+
+
+def test_no_message_shows_a_secret(tmp_path):
+    env = good_env(tmp_path)
+    for broken in (
+        {"DATABASE_URL": "postgres://uavhub:top#s3cret/x@db:5432/hub"},
+        {"SECRET_KEY": "top-s3cret"},
+    ):
+        done = run(env | broken, "manage.py", "check")
+        assert done.returncode != 0 and next(iter(broken)) in done.stderr
+        assert "s3cret" not in done.stderr + done.stdout
+
+
+def test_every_setting_is_in_the_example():
+    """.env.example is the list an admin works from: nothing may be missing in it."""
+    code = (settings.BASE_DIR / "config/settings.py").read_text("utf-8")
+    read = set(re.findall(r'env\.\w+\(\s*"([A-Z_]+)"', code))
+    listed = re.findall(
+        r"^(?:# )?([A-Z_]+)=", (settings.BASE_DIR / ".env.example").read_text("utf-8"), re.M
+    )
+    assert read == set(listed)
+    assert len(listed) == len(set(listed))
+
+
+# --- what only the web process checks -----------------------------------------------------------
+
+
+@pytest.fixture
+def server(settings, tmp_path, monkeypatch):
+    """A server's folders, and who may do what in them: (path, mode) pairs for os.access."""
+    settings.SITE_ENV = "production"
+    settings.BASE_DIR = tmp_path / "code"
+    settings.BACKUP_DIR = tmp_path / "backups"
+    settings.MEDIA_ROOT = tmp_path / "var/media"
+    settings.FILE_UPLOAD_TEMP_DIR = tmp_path / "var/tmp"
+    (tmp_path / "var").mkdir()
+    allowed = {
+        (tmp_path / "code", web.os.R_OK),
+        (tmp_path / "var/media", web.os.W_OK),
+        (tmp_path / "var/tmp", web.os.W_OK),
+    }
+    monkeypatch.setattr(web.os, "access", lambda path, mode: (Path(path), mode) in allowed)
+    monkeypatch.setattr(web, "_static_files", lambda: None)
+    return allowed
+
+
+def test_a_well_set_up_server_starts(server, tmp_path):
+    web.check_web_process()
+    assert (tmp_path / "var/media").is_dir() and (tmp_path / "var/tmp").is_dir()
+
+
+@pytest.mark.parametrize(
+    ("folder", "mode", "message"),
+    [
+        ("code", "W_OK", "change its code"),
+        ("backups", "W_OK", "delete the backups"),
+        ("backups", "R_OK", "read the backups"),
+        (".", "W_OK", "change its code"),  # the folder above: it could rename the one below
+    ],
+)
+def test_the_site_reaches_neither_code_nor_backups(server, tmp_path, folder, mode, message):
+    server.add((tmp_path / folder, getattr(web.os, mode)))
+    with pytest.raises(ImproperlyConfigured, match=message):
+        web.check_web_process()
+
+
+def test_the_site_must_be_able_to_store_uploads(server, tmp_path):
+    server.remove((tmp_path / "var/media", web.os.W_OK))
+    with pytest.raises(ImproperlyConfigured, match="cannot write to"):
+        web.check_web_process()
+
+
+def test_a_laptop_is_not_checked(settings, monkeypatch):
+    monkeypatch.setattr(web, "_folders", lambda: pytest.fail("checked"))
+    web.check_web_process()
+
+
+def test_static_files_get_a_hash_and_must_be_there(tmp_path):
+    env = good_env(tmp_path) | {"STATIC_ROOT": str(tmp_path / "static")}
+    ask = (
+        "import django; django.setup()\n"
+        "from config import web\n"
+        "from django.templatetags.static import static\n"
+        "print(web._static_files() or static('css/site.css'))"
+    )
+    assert "collectstatic" in run(env, "-c", ask).stdout
+    done = run(env, "manage.py", "collectstatic", "--noinput")
+    assert done.returncode == 0, done.stderr
+    assert re.fullmatch(r"/static/css/site\.[0-9a-f]{12}\.css", run(env, "-c", ask).stdout.strip())

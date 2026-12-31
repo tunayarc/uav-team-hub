@@ -28,7 +28,7 @@ Tunay (EEE student) is the product owner. He gives ideas and decisions; you writ
 - Python 3.12+, **Django 5.x**, **SQLite** locally (keep it PostgreSQL-compatible: no SQLite-only SQL).
 - Server-rendered Django templates. Small vanilla JS only where interaction needs it (the architecture diagram, filters). **No** React/Vue/SPA, no Node build step, no CSS framework that needs a build. Plain CSS on the design tokens of `docs/DESIGN.md`.
 - **Pillow** for images. **pytest + pytest-django** for tests. **ruff** for lint/format.
-- Dependencies pinned in `requirements.txt`. Settings from environment variables (`django-environ` or plain `os.environ`), with a `.env.example`; never commit secrets.
+- Dependencies pinned in `requirements.txt` (what a server needs) and `requirements-dev.txt` (tests, ruff). Settings from environment variables (`django-environ` or plain `os.environ`), with a `.env.example`; never commit secrets.
 - Static files served by Django in dev; `whitenoise` acceptable for production later.
 
 ## Rules for the code
@@ -83,8 +83,7 @@ Python: the venv is built with Python 3.14. On Windows create it with `py -3.14 
 py -3.14 -m venv .venv                       # macOS/Linux: python3.14 -m venv .venv
 source .venv/bin/activate                    # Windows PowerShell: .venv\Scripts\Activate.ps1 ; Git Bash: source .venv/Scripts/activate
 export PYTHONUTF8=1                          # PowerShell: $env:PYTHONUTF8 = "1"
-pip install -r requirements.txt
-pip install -r requirements-dev.txt          # development: Playwright snapshot tests
+pip install -r requirements-dev.txt          # everything for development; a server installs requirements.txt only
 python -m playwright install chromium        # once, for `pytest visual`
 cp .env.example .env                         # then edit .env; SITE_ENV=local is required
 python manage.py migrate

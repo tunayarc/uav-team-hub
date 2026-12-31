@@ -27,6 +27,7 @@ from django.test import Client  # noqa: E402
 from accounts import services as people  # noqa: E402
 from accounts.models import Role, User  # noqa: E402
 from audit.models import AuditEvent  # noqa: E402
+from core import csp  # noqa: E402
 from deadlines import services as calendar  # noqa: E402
 from deadlines.models import Deadline, Kind  # noqa: E402
 
@@ -714,7 +715,12 @@ def _serve(html: bytes, media: dict[str, bytes] | None = None):
                 route.fulfill(status=200, content_type="image/webp", body=body)
             return
         if not path.startswith(settings.STATIC_URL):
-            route.fulfill(status=200, content_type="text/html; charset=utf-8", body=html)
+            route.fulfill(
+                status=200,
+                content_type="text/html; charset=utf-8",
+                headers={csp.HEADER: csp.POLICY},
+                body=html,
+            )
             return
         found = finders.find(path.removeprefix(settings.STATIC_URL))
         route.fulfill(path=found) if found else route.fulfill(status=404, body="")
@@ -748,6 +754,11 @@ def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, requ
     )
     try:
         page = context.new_page()
+        blocked = []
+        page.on(
+            "console",
+            lambda m: blocked.append(m.text) if "Content Security Policy" in m.text else None,
+        )
         page.route("http://testserver/**", _serve(response.content, media))
         page.goto(f"http://testserver{path}")
         page.evaluate("document.fonts.ready")
@@ -764,6 +775,7 @@ def _snapshot(name, viewport, size, theme, scene, browser, assert_snapshot, requ
             page.screenshot(animations="disabled", caret="hide"),
             name=f"{name}-{viewport}-{theme}-{sys.platform}.png",
         )
+        assert not blocked, blocked
     finally:
         context.close()
 

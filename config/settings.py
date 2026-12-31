@@ -1,10 +1,12 @@
 """Django settings for the UAV Team Hub.
 
 Every value that differs between machines (secrets, debug, hosts, database)
-comes from environment variables, optionally loaded from a `.env` file in the
-project root. See `.env.example` for the full list.
+comes from environment variables. On your own computer they may stand in a `.env`
+file in the project root; a server never reads that file. See `.env.example` for
+the full list.
 """
 
+import os
 from pathlib import Path
 
 import environ
@@ -15,8 +17,10 @@ from . import site_env
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env()
-# Values already in the process environment win over the .env file.
-environ.Env.read_env(BASE_DIR / ".env")
+_from_process = os.environ.get("SITE_ENV") == site_env.PRODUCTION
+if not _from_process:
+    # Values already in the process environment win over the .env file.
+    environ.Env.read_env(BASE_DIR / ".env")
 
 DEBUG = env.bool("DEBUG", default=False)
 
@@ -24,15 +28,17 @@ SECRET_KEY = env.str("SECRET_KEY", default="")
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY is not set. Copy .env.example to .env and set it.")
 
-ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=["localhost", "127.0.0.1"])
-
-# Required: "local" on your own computer (D95).
-SITE_ENV = site_env.check(env.str("SITE_ENV", default=""), ALLOWED_HOSTS)
+# Required: "local" on your own computer, "production" on a server (D95).
+SITE_ENV = env.str("SITE_ENV", default="")
+PRODUCTION = SITE_ENV == site_env.PRODUCTION
+ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[] if PRODUCTION else ["localhost", "127.0.0.1"])
+site_env.check(SITE_ENV, ALLOWED_HOSTS, from_process=_from_process)
 
 # Local runtime data (SQLite database, uploaded media, collected static files).
 # Kept together under var/ so a backup is one directory; ignored by git.
 VAR_DIR = Path(env.str("VAR_DIR", default=str(BASE_DIR / "var")))
-VAR_DIR.mkdir(exist_ok=True)
+if not PRODUCTION:  # there config/web.py makes them, as the site's own user
+    VAR_DIR.mkdir(exist_ok=True)
 
 # Application definition
 
@@ -62,6 +68,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "core.csp.ContentSecurityPolicy",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -99,9 +106,14 @@ TEMPLATES = [
 WSGI_APPLICATION = "config.wsgi.application"
 
 # Database: SQLite locally; any DATABASE_URL Django supports (e.g. PostgreSQL) on a server.
-DATABASES = {
-    "default": env.db("DATABASE_URL", default=f"sqlite:///{(VAR_DIR / 'db.sqlite3').as_posix()}"),
-}
+try:
+    _database = env.db("DATABASE_URL", default=f"sqlite:///{(VAR_DIR / 'db.sqlite3').as_posix()}")
+except (ImproperlyConfigured, ValueError):  # its text can hold a part of the password
+    raise ImproperlyConfigured(
+        "DATABASE_URL cannot be read. In a password, write special characters such as "
+        "@ : / # % as %40 %3A %2F %23 %25."
+    ) from None
+DATABASES = {"default": _database}
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -129,15 +141,24 @@ USE_TZ = True
 # Static files (CSS, JavaScript, fonts)
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATIC_ROOT = VAR_DIR / "staticfiles"
+STATIC_ROOT = env.path("STATIC_ROOT", default=VAR_DIR / "staticfiles")
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    # On a server every file's name holds a hash of its content, so no browser keeps the old
+    # style sheet after an update.
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage."
+        + ("ManifestStaticFilesStorage" if PRODUCTION else "StaticFilesStorage")
+    },
+}
 
 # Uploaded photos (SPEC 9, rule 7, D62) and datasheet PDFs (D63). Never under
 # static/ and never served by a URL of their own: a view checks the role and
-# looks the row up by id. On a server MEDIA_ROOT lives outside the code checkout
-# (docs: Milestone 7).
+# looks the row up by id. On a server MEDIA_ROOT lives outside the code checkout.
 MEDIA_ROOT = env.path("MEDIA_ROOT", default=VAR_DIR / "media")
 FILE_UPLOAD_TEMP_DIR = VAR_DIR / "tmp"  # uploads over 2.5 MB spool here, not to the shared /tmp
-FILE_UPLOAD_TEMP_DIR.mkdir(exist_ok=True)
+if not PRODUCTION:
+    FILE_UPLOAD_TEMP_DIR.mkdir(exist_ok=True)
 FILE_UPLOAD_PERMISSIONS = 0o640
 FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
 DATA_UPLOAD_MAX_NUMBER_FILES = 6  # files in one request
@@ -147,7 +168,8 @@ IMAGE_MAX_PIXELS = 25_000_000  # width x height, checked before the pixels are d
 DOCUMENT_MAX_BYTES = 20 * 1024 * 1024  # one datasheet PDF, checked before it is read
 
 # Where `python manage.py backup` puts its archives (D90). They hold personal data and
-# password hashes: never in git, never under MEDIA_ROOT. Copy them to another disk.
+# password hashes: never in git, never under MEDIA_ROOT. Copy them to another disk. On a
+# server the folder belongs to the backup's own user and the site cannot open it (D99).
 BACKUP_DIR = env.path("BACKUP_DIR", default=VAR_DIR / "backups")
 
 # Cache: shared by all server processes (allauth keeps its rate-limit counters
@@ -222,6 +244,8 @@ ACCOUNT_LOGOUT_ON_GET = False
 ACCOUNT_LOGOUT_REDIRECT_URL = "account_login"
 ACCOUNT_SESSION_REMEMBER = None  # the user ticks "Remember me"
 ACCOUNT_EMAIL_SUBJECT_PREFIX = "[UAV Team Hub] "
+# "No account with this address" is not sent: nobody can make the site write to strangers.
+ACCOUNT_EMAIL_UNKNOWN_ACCOUNTS = False
 ACCOUNT_DEFAULT_HTTP_PROTOCOL = env.str(
     "ACCOUNT_DEFAULT_HTTP_PROTOCOL", default="http" if DEBUG else "https"
 )
@@ -267,6 +291,56 @@ SECURE_REFERRER_POLICY = "same-origin"
 SECURE_CONTENT_TYPE_NOSNIFF = True
 
 # Email. Locally the console backend prints every email (with its links) in
-# the terminal running the server. The server's SMTP settings come in Milestone 7.
-EMAIL_BACKEND = env.str("EMAIL_BACKEND", default="django.core.mail.backends.console.EmailBackend")
+# the terminal running the server. A server sends through SMTP.
+EMAIL_BACKEND = env.str(
+    "EMAIL_BACKEND",
+    default=f"django.core.mail.backends.{'smtp' if PRODUCTION else 'console'}.EmailBackend",
+)
+EMAIL_HOST = env.str("EMAIL_HOST", default="")
+EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)  # encrypted from the start, port 465
+EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=not EMAIL_USE_SSL)  # STARTTLS, port 587
+EMAIL_PORT = env.int("EMAIL_PORT", default=465 if EMAIL_USE_SSL else 587)
+EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
+EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
+EMAIL_TIMEOUT = 10  # seconds: a silent mail server must not hold a page for minutes
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="UAV Team Hub <noreply@localhost>")
+
+# --- On a server (D99) ---
+
+if PRODUCTION:
+    site_env.check_production(globals(), given={n for n in os.environ if os.environ[n]})
+
+    # The web server ends https and says so in this header; it must overwrite what the
+    # visitor sent. Without the header every page redirects to itself.
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+    SECURE_SSL_REDIRECT = True
+    ACCOUNT_DEFAULT_HTTP_PROTOCOL = "https"
+    # Browsers remember "https only" for this long. Start low, then a week, then a year.
+    SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3600)
+    SILENCED_SYSTEM_CHECKS = [
+        # HSTS for subdomains and preload: the domain is not only ours.
+        "security.W005",
+        "security.W021",
+        # The upload folder: config/web.py makes and checks it, as the only user who needs it.
+        "files.E001",
+    ]
+    # "__Host-": another site under the same domain cannot plant these cookies here.
+    SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = True
+    SESSION_COOKIE_NAME = "__Host-sessionid"
+    CSRF_COOKIE_NAME = "__Host-csrftoken"
+
+    LOGGING = {
+        "version": 1,
+        "disable_existing_loggers": False,
+        "formatters": {
+            "private": {
+                "()": "core.logs.PrivateFormatter",
+                "format": "{levelname} {name}: {message}",
+                "style": "{",
+            }
+        },
+        "handlers": {"stderr": {"class": "logging.StreamHandler", "formatter": "private"}},
+        "root": {"handlers": ["stderr"], "level": "INFO"},
+        # Django's own handlers would print the full text a second time, or mail it.
+        "loggers": {"django": {"handlers": [], "level": "INFO", "propagate": True}},
+    }
