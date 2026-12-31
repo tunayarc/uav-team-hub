@@ -36,12 +36,12 @@ The search box at the top finds people, log entries, parts, requirements and par
 
 You need git and Python 3.14 (our tests also pass on 3.12). On Windows use PowerShell, and `py -3.14` as below: plain `python` may be another version.
 
-1. **Get the code.** The repository may be private: if you cannot clone it, ask Tunay for access on GitHub. The filter leaves out old versions of our test images: about 100 MB instead of 400.
+1. **Get the code.** The repository may be private: if you cannot clone it, ask Tunay for access on GitHub. The filter leaves out old versions of our test images: about 100 MB instead of 400. If the download breaks off, delete the new folder and clone again.
    ```bash
    git clone --filter=blob:none https://github.com/tunayarc/uav-team-hub.git
    cd uav-team-hub
    ```
-2. **Make a virtual environment and switch it on.** The last two lines are needed again in every new terminal.
+2. **Make a virtual environment and switch it on.** The last two lines are needed again in every new terminal; the last one keeps Turkish letters right.
 
    Windows:
    ```powershell
