@@ -29,6 +29,7 @@ class Command(BaseCommand):
         size = made.path.stat().st_size / 2**20
         self.stdout.write(f"{made.path} ({size:.1f} MB)")
         self.stdout.write(f"The database and {made.files} uploaded files, read back and verified.")
+        self.stdout.write(f"SHA-256: {made.sha256}")
         for name in made.removed:
             self.stdout.write(f"Removed the old archive {name}")
         if made.missing:

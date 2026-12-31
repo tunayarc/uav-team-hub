@@ -829,3 +829,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** the append-only rule in Python (D17) does not stop a query somebody smuggles in. The database does.
 - **Good to know:** `uavhub` reads all tables and counters, so the backup needs no third user. PostgreSQL's log keeps no values of a failed statement, for these two users only.
 - **Alternatives rejected:** triggers (D17); default privileges (a new table would get rights without a decision); a mock of the rights in the tests (it would show what we believe, not what PostgreSQL does).
+
+## D103. Backups on PostgreSQL, made by a user without the site's secrets (2026-12-31, Milestone 7b; extends D90 and D91)
+
+- **Decision:**
+  - `backup` calls `pg_dump` and puts the dump into the same verified zip; the manifest has the format number 2 and the number of rows of every table. The rows are counted in the snapshot the dump uses, so people can go on saving. Sessions and the counters of the limits stay out.
+  - `restore_backup --database` fills a new, empty database as `uavhub_owner`, all or nothing, and compares the rows. It refuses PostgreSQL's administrators and a database with anything in it.
+  - `COMMANDS_ONLY=True` is for the jobs on a server. The checks of the database, the folders and DEBUG stay; the secret key, host names, mail and address header are not asked for. The key is then random and no host name is allowed. **The web process refuses to start with it**, even when all its own settings are there too.
+  - The database sign-in we recommend is a password on `127.0.0.1`. The other way, by Linux user, needs a map in `pg_ident.conf`, because `uavhub-backup` is no database user.
+  - `SECRET_KEY` and `EMAIL_HOST_PASSWORD` are read as they are. django-environ takes a value that begins with `$` for another setting's name, and about 1 in 50 keys made with Django's own command begins like that: the site then said the key was not set.
+- **Why:** the user who makes the backups can read everything in them, but has no use for a key that signs links or a mail password. What it does not have, it cannot lose.
+- **Alternatives rejected:** a third database user (`uavhub` can already read all it needs, D102); a check that is skipped for the command called `backup` (it would skip for `migrate` in the web process's settings as well); dummy secrets in the job's settings (they look like real ones).

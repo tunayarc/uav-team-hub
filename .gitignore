@@ -233,3 +233,6 @@ visual/snapshot_failures/
 
 # Personal Claude Code settings (permissions on this machine); never shared
 .claude/settings.local.json
+
+# The code version, on a server that has the code without git (core/backup.py)
+/COMMIT

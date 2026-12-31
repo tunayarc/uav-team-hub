@@ -11,6 +11,7 @@ import environ
 import pytest
 from django.conf import settings as django_settings
 from django.core.management import CommandError, call_command
+from django.db import connection
 
 from core import backup
 
@@ -130,6 +131,18 @@ def test_files_missing_at_the_time_are_named(live, media, settings, tmp_path):
     assert f"missing when the backup was made: {lost.relative_to(media).as_posix()}" in restore(
         path, tmp_path / "out"
     )
+
+
+def test_an_sqlite_archive_needs_no_database(archive, tmp_path):
+    with pytest.raises(CommandError, match="leave out --database"):
+        call_command("restore_backup", str(archive), to=str(tmp_path / "n"), database="uavhub_new")
+    assert not (tmp_path / "n").exists()
+
+
+@pytest.mark.skipif(connection.vendor == "postgresql", reason="about other databases")
+def test_a_postgresql_archive_needs_postgresql():
+    with pytest.raises(backup.BackupError, match="names another kind of database"):
+        backup._needs({"format": 2}, "uavhub_new")
 
 
 def test_it_works_with_no_database_at_all(archive, tmp_path):

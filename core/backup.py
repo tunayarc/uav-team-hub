@@ -1,6 +1,7 @@
 """Backups: the database and the uploaded files in one verified archive (SPEC §11, D90).
 
-The database is copied first, with SQLite's backup API, and the files after it. An upload
+The database is copied first, with SQLite's backup API or PostgreSQL's `pg_dump`
+(core/pgtools.py), and the files after it. An upload
 writes its files before its rows are committed and nothing removes them later (except
 `sweep_media --delete`), so every file the copy names is on disk when the files are read.
 
@@ -27,15 +28,19 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from django.conf import settings
+from django.db import Error as DatabaseError
 from django.db import connection
 from django.db.backends.sqlite3._functions import register as register_functions
 from django.utils import timezone
 
+from . import pgtools
+from .logs import describe
 from .media import path_columns
+from .pgtools import DUMP, BackupError
 
-FORMAT = 1
 MANIFEST = "manifest.json"
 DATABASE = "db.sqlite3"
+FORMATS = {1: DATABASE, 2: DUMP}  # what the database is in an archive: SQLite, PostgreSQL
 MEDIA = "media/"
 ARCHIVE_NAME = re.compile(r"^uav-hub-(\d{8}T\d{6}Z)\.zip$")
 WORK_PREFIX = ".partial-"  # the folder a backup is built in; left behind only by a power cut
@@ -47,13 +52,10 @@ LOCK_WAIT = 60  # seconds
 SPARE_BYTES = 10 * 1024 * 1024  # room for the zip's own lists and the manifest
 
 
-class BackupError(RuntimeError):
-    """What went wrong, as a sentence for the person running the command."""
-
-
 @dataclass(frozen=True)
 class Backup:
     path: Path
+    sha256: str  # of the archive, to compare after it was copied somewhere
     files: int  # uploaded files in it
     missing: list[str]  # files that rows name and the disk does not have
     removed: list[str]  # old archives
@@ -63,15 +65,20 @@ class Backup:
 
 
 def database_path() -> Path:
-    if connection.vendor != "sqlite":
-        raise BackupError(
-            f"This command copies an SQLite database; the site uses {connection.vendor}. "
-            "Use pg_dump until Milestone 7 adds it here."
-        )
     path = Path(connection.settings_dict["NAME"])
     if not path.is_file():
         raise BackupError(f"There is no database at {path}.")
     return path
+
+
+def _database_size() -> int:
+    if connection.vendor == "sqlite":
+        return database_path().stat().st_size
+    if connection.vendor == "postgresql":
+        return pgtools.size()
+    raise BackupError(
+        f"This command copies SQLite and PostgreSQL databases; the site uses {connection.vendor}."
+    )
 
 
 def _inside(path: Path, folder: Path) -> bool:
@@ -147,9 +154,15 @@ def migrations(path: Path) -> dict[str, str]:
 
 
 def _code_commit() -> str:
+    """From the file COMMIT, for a server that got the code without git, or from git."""
+    file = Path(settings.BASE_DIR) / "COMMIT"
+    if file.is_file():
+        return file.read_text("utf-8").strip()[:40]
     try:
         found = subprocess.run(
-            ["git", "-C", str(settings.BASE_DIR), "rev-parse", "HEAD"],
+            # On a server the code belongs to another user than the one who runs this.
+            ["git", "-c", f"safe.directory={Path(settings.BASE_DIR).as_posix()}"]
+            + ["-C", str(settings.BASE_DIR), "rev-parse", "HEAD"],
             capture_output=True,
             text=True,
             timeout=10,
@@ -183,7 +196,7 @@ def safe_name(name: str) -> bool:
     """A path inside the archive that stays inside the folder it is unpacked into."""
     parts = name.split("/")
     return (
-        name in (DATABASE, MANIFEST) or (name.startswith(MEDIA) and len(parts) > 1)
+        name in (DATABASE, DUMP, MANIFEST) or (name.startswith(MEDIA) and len(parts) > 1)
     ) and not any(p in ("", ".", "..") or re.search(r'[\\:\x00-\x1f<>"|?*]', p) for p in parts)
 
 
@@ -193,12 +206,13 @@ def read_manifest(archive: zipfile.ZipFile) -> dict:
         manifest = json.loads(archive.read(MANIFEST))
         files = manifest["files"]
         named = {**files, MANIFEST: None}
-        if manifest["format"] != FORMAT:
+        database = FORMATS.get(manifest["format"])
+        if not database:
             raise BackupError("The archive has a format this version of the site does not know.")
     except (KeyError, TypeError, ValueError):
         raise BackupError("The archive has no readable manifest: it is not a backup.") from None
     names = archive.namelist()
-    if len(names) != len(named) or set(names) != set(named) or DATABASE not in files:
+    if len(names) != len(named) or set(names) != set(named) or database not in files:
         raise BackupError("The files in the archive are not the ones its manifest lists.")
     if bad := [name for name in names if not safe_name(name)]:
         raise BackupError(f"The archive holds a file with a refused path: {bad[0]!r}.")
@@ -262,7 +276,6 @@ def _clear_leftovers(folder: Path) -> None:
 
 
 def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Backup:
-    source = database_path()
     folder = check_target(folder)
     now = timezone.now().astimezone(UTC)
     final = folder / f"uav-hub-{now:%Y%m%dT%H%M%SZ}.zip"
@@ -271,7 +284,7 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
         _clear_leftovers(folder)
         if final.exists():
             raise BackupError(f"{final.name} exists already. Try again in a second.")
-        needed = 2 * source.stat().st_size + SPARE_BYTES
+        needed = 2 * _database_size() + SPARE_BYTES
         needed += sum(p.stat().st_size for p in _media_files().values())
         if (free := shutil.disk_usage(folder).free) < needed:
             raise BackupError(
@@ -280,8 +293,10 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
             )
         with tempfile.TemporaryDirectory(prefix=WORK_PREFIX, dir=folder) as work:
             built = Path(work) / "archive.zip"
-            files, missing = _build(source, Path(work) / DATABASE, built, now)
+            files, missing = _build(Path(work), built, now)
             verify(built)
+            with built.open("rb") as whole:
+                sha256 = hashlib.file_digest(whole, "sha256").hexdigest()
             os.chmod(built, 0o600)
             os.replace(built, final)
     except OSError as error:
@@ -289,29 +304,45 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
         raise BackupError(f"No archive was made: {why}. Older archives are unchanged.") from error
     except sqlite3.Error as error:  # a full disk, too, while the database is copied
         raise BackupError(f"No archive was made: {error}. Older archives are unchanged.") from error
+    except DatabaseError as error:
+        raise BackupError(
+            f"No archive was made: {describe(error)}. Older archives are unchanged."
+        ) from error
     # An incomplete archive is worth keeping, but never in place of an older one.
     old = [] if missing else surplus(_archives(folder), now, keep, months)
     for path in old:
         path.unlink()
-    return Backup(final, files, missing, [path.name for path in old])
+    return Backup(final, sha256, files, missing, [path.name for path in old])
 
 
-def _build(source: Path, copy: Path, target: Path, now: datetime) -> tuple[int, list[str]]:
-    """Write the archive; (number of uploaded files, the ones that were missing)."""
-    copy_database(source, copy)
+def _copy_sqlite(work: Path) -> tuple[Path, set[str], dict]:
+    copy = work / DATABASE
+    copy_database(database_path(), copy)
     check_database(copy)
-    named = named_files(copy)
-    manifest = {
-        "format": FORMAT,
+    return copy, named_files(copy), {"format": 1, "migrations": migrations(copy)}
+
+
+def _copy_postgresql(work: Path) -> tuple[Path, set[str], dict]:
+    copy = work / DUMP
+    made = pgtools.dump(copy, path_columns())
+    about = {"format": 2, "migrations": made.migrations}
+    return copy, made.named, about | {"postgresql": made.version, "rows": made.rows}
+
+
+def _build(work: Path, target: Path, now: datetime) -> tuple[int, list[str]]:
+    """Write the archive; (number of uploaded files, the ones that were missing)."""
+    copy, named, about = (
+        _copy_sqlite(work) if connection.vendor == "sqlite" else _copy_postgresql(work)
+    )
+    manifest = about | {
         "created_at": now.isoformat(timespec="seconds"),
         "code_commit": _code_commit(),
-        "migrations": migrations(copy),
         "files": {},
     }
     files = manifest["files"]
     with target.open("xb") as out:
         with zipfile.ZipFile(out, "w") as archive:
-            files[DATABASE] = _add(archive, DATABASE, copy, zipfile.ZIP_DEFLATED)
+            files[copy.name] = _add(archive, copy.name, copy, zipfile.ZIP_DEFLATED)
             for name, path in _media_files().items():
                 try:
                     # Photos and PDFs are compressed already.
@@ -330,7 +361,7 @@ def _build(source: Path, copy: Path, target: Path, now: datetime) -> tuple[int, 
 
 @dataclass(frozen=True)
 class Restored:
-    database: Path
+    database: Path | None  # the SQLite file, or None when a PostgreSQL database was filled
     media: Path
     created_at: str
     files: int
@@ -348,16 +379,39 @@ def _unpack(archive: zipfile.ZipFile, name: str, target: Path, expected: dict) -
         raise BackupError(f"{name} in the archive is damaged.")
 
 
-def restore(path: Path, folder: Path) -> Restored:
-    """Unpack an archive into a new or empty folder, never over anything, and check it.
+def _needs(manifest: dict, database: str | None) -> None:
+    """A PostgreSQL archive goes into a database, an SQLite archive is one by itself."""
+    if manifest["format"] == 1:
+        if database:
+            raise BackupError(
+                "This archive holds an SQLite database: leave out --database. To bring it into "
+                "PostgreSQL, run move_database afterwards."
+            )
+        return
+    if connection.vendor != "postgresql":
+        raise BackupError(
+            "This archive is from PostgreSQL, and DATABASE_URL names another kind of database."
+        )
+    if not database:
+        raise BackupError(
+            "This archive is from PostgreSQL. Create an empty database for it and give its name "
+            "with --database (deploy/postgresql.sql shows how)."
+        )
+    pgtools.check_empty(database)
 
-    The site goes on using its own database until `.env` points at the new one."""
+
+def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
+    """Unpack an archive into a new or empty folder, never over anything, and check it. A
+    PostgreSQL archive also fills the new, empty `database` on the server of DATABASE_URL.
+
+    The site goes on using its own database until its settings name the new one."""
     path, folder = Path(path), check_target(folder)
     if not path.is_file():
         raise BackupError(f"There is no archive at {path}.")
     if folder.exists() and any(folder.iterdir()):
         raise BackupError(f"{folder} is not empty. Choose a new folder: nothing is overwritten.")
     manifest = verify(path)
+    _needs(manifest, database)
     needed = sum(file["size"] for file in manifest["files"].values()) + SPARE_BYTES
     try:
         folder.parent.mkdir(parents=True, exist_ok=True)
@@ -372,9 +426,14 @@ def restore(path: Path, folder: Path) -> Restored:
             with zipfile.ZipFile(path) as archive:
                 for name, expected in manifest["files"].items():
                     _unpack(archive, name, built / name, expected)
-            check_database(built / DATABASE)
+            if database:
+                named = pgtools.load(built / DUMP, database, manifest["rows"], path_columns())
+                (built / DUMP).unlink()
+            else:
+                check_database(built / DATABASE)
+                named = named_files(built / DATABASE)
             on_disk = {p.relative_to(built / MEDIA).as_posix() for p in (built / MEDIA).rglob("*")}
-            missing = sorted(named_files(built / DATABASE) - on_disk)
+            missing = sorted(named - on_disk)
             if folder.exists():
                 folder.rmdir()  # empty, or this fails
             os.rename(built, folder)
@@ -382,7 +441,7 @@ def restore(path: Path, folder: Path) -> Restored:
         why = "the disk is full" if error.errno == errno.ENOSPC else error
         raise BackupError(f"Nothing was restored: {why}.") from error
     return Restored(
-        folder / DATABASE,
+        None if database else folder / DATABASE,
         folder / MEDIA.rstrip("/"),
         manifest["created_at"],
         len(manifest["files"]) - 1,

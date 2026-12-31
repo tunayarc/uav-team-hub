@@ -1,6 +1,7 @@
 """`backup`: what is in the archive, that it is verified, and what happens when it goes wrong."""
 
 import errno
+import hashlib
 import io
 import json
 import os
@@ -44,6 +45,7 @@ def test_the_archive_holds_the_whole_database_and_every_file(live, media, settin
 
     path = only_archive(settings)
     assert backup.ARCHIVE_NAME.match(path.name) and str(path) in said and "verified" in said
+    assert f"SHA-256: {hashlib.sha256(path.read_bytes()).hexdigest()}" in said
     with zipfile.ZipFile(path) as archive:
         archive.extractall(tmp_path / "out")
         manifest = json.loads(archive.read("manifest.json"))
@@ -52,6 +54,14 @@ def test_the_archive_holds_the_whole_database_and_every_file(live, media, settin
     assert tree(tmp_path / "out" / "media") == tree(media) and len(tree(media)) == 2
     assert manifest["migrations"]["logbook"] and manifest["missing"] == []
     assert set(manifest["files"]) == {"db.sqlite3", *(f"media/{n}" for n in tree(media))}
+
+
+def test_the_code_version_comes_from_a_file_or_from_git(settings, tmp_path):
+    assert len(backup._code_commit()) == 40
+    settings.BASE_DIR = tmp_path
+    assert backup._code_commit() == ""
+    (tmp_path / "COMMIT").write_text("e794c9d\n", "utf-8")
+    assert backup._code_commit() == "e794c9d"
 
 
 def test_every_column_that_names_a_file_is_known():
@@ -332,11 +342,11 @@ def test_it_never_agrees_to_keep_nothing(live, settings, options):
         run(**options)
 
 
-def test_another_database_is_refused_with_the_way_out(monkeypatch, tmp_path):
-    monkeypatch.setattr(connections["default"], "vendor", "postgresql")
-    with pytest.raises(CommandError, match="pg_dump"):
+def test_another_database_is_refused(monkeypatch, tmp_path):
+    monkeypatch.setattr(connections["default"], "vendor", "mysql")
+    with pytest.raises(CommandError, match="SQLite and PostgreSQL"):
         call_command("backup", to=str(tmp_path / "b"))
-    assert not (tmp_path / "b").exists()
+    assert list((tmp_path / "b").glob("*")) == []
 
 
 def test_no_database_is_an_answer_not_a_crash(monkeypatch, tmp_path):

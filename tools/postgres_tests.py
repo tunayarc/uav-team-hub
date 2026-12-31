@@ -88,9 +88,11 @@ def run_tests(server: Server, parts: int, extra: list[str]) -> int:
     env = os.environ | {
         "PYTHONUTF8": "1",
         "DATABASE_URL": server.url(OWNER),
+        "POSTGRESQL_BIN": str(server.bin),
         "TEST_SITE_USER": SITE,
         "TEST_SITE_PASSWORD": server.passwords[SITE],
         "TEST_PRIVATE_TEXT": PRIVATE_TEXT,
+        "TEST_ADMIN_PASSWORD": server.passwords["postgres"],
     }
     listed = subprocess.run(
         [*pytest, "--collect-only", *extra],

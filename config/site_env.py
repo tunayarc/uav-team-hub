@@ -153,14 +153,18 @@ def production_problem(values: dict, given: set[str]) -> str | None:
     """The first unsafe setting, as a sentence. `given`: the names somebody really set."""
     if values["DEBUG"]:
         return "DEBUG is on. It shows code and data to every visitor. Set DEBUG=False."
-    if problem := _secret_key(values["SECRET_KEY"]) or _hosts(values["ALLOWED_HOSTS"]):
-        return problem
     if values["DATABASES"]["default"]["ENGINE"] != "django.db.backends.postgresql":
         return (
             "DATABASE_URL must name a PostgreSQL database, e.g. "
             "postgres://uavhub:password@localhost:5432/uavhub"
         )
-    if problem := _folders(values, given) or _mail(values):
+    if problem := _folders(values, given):
+        return problem
+    if values["COMMANDS_ONLY"]:
+        return None  # the rest is about answering people, which the web process alone does
+    if problem := (
+        _secret_key(values["SECRET_KEY"]) or _hosts(values["ALLOWED_HOSTS"]) or _mail(values)
+    ):
         return problem
     if not HEADER_NAME.fullmatch(values["CLIENT_IP_HEADER"]):
         return (

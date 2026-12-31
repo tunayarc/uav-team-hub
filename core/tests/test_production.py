@@ -1,6 +1,7 @@
 """SITE_ENV=production: unsafe settings stop the site, and the message says which (D99)."""
 
 import re
+import secrets
 from pathlib import Path
 
 import pytest
@@ -21,6 +22,7 @@ def values(tmp_path):
     return {
         "BASE_DIR": tmp_path / "code",
         "DEBUG": False,
+        "COMMANDS_ONLY": False,
         "SECRET_KEY": SECRET,
         "ALLOWED_HOSTS": ["uav.example.org"],
         "DATABASES": {"default": {"ENGINE": "django.db.backends.postgresql"}},
@@ -120,6 +122,57 @@ def test_check_deploy_is_clean(tmp_path):
     assert not (tmp_path / "var").exists()  # a command run by the wrong user makes no folder
 
 
+def test_a_secret_may_begin_with_a_dollar(tmp_path):
+    """django-environ would look for a setting of that name and say the secret is not set."""
+    key, password = "$" + secrets.token_urlsafe(50), "$ecret"
+    env = good_env(tmp_path) | {"SECRET_KEY": key, "EMAIL_HOST_PASSWORD": password}
+    ask = "import django; django.setup(); from django.conf import settings as s;"
+    ask += f"print(s.SECRET_KEY == {key!r}, s.EMAIL_HOST_PASSWORD == {password!r})"
+    done = run(env, "-c", ask)
+    assert done.stdout.split() == ["True", "True"], done.stderr
+
+
+# What the user who makes the backups gets (docs/plans/milestone-7.md).
+JOB = ("SITE_ENV", "DATABASE_URL", "VAR_DIR", "BACKUP_DIR")
+
+
+def _job_env(root) -> dict[str, str]:
+    full = good_env(root)
+    return {name: full[name] for name in JOB} | {"COMMANDS_ONLY": "True"}
+
+
+def test_a_job_needs_no_secret_of_the_site(tmp_path):
+    ask = "import django; django.setup()\nfrom django.conf import settings as s\n"
+    ask += "print(len(s.SECRET_KEY), s.ALLOWED_HOSTS, s.EMAIL_HOST_PASSWORD == '')"
+    done = run(_job_env(tmp_path), "-c", ask)
+    assert done.stdout.split() == ["50", "[]", "True"], done.stderr
+    assert run(_job_env(tmp_path), "manage.py", "check").returncode == 0
+
+
+@pytest.mark.parametrize("name", ["DATABASE_URL", "VAR_DIR", "BACKUP_DIR"])
+def test_a_job_is_checked_for_what_it_uses(tmp_path, name):
+    env = _job_env(tmp_path)
+    del env[name]
+    done = run(env, "manage.py", "check")
+    assert done.returncode != 0 and name in done.stderr
+
+
+@pytest.mark.parametrize("entry", ["wsgi", "asgi"])
+def test_the_site_never_starts_with_the_settings_of_a_job(tmp_path, entry):
+    """Not even when all its own settings are there and right."""
+    for env in (_job_env(tmp_path), good_env(tmp_path) | {"COMMANDS_ONLY": "True"}):
+        done = run(env, "-c", f"import config.{entry}")
+        assert done.returncode != 0 and "COMMANDS_ONLY is set" in done.stderr
+
+
+@pytest.mark.parametrize("value", [None, "False", ""])
+def test_without_it_the_site_needs_all_its_settings(tmp_path, value):
+    env = _job_env(tmp_path)
+    del env["COMMANDS_ONLY"]
+    done = run(env | ({} if value is None else {"COMMANDS_ONLY": value}), "manage.py", "check")
+    assert done.returncode != 0
+
+
 def test_one_unsafe_setting_stops_every_command(tmp_path):
     env = good_env(tmp_path) | {"DEBUG": "True"}
     done = run(env, "manage.py", "check")
@@ -140,7 +193,8 @@ def test_no_message_shows_a_secret(tmp_path):
 def test_every_setting_is_in_the_example():
     """.env.example is the list an admin works from: nothing may be missing in it."""
     code = (settings.BASE_DIR / "config/settings.py").read_text("utf-8")
-    read = set(re.findall(r'env\.\w+\(\s*"([A-Z_]+)"', code))
+    read = set(re.findall(r'(?:env\.\w+|os\.environ\.get)\(\s*"([A-Z_]+)"', code))
+    assert {"SECRET_KEY", "EMAIL_HOST_PASSWORD"} <= read
     listed = re.findall(
         r"^(?:# )?([A-Z_]+)=", (settings.BASE_DIR / ".env.example").read_text("utf-8"), re.M
     )
@@ -155,6 +209,7 @@ def test_every_setting_is_in_the_example():
 def server(settings, tmp_path, monkeypatch):
     """A server's folders, and who may do what in them: (path, mode) pairs for os.access."""
     settings.SITE_ENV = "production"
+    settings.COMMANDS_ONLY = False
     settings.BASE_DIR = tmp_path / "code"
     settings.BACKUP_DIR = tmp_path / "backups"
     settings.MEDIA_ROOT = tmp_path / "var/media"

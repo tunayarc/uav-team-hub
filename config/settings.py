@@ -11,6 +11,7 @@ from pathlib import Path
 
 import environ
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 from . import site_env
 
@@ -24,7 +25,14 @@ if not _from_process:
 
 DEBUG = env.bool("DEBUG", default=False)
 
-SECRET_KEY = env.str("SECRET_KEY", default="")
+# A server's jobs (backup, migrate) get only the settings they use, never the site's secrets.
+# The web process refuses to start with this (config/web.py).
+COMMANDS_ONLY = _from_process and env.bool("COMMANDS_ONLY", default=False)
+
+# Read as it is: django-environ takes a value that begins with "$" for another setting's name.
+SECRET_KEY = os.environ.get("SECRET_KEY", "")
+if COMMANDS_ONLY:
+    SECRET_KEY = get_random_secret_key()  # nothing a job signs is ever valid on the site
 if not SECRET_KEY:
     raise ImproperlyConfigured("SECRET_KEY is not set. Copy .env.example to .env and set it.")
 
@@ -33,6 +41,8 @@ SITE_ENV = env.str("SITE_ENV", default="")
 PRODUCTION = SITE_ENV == site_env.PRODUCTION
 ALLOWED_HOSTS = env.list("ALLOWED_HOSTS", default=[] if PRODUCTION else ["localhost", "127.0.0.1"])
 site_env.check(SITE_ENV, ALLOWED_HOSTS, from_process=_from_process)
+if COMMANDS_ONLY:
+    ALLOWED_HOSTS = []  # and no request is answered
 
 # Local runtime data (SQLite database, uploaded media, collected static files).
 # Kept together under var/ so a backup is one directory; ignored by git.
@@ -174,6 +184,7 @@ DOCUMENT_MAX_BYTES = 20 * 1024 * 1024  # one datasheet PDF, checked before it is
 # password hashes: never in git, never under MEDIA_ROOT. Copy them to another disk. On a
 # server the folder belongs to the backup's own user and the site cannot open it (D99).
 BACKUP_DIR = env.path("BACKUP_DIR", default=VAR_DIR / "backups")
+POSTGRESQL_BIN = env.str("POSTGRESQL_BIN", default="")  # pg_dump's folder; default: the PATH
 
 # Cache: shared by all server processes (allauth keeps its rate-limit counters
 # here). The table is created by `python manage.py createcachetable`.
@@ -313,7 +324,7 @@ EMAIL_USE_SSL = env.bool("EMAIL_USE_SSL", default=False)  # encrypted from the s
 EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=not EMAIL_USE_SSL)  # STARTTLS, port 587
 EMAIL_PORT = env.int("EMAIL_PORT", default=465 if EMAIL_USE_SSL else 587)
 EMAIL_HOST_USER = env.str("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = env.str("EMAIL_HOST_PASSWORD", default="")
+EMAIL_HOST_PASSWORD = os.environ.get("EMAIL_HOST_PASSWORD", "")  # as SECRET_KEY: as it is
 EMAIL_TIMEOUT = 10  # seconds: a silent mail server must not hold a page for minutes
 DEFAULT_FROM_EMAIL = env.str("DEFAULT_FROM_EMAIL", default="UAV Team Hub <noreply@localhost>")
 

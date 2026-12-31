@@ -76,5 +76,10 @@ def _database() -> str | None:
 def check_web_process() -> None:
     if settings.SITE_ENV != site_env.PRODUCTION:
         return
+    if settings.COMMANDS_ONLY:
+        raise ImproperlyConfigured(
+            "The site does not start. COMMANDS_ONLY is set: these are the settings of a job, "
+            "such as the backup, without the site's secrets. Start the site with its own."
+        )
     if problem := _folders() or _static_files() or _database():
         raise ImproperlyConfigured(f"The site does not start. {problem}")
