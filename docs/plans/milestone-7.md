@@ -59,7 +59,7 @@ For an experienced admin: short, commands to copy, no lessons about Linux. Every
    - The app can be reached only through the web server: a socket, or a local port no other site on the machine can use.
    - The web server overwrites the client address, host and https headers, whatever the visitor sent.
    - The uploads and the archives are never in a folder the web server serves. The site cannot write to its own code.
-   - Secrets are created on the server and readable only by the site.
+   - Secrets are created on the server and readable only by the user who needs them. The password of `uavhub_owner` is in a file the site's Linux user cannot read: with it, a break-in could change the audit trail after all.
    - `db_privileges` after every `migrate`.
    - A backup every night by its own Linux user, into a folder the site's user cannot open; the commands to set it up, and one to prove it (`sudo -u uavhub ls` on the folder must fail).
    - An encrypted copy that leaves the machine, and one restore tried before real data arrives.

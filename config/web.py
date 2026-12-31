@@ -10,6 +10,10 @@ from pathlib import Path
 from django.conf import settings
 from django.contrib.staticfiles.storage import staticfiles_storage
 from django.core.exceptions import ImproperlyConfigured
+from django.db import Error, connection
+
+from core.logs import describe
+from core.privileges import problems
 
 from . import site_env
 
@@ -54,8 +58,23 @@ def _static_files() -> str | None:
     return None
 
 
+def _database() -> str | None:
+    try:
+        found = problems()
+    except Error as error:
+        return f"The database does not answer: {describe(error)}. Is DATABASE_URL right?"
+    finally:
+        connection.close()  # a server may start its workers from this process
+    if found:
+        return (
+            f"{found[0]} As the owner of the tables, run migrate, createcachetable and "
+            "db_privileges."
+        )
+    return None
+
+
 def check_web_process() -> None:
     if settings.SITE_ENV != site_env.PRODUCTION:
         return
-    if problem := _folders() or _static_files():
+    if problem := _folders() or _static_files() or _database():
         raise ImproperlyConfigured(f"The site does not start. {problem}")

@@ -819,3 +819,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The counter table may hold 100,000 rows: with Django's 300, a flood of failed sign-ins could push out the counters that should stop it.
 - **Why:** a list of addresses (`X-Forwarded-For`) needs to know how many proxies to trust, and a wrong number lets a visitor write the audit trail's address. One address, set by the web server, cannot be misread.
 - **Alternatives rejected:** counting proxies; leaving the size limit to the web server (somebody else configures it); django-ratelimit (it refuses our database cache).
+
+## D102. Two database users, and the tests run as the site's (2026-12-31, Milestone 7b; carries out D17)
+
+- **Decision:**
+  - `uavhub_owner` owns the tables and migrates. `uavhub` runs the site: it may add and read audit events and nothing more there, owns nothing and is a member of no role. `deploy/postgresql.sql` creates both.
+  - `core/privileges.py` lists the rights per app. `db_privileges` sets them after every migration and refuses a table nobody has decided about; `--check` compares what the user really can do, including rights that came through PUBLIC, another role or a single column. The web process makes the same comparison and does not start when anything is wrong.
+  - `tools/postgres_tests.py` runs the whole test suite on a PostgreSQL of its own: the owner migrates, then every test connects as `uavhub`. So a forgotten right fails a test, not a save on the server.
+- **Why:** the append-only rule in Python (D17) does not stop a query somebody smuggles in. The database does.
+- **Good to know:** `uavhub` reads all tables and counters, so the backup needs no third user. PostgreSQL's log keeps no values of a failed statement, for these two users only.
+- **Alternatives rejected:** triggers (D17); default privileges (a new table would get rights without a decision); a mock of the rights in the tests (it would show what we believe, not what PostgreSQL does).

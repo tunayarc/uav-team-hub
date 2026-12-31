@@ -4,13 +4,13 @@ writes events, and the trail is append-only in tests too (D36)."""
 
 import re
 from datetime import UTC, date, datetime, timedelta
+from unittest.mock import patch
 
 from django.db import transaction
-from django.db.models import QuerySet
 from django.urls import reverse
+from django.utils import timezone
 
 from audit.actions import Action
-from audit.models import AuditEvent
 from audit.services import record
 from audit.views import PAGE_SIZE
 from core.dates import day_label
@@ -19,14 +19,9 @@ URL = reverse("activity")
 
 
 def _event(actor, target, action=Action.USER_APPROVE, at=None, **kwargs):
-    with transaction.atomic():
-        event = record(actor=actor, action=action, target=target, **kwargs)
-    if at is not None:
-        # Tests only: place the event at a known time. AuditEvent's queryset
-        # refuses updates, so call Django's plain QuerySet.update directly.
-        QuerySet.update(AuditEvent.objects.filter(pk=event.pk), at=at)
-        event.refresh_from_db()
-    return event
+    """An event, written at the moment `at`: nobody can move it later, tests included."""
+    with transaction.atomic(), patch.object(timezone, "now", return_value=at or timezone.now()):
+        return record(actor=actor, action=action, target=target, **kwargs)
 
 
 def _items(response):

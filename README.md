@@ -251,6 +251,19 @@ python manage.py check
 pytest visual        # page screenshots against the baselines (needs Chromium, see below)
 ```
 
+### The tests on PostgreSQL
+
+A server runs PostgreSQL with two database users: one owns the tables, the other runs the site and can only read and add audit events. `tools/postgres_tests.py` runs the same tests that way, on a PostgreSQL of its own that it starts in a temporary folder and removes again. Nothing is installed and `var/db.sqlite3` is not touched.
+
+```bash
+# --bin: the folder with initdb. On Windows, unpack the official zip version anywhere outside this repository.
+python tools/postgres_tests.py --bin <...>/pgsql/bin
+python tools/postgres_tests.py --bin <...>/pgsql/bin rules/tests   # a part of them
+python tools/postgres_tests.py --bin <...>/pgsql/bin --keep        # only the server; Ctrl+C ends it
+```
+
+Run it after a new migration, a new app (its tables need a line in `core/privileges.py`) or raw SQL.
+
 ### Visual snapshot tests
 
 `visual/` renders every page at 390 and 1440 px, in light and dark, with Chromium (Playwright) and compares it with the baseline images in `visual/__snapshots__/`. The clock is frozen (Saturday 5 December 2026, 20:33 in Cyprus), so the pages look the same on any day. Baselines are per platform (the file name ends in `win32`, `linux`, …), because fonts render differently.
@@ -270,7 +283,8 @@ The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skill
 ## Layout
 
 - `config/`: Django settings and root URLs. Settings come from environment variables or, on your own computer, `.env`; `requirements.txt` is what a server installs. `site_env.py` refuses unsafe settings, `web.py` what only the web process must check. Tests use `config/test_settings.py`.
-- `core/`: base pages and navigation.
+- `core/`: base pages and navigation. `privileges.py`: what the site's database user may do; `limits.py`, `address.py`, `csp.py`, `logs.py`: what protects a server.
+- `deploy/`: examples for the server; for now the SQL for the two database users.
 - `accounts/`: the user model, sign-up rules (allauth adapter, forms, approval stage), the Team page and its services.
 - `audit/`: the append-only `AuditEvent`, `audit.services.record()`, the timeline component (`timeline.py`, `_timeline.html`) and the Activity page.
 - `deadlines/`: the calendar (`Deadline`), its services, the Calendar page and the countdown rules (`timeline.py`).

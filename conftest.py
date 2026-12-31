@@ -1,6 +1,8 @@
 """Shared test fixtures: users in each role, and clients signed in as them."""
 
 import itertools
+import os
+from contextlib import contextmanager
 
 import pytest
 from allauth.account.models import EmailAddress
@@ -10,6 +12,60 @@ from accounts.models import Role, User
 
 PASSWORD = "correct-horse-battery-9"
 _numbers = itertools.count(1)
+
+
+def _connect_as(user, password):
+    from django.db import connection
+
+    connection.close()
+    connection.settings_dict.update(USER=user, PASSWORD=password)  # other threads share it
+
+
+_owner = {}
+
+
+@contextmanager
+def connected_as_owner():
+    """For what the site's user may not do. Only in tests with real commits."""
+    _connect_as(*_owner["owner"])
+    try:
+        yield
+    finally:
+        _connect_as(*_owner["site"])
+
+
+@pytest.fixture
+def as_owner():
+    return connected_as_owner
+
+
+@pytest.fixture(scope="session")
+def django_db_setup(django_db_setup, django_db_blocker):
+    """On PostgreSQL the tests run as on a server (tools/postgres_tests.py): the owner creates
+    and migrates the test database, then every test connects as the site's own user."""
+    site = os.environ.get("TEST_SITE_USER"), os.environ.get("TEST_SITE_PASSWORD")
+    if not site[0]:
+        yield
+        return
+    from django.db import connection
+    from django.test import TransactionTestCase
+
+    from core.privileges import grant
+
+    owner = connection.settings_dict["USER"], connection.settings_dict["PASSWORD"]
+    _owner.update(owner=owner, site=site)
+    empty_the_tables = TransactionTestCase._fixture_teardown
+
+    def teardown(self):  # after a test with real commits; the site's user may not do this
+        with connected_as_owner():
+            empty_the_tables(self)
+
+    with pytest.MonkeyPatch.context() as patch, django_db_blocker.unblock():
+        patch.setattr(TransactionTestCase, "_fixture_teardown", teardown)
+        with connected_as_owner():
+            grant(site[0])
+        yield
+        _connect_as(*owner)  # who drops the test database
 
 
 @pytest.fixture

@@ -99,6 +99,7 @@ python manage.py restore_backup <zip> --to <empty folder>   # never over the liv
 python manage.py export_log <clone> [--init] [--commit] [--push]   # the mirror for the paper; never this repository
 powershell -File tools/demo.ps1 [-LaptopOnly] [-Clean]   # the demo, on a copy (docs/DEMO.md)
 pytest
+python tools/postgres_tests.py --bin <PostgreSQL's bin folder>   # the tests on PostgreSQL as a server's two users (README)
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image
 python docs/design/tokens.py                # only after changing a theme: regenerates static/css/tokens.css and static/img/favicon.svg

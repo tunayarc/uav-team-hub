@@ -167,6 +167,7 @@ def server(settings, tmp_path, monkeypatch):
     }
     monkeypatch.setattr(web.os, "access", lambda path, mode: (Path(path), mode) in allowed)
     monkeypatch.setattr(web, "_static_files", lambda: None)
+    monkeypatch.setattr(web, "_database", lambda: None)
     return allowed
 
 
@@ -194,6 +195,14 @@ def test_the_site_must_be_able_to_store_uploads(server, tmp_path):
     server.remove((tmp_path / "var/media", web.os.W_OK))
     with pytest.raises(ImproperlyConfigured, match="cannot write to"):
         web.check_web_process()
+
+
+@pytest.mark.parametrize("entry", ["wsgi", "asgi"])
+def test_a_web_server_cannot_load_an_unsafe_site(tmp_path, entry):
+    """Here the site may write to its own code, as nobody may on a server."""
+    done = run(good_env(tmp_path), "-c", f"import config.{entry}")
+    assert done.returncode != 0
+    assert "The site does not start. The site can write to" in done.stderr
 
 
 def test_a_laptop_is_not_checked(settings, monkeypatch):
