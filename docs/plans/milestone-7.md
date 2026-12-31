@@ -1,6 +1,6 @@
 # Milestone 7: a site somebody else can deploy (SPEC §12)
 
-Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tunay on 2026-12-31, with three additions: the archives are out of the site's reach, a real PostgreSQL from commit 5 on, and Tunay as the second person.** The team approved the site (D97). The team leader, who owns the VPS, and one more computer engineering student deploy it and look after it; both have access to the server, and we do not touch it (D99). 7b is therefore a handover. The earlier plan, for a new Debian server of ours, is in git (`f4858dd`); `milestone-7-review.md` is its security review, and the section "Security" says what changed since.
+Status: **7a (the demo) is done, 2026-12-30. 7b (the handover) is done on our side, 2026-12-31; the trial on the server is next.** 7b was revised and approved by Tunay on 2026-12-31, **with three additions: the archives are out of the site's reach, a real PostgreSQL from commit 5 on, and Tunay as the second person.** The team approved the site (D97). The team leader, who owns the VPS, and one more computer engineering student deploy it and look after it; both have access to the server, and we do not touch it (D99). 7b is therefore a handover. The earlier plan, for a new Debian server of ours, is in git (`f4858dd`); `milestone-7-review.md` is its security review, and the section "Security" says what changed since.
 
 **Goal:** these two can deploy, update, back up and restore the site with `docs/DEPLOY.md` alone, without asking us. Where this plan says "the team leader" or "he" about work on the server, it means either of them.
 
@@ -161,9 +161,9 @@ Only those whose answer changes our code. **We do not wait for the answers:** co
 **On the assumptions above:**
 
 8. *(done)* `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
-9. *(the rehearsal passed on 2026-12-31 with `faf9ef4`; open: the first tag)* Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
+9. *(done; the rehearsal passed on 2026-12-31 with `faf9ef4` and again with `7709938`)* Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag (Tunay makes it).
 
-**After commit 9, as a separate task:** the full rewrite of README.md.
+**After commit 9, as a separate task:** the full rewrite of README.md. *(Done 2026-12-31, D109.)*
 
 **Then, not by us:** the trial on the server, our corrections, the move of the real data.
 

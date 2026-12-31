@@ -103,8 +103,6 @@ python manage.py runserver
 
 ## Put it on a server
 
-**Do not do this yet:** wait for the first version that [`docs/RELEASES.md`](docs/RELEASES.md) marks as released.
-
 Follow [`docs/DEPLOY.md`](docs/DEPLOY.md). **Install a version tag, never `main`.** [`docs/RELEASES.md`](docs/RELEASES.md) lists the versions and what each update needs.
 
 We assume four things. If one is wrong, tell Tunay first, and we change that part:
@@ -134,5 +132,6 @@ pytest visual
 ## Status
 
 - **Done:** every page above, backups, the export for the paper, and the guide for the server.
-- **Next:** the first version for a server, then a trial there with an empty database, then our real data.
+- **First version for a server:** v1.0.0. Its guide has passed a rehearsal on a fresh Linux machine.
+- **Next:** a trial on the real server with an empty database, then our real data.
 - **Later:** analyses and simulations (milestone 8 in `SPEC.md`).

@@ -10,9 +10,9 @@ Every entry answers three questions:
 
 Versions are `v<major>.<minor>.<patch>`: patch for corrections, minor for new pages and functions, major when there is something to do by hand.
 
-## v1.0.0 (not released yet)
+## v1.0.0 (2026-12-31)
 
-The first version for a server. It gets its tag once the rehearsal has passed.
+The first version for a server: every page of the site, the nightly backup with its encrypted copy, and the guide. The guide's commands have passed the rehearsal on Ubuntu 24.04 with PostgreSQL 16. Nobody has run it on a real server yet, so start with the trial on an empty database (`DEPLOY.md`, chapter 4).
 
 - **Migration:** all of them, on an empty database.
 - **New setting:** all of them (`DEPLOY.md`, chapter 3).
