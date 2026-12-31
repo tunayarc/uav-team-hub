@@ -1,116 +1,138 @@
 # UAV Team Hub
 
-Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system architecture (Arcadia OA/SA/LA/PA), progress rail, project log, test analysis, inventory and audit trail.
+A private site for our 8-person team at METU NCC, which builds a fixed-wing UAV for the TEKNOFEST International UAV Competition. It is the one place for our design, our work and our evidence: what we decided, what we tested, and what is left to do. Only people whom an admin has approved can see it.
 
-- `SPEC.md`: what we are building (requirements, priorities, milestones).
-- `CLAUDE.md`: how the code is written (stack, rules, workflow).
-- `docs/DECISIONS.md`: short records of non-obvious decisions.
-- `docs/DESIGN.md`: the design system every page follows (tokens, components, layout, UX rules).
-- `docs/prototype/index.html`: the single-page prototype; open it in a browser.
-- `data/model.json`, `data/seed_state.json`: architecture model and starting data exported from the prototype.
+![The Architecture page: the menu, the countdowns and the V-model with its four layers](docs/images/architecture.webp)
+*The people in this picture are invented.*
 
-## For the people who deploy the site
+## What it does
 
-**This version is for your own computer only. Do not put it on a server yet:** the guide is [`docs/DEPLOY.md`](docs/DEPLOY.md), but its commands still have to pass a rehearsal on Linux. The first version for a server is the first one that [`docs/RELEASES.md`](docs/RELEASES.md) marks as released. Until then, run the site locally ([Run it on your computer](#run-it-on-your-computer)), look around, and read the guide.
+- **Architecture:** the system model in four layers (needs, functions, logical and physical parts), who owns what, and the progress steps.
+- **Project log:** what we did, decided and tested, with photos.
+- **Test analysis:** how often each capability worked, and which ones count as verified.
+- **Inventory:** parts, where each one is, datasheets, and the take-off mass.
+- **Rules:** the competition rules, checked against our data. A broken rule shows on every page.
+- **Score:** how many points we would get, and what gains the most.
+- **Calendar:** competition dates and our own milestones, with countdowns.
+- **Team:** who is in the team, sign-ups that wait for approval, and roles.
+- **Activity:** who changed what, when and why.
+- **Glossary:** the terms and abbreviations we use.
 
-Four questions decide how the guide and some of the code look. We go on with the assumptions; tell Tunay if one is wrong, and we change that part.
+The search box at the top finds people, log entries, parts, requirements and parts of the model.
 
-1. **Does the site get a host name of its own**, like `uav.example.org`, not a path like `example.org/uav`? *We assume its own.*
-2. **Does it run directly on Linux, or in containers?** *We assume directly.*
-3. **Can we have PostgreSQL 14 or newer, with two database users of our own? Which version is it?** *We assume yes.*
-4. **Does your mail service accept SMTP?** *We assume yes.*
+## Where to go
 
-**You have cloned the site already, and there is a new version.** Your data stays. Stop the site (Ctrl+C), then in the project folder, with the virtual environment active and `PYTHONUTF8=1` set as in [Run it on your computer](#run-it-on-your-computer):
+| I want to… | Read this |
+|---|---|
+| try the site on my laptop | [Run it on your computer](#run-it-on-your-computer) |
+| get the newest version | [Update your copy](#update-your-copy) |
+| put it on a server | [`docs/DEPLOY.md`](docs/DEPLOY.md) |
+| know what a version changes | [`docs/RELEASES.md`](docs/RELEASES.md) |
+| show it to the team | [`docs/DEMO.md`](docs/DEMO.md) |
+| use or look after one part: rules, score, backups, accounts… | [`docs/guides/`](docs/guides/README.md) |
+| change the code | [Work on the code](#work-on-the-code) |
+
+## Run it on your computer
+
+You need git and Python 3.14 (our tests also pass on 3.12). On Windows use PowerShell, and `py -3.14` as below: plain `python` may be another version.
+
+1. **Get the code.** The repository may be private: if you cannot clone it, ask Tunay for access on GitHub. The filter leaves out old versions of our test images: about 100 MB instead of 400.
+   ```bash
+   git clone --filter=blob:none https://github.com/tunayarc/uav-team-hub.git
+   cd uav-team-hub
+   ```
+2. **Make a virtual environment and switch it on.** The last two lines are needed again in every new terminal.
+
+   Windows:
+   ```powershell
+   py -3.14 -m venv .venv
+   .venv\Scripts\Activate.ps1
+   $env:PYTHONUTF8 = "1"
+   ```
+   If Windows says that running scripts is disabled, run `Set-ExecutionPolicy -Scope Process RemoteSigned` and repeat the second line.
+
+   macOS or Linux:
+   ```bash
+   python3.14 -m venv .venv
+   source .venv/bin/activate
+   export PYTHONUTF8=1
+   ```
+3. **Install the packages and copy the settings.**
+   ```bash
+   pip install -r requirements-dev.txt
+   cp .env.example .env
+   ```
+4. **Set your `SECRET_KEY`.** This prints a new one. Open `.env` and put it after `SECRET_KEY=`, in place of the example. Never share `.env` and never commit it.
+   ```bash
+   python -c "import secrets; print(secrets.token_urlsafe(50))"
+   ```
+5. **Make the database and load the starting data.**
+   ```bash
+   python manage.py migrate
+   python manage.py createcachetable
+   python manage.py import_model data/model.json
+   python manage.py import_seed data/seed_state.json
+   ```
+6. **Make the first admin account:** `python manage.py createsuperuser`. It asks for an `@metu.edu.tr` address, your name, your department code (such as `EEE`) and a password.
+7. **Load the competition rules,** with the address you just entered:
+   ```bash
+   python manage.py import_rules data/rules/2026-v7.json --actor you@metu.edu.tr
+   ```
+8. **Start the site:** `python manage.py runserver`. Sign in at <http://127.0.0.1:8000/>. Ctrl+C stops it.
+9. **Switch the rules on,** in the browser: Rules → Rulebook versions → 2026 V7 → Activate….
+
+**How a new user gets in:** they sign up with an `@metu.edu.tr` address and open the link in the mail to confirm it. On your computer that mail appears in the terminal. Then an admin opens Team, picks a role and clicks Approve.
+
+**If it does not start,** read the last line: it names the setting. `.env` must hold `SITE_ENV=local`, as the example does; `ALLOWED_HOSTS` may then name only this computer and private network addresses. [`.env.example`](.env.example) explains every setting.
+
+## Update your copy
+
+Your data and your `.env` stay. Stop the site with Ctrl+C. In the project folder, with the virtual environment on (step 2 above):
 
 ```bash
-python manage.py backup                      # before anything changes; it goes to var/backups
+python manage.py backup
 git pull
-pip install -r requirements-dev.txt          # not requirements.txt: that is now only what a server needs
+pip install -r requirements-dev.txt
 python manage.py migrate
 python manage.py createcachetable
 python manage.py check
 python manage.py runserver
 ```
 
-Your `.env` needs no new line: every new setting has a default on your own computer. [`.env.example`](.env.example) lists them all.
+**If `git pull` refuses because of local changes, do not force it.** Save them with `git stash push --include-untracked`, and ask Tunay before you go on. Your changes are then kept inside git, not lost.
 
-## Status
+## Put it on a server
 
-- Milestone 1 (skeleton): done.
-- Milestone 2 (users and audit): sign-up and sign-in (email + password for @metu.edu.tr addresses, or Google), admin approval, roles, the Team page and the Activity page.
-- Design pass (before Milestone 3): the design system in `docs/DESIGN.md`; the Calendar page with the countdowns and phase bar; global search (people for now); light/dark per account. Then the minimal pass: rounder and quieter, the one-line phase bar, Activity as a day-grouped timeline with an address per event (`/activity/<id>/`), local time in Cyprus, and a performance budget checked by the tests.
-- Milestone 3 (model and progress): the system model imported from `data/model.json`; the Architecture page (V-model, the four layers, the diagram, element details with traceability, owners on LA/PA elements and PA interfaces, the owner filter); the progress rail with ticks, unticks, added and deleted steps, every change audited; the Glossary. Search also finds model elements and requirements.
-- Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
-- Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
-- Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
-- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) is in work: two teammates deploy the site, and we prepare the app for it (`docs/plans/milestone-7.md`).
-- Milestone 6 (export and backup): `backup` and `restore_backup`, the export for the paper (`export_log`) with its choice per log entry, and the test results as CSV. The real export repository is created when the team starts using the site.
-- Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
+**Do not do this yet:** wait for the first version that [`docs/RELEASES.md`](docs/RELEASES.md) marks as released.
 
-## Run it on your computer
+Follow [`docs/DEPLOY.md`](docs/DEPLOY.md). **Install a version tag, never `main`.** [`docs/RELEASES.md`](docs/RELEASES.md) lists the versions and what each update needs.
 
-Needs Python 3.14. On Windows the `py` launcher picks the right one; the plain `python` on the PATH may be a different interpreter.
+We assume four things. If one is wrong, tell Tunay first, and we change that part:
 
-Windows (PowerShell):
-
-```powershell
-py -3.14 -m venv .venv
-.venv\Scripts\Activate.ps1
-$env:PYTHONUTF8 = "1"
-pip install -r requirements-dev.txt
-copy .env.example .env
-python manage.py migrate
-python manage.py createcachetable
-python manage.py import_model data/model.json
-python manage.py import_seed data/seed_state.json
-python manage.py createsuperuser
-python manage.py import_rules data/rules/2026-v7.json --actor <the email you just entered>
-python manage.py runserver
-```
-
-macOS / Linux:
-
-```bash
-python3.14 -m venv .venv
-source .venv/bin/activate
-export PYTHONUTF8=1
-pip install -r requirements-dev.txt
-cp .env.example .env
-python manage.py migrate
-python manage.py createcachetable
-python manage.py import_model data/model.json
-python manage.py import_seed data/seed_state.json
-python manage.py createsuperuser
-python manage.py import_rules data/rules/2026-v7.json --actor <the email you just entered>
-python manage.py runserver
-```
-
-`.env` must hold `SITE_ENV=local`; the example has it. Without it nothing starts, and the error says which line to add. With `local`, `ALLOWED_HOSTS` may name only this computer and private network addresses.
-
-Then open http://127.0.0.1:8000/. The rules are a draft until an admin activates them: see [Rulebook](docs/guides/rulebook.md).
-
-Edit `.env` before running: set `SECRET_KEY` to a random string. This command prints one:
-
-```bash
-python -c "import secrets; print(secrets.token_urlsafe(50))"
-```
-
-### Show it to the team
-
-`.\tools\demo.ps1` (Windows) runs the site from a temporary copy of the data, for this laptop and, on its hotspot, for phones. Your database, uploads and `.env` are only read. `-LaptopOnly` skips the phones; `-Clean` removes everything a crashed demo left. What to show, and a checklist for phones: [`docs/DEMO.md`](docs/DEMO.md).
-
-## Guides
-
-How to use and look after each part of the site: [`docs/guides/`](docs/guides/README.md).
+1. **Does the site get a host name of its own,** like `uav.example.org`, not a path like `example.org/uav`? *We assume its own.*
+2. **Does it run directly on Linux, or in containers?** *We assume directly.*
+3. **Can we have PostgreSQL 14 or newer, with two database users of our own? Which version is it?** *We assume yes.*
+4. **Does your mail service accept SMTP?** *We assume yes.*
 
 ## Work on the code
 
-Run these checks before every commit:
+Run these five checks before every commit. The last one needs `python -m playwright install chromium` once.
 
 ```bash
 ruff check .
 ruff format --check .
 pytest
 python manage.py check
-pytest visual        # page screenshots against the baselines (needs Chromium, see docs/guides/tests.md)
+pytest visual
 ```
+
+- [`SPEC.md`](SPEC.md): what we build. [`CLAUDE.md`](CLAUDE.md): how we write code, and every command.
+- [`docs/DESIGN.md`](docs/DESIGN.md): how every page looks and behaves.
+- [`docs/DECISIONS.md`](docs/DECISIONS.md): why things are the way they are.
+- [Tests](docs/guides/tests.md) and [code layout](docs/guides/code-layout.md): the page snapshots, PostgreSQL, and what is where.
+
+## Status
+
+- **Done:** every page above, backups, the export for the paper, and the guide for the server.
+- **Next:** the first version for a server, then a trial there with an empty database, then our real data.
+- **Later:** analyses and simulations (milestone 8 in `SPEC.md`).
