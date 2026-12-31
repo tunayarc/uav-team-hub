@@ -1,5 +1,7 @@
 # Milestone 7: security review of the plan, 2026-12-30
 
+> Written for a server of our own. Since 2026-12-31 the team leader deploys the site himself (D99); `milestone-7.md`, section “Security”, says which findings changed.
+
 By the security-reviewer agent, on the first draft and the code. 20 findings; each was checked before it went into the plan. This file also keeps the details that are too fine for the plan.
 
 ## Taken

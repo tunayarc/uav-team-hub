@@ -1,122 +1,175 @@
-# Milestone 7: ready for a server, nothing deployed (SPEC §12)
+# Milestone 7: a site somebody else can deploy (SPEC §12)
 
-Status: **approved by Tunay, 2026-12-30, and split.** 7a (commits 1 and 2: the demo) now; 7b (commits 3 to 9: the server) only after the team has seen the site and agrees. Security review folded in: `milestone-7-review.md`. Prices read on 2026-12-30.
+Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tunay on 2026-12-31, with three additions: the archives are out of the site's reach, a real PostgreSQL from commit 5 on, and Tunay as the second person.** The team approved the site (D97). The team leader deploys and runs it himself, on his own VPS and address; we do not touch the server (D99). 7b is therefore a handover. The earlier plan, for a new Debian server of ours, is in git (`f4858dd`); `milestone-7-review.md` is its security review, and the section "Security" says what changed since.
 
-**Suggested order:** the demo first (commits 1 and 2), because the team decides after it. The rest does not hold it up.
+**Goal:** he can deploy, update, back up and restore the site with `docs/DEPLOY.md` alone, without asking us.
 
-## What earlier decisions ask of this milestone
+## What stays ours, and what is his
 
-- **D17:** the app's database user cannot change the audit table. **D9, D20:** which proxy header to trust.
-- **D12:** whitenoise: not needed, nginx serves the static files. **D13:** `var/` moves out of the code folder.
-- **D45:** 200 MB analysis files come in Milestone 8. Until then a request stays at 40 MB, and DEPLOY.md names the values to raise.
-- **D2, D21, D22, D27:** Google's real address, `ADMIN_URL`, and `promote_admin` for the first admin.
-- **D90, D91:** backup and restore for PostgreSQL.
-- **Older plans:** `check_rules` every night and a lock timeout (3b), a limit on writes (4), nginx's body limit and a watch on the disk (5).
-
-## The setup
-
-- **Debian 13**, supported until June 2030. PostgreSQL 17, Python 3.13 and nginx are its own packages. *Rejected: Ubuntu 26.04 (PostgreSQL 18).* Our tests must first pass on Python 3.13; the laptop has 3.14.
-- **nginx and certbot** (Let's Encrypt). gunicorn's own guide recommends nginx, to hold back slow clients. *Rejected: Caddy (simpler, but not what gunicorn's guide describes).*
-- **gunicorn**, 2 processes of 4 threads, on a socket only nginx can open. *Rejected: uWSGI (maintenance only).*
-- **PostgreSQL 17** on the same machine, local socket only. *Rejected: SQLite (no database users, so no D17).*
-- **systemd** runs the site, locked down to its own folders, and the nightly jobs. *Rejected: Docker (one more layer to update, for one app).*
-- **Size:** 2 GB of RAM works; take 4 GB, for several photo uploads at once. 40 GB of disk.
-- **Cost: about €7 to 9 a month with VAT.** Hetzner starts at €5.49 to 5.99 without VAT, plus about €0.50 for IPv4. A domain is roughly €10 to 15 a year, or free under the IEEE branch's. Mail, off-site copies and the alarm fit in free plans.
+- **Ours, in the app:** production settings and their start-up checks, CSP, logs without personal data, the real client address, write limits, PostgreSQL, the rights on the audit table, `backup`, `restore_backup`, `move_database`, tagged releases.
+- **His:** system, web server, certificate, address, mail service, off-site copies, monitoring, when to update.
+- **Dropped:** Hetzner, Debian 13 as a must, the Backblaze account, Healthchecks.io, the firewall and SSH steps, the WSL2 installation. What is still useful becomes a suggestion in the guide.
 
 ## Production settings
 
-- **`SITE_ENV`** is `local` or `production`, without a default, so a forgotten value stops the site. Your `.env` needs one new line: `SITE_ENV=local`. `local` accepts only this computer and private network addresses.
-- **`production` refuses to start**, for every command, with: `DEBUG` on, a short or example secret key, a host that is missing, `*` or an IP address, a database other than PostgreSQL, insecure cookies, or mail that goes to the terminal. gunicorn also refuses when its database user could change the audit table.
-- **`check --deploy` clean**, with one warning silenced on purpose: HSTS preload is hard to undo. HSTS grows from an hour to a week to a year.
-- **CSP:** only our own scripts, styles, fonts and images; the one inline script by its hash; style attributes allowed for the bars; Google allowed as a form target. A few lines of our own, until Django 6's built-in version. *Rejected: django-csp (a dependency for one fixed header).*
-- **Secrets** are in `/etc/uav-hub/`, split by who needs them. `.env` is not read in production. The code folder belongs to root, and the site cannot write to it.
-- **Error pages:** 400, 403, 404, 429 and 500 come with 7a, in the site's look, without a database query. nginx's own two, 413 (too large) and 502 (restarting), come with `deploy/`.
-- **Logs:** nginx writes time, method, path, status and duration; no address, no query, and no secret from a reset or confirmation link. PostgreSQL logs no statements or row values. Our log masks e-mails and drops the text of database errors. nginx's error log does hold addresses; it is kept 14 days.
+- **`SITE_ENV=production`** counts only from the process environment; `.env` is not read then. So it works the same with systemd, a container or a control panel.
+- **It refuses to start**, with a sentence that names the setting, for: `DEBUG` on; a short or example secret key; a host that is missing, `*` or an IP address; a database other than PostgreSQL; mail that goes to the terminal; no client address header; a data folder inside the code.
+- **The web process also refuses** when its database user could change the audit table (`config/wsgi.py`; `asgi.py` gets the same check).
+- **`check --deploy` is clean**, with two warnings silenced on purpose: HSTS preload and HSTS for subdomains, because the domain is not ours. HSTS starts at one hour; the guide says when to raise it.
+- **CSP, sent by the app**, so it does not depend on the web server: only our own scripts, styles, fonts and images; the one inline script by its hash; Google as a form target.
+- **Static files get a hash in their name** in production, so no browser keeps old CSS after an update. His web server serves the folder; whitenoise is still not needed (D12).
+- **Logs go to standard error:** no e-mail address, client address, form value or database row. A forgotten setting never prints its value.
+- **`requirements.txt` becomes what the server installs**, with `gunicorn` and `psycopg[binary]`. pytest and ruff move to `requirements-dev.txt`.
 
-## The audit table
+## The real address and the limits
 
-- **Three database users, without passwords** (PostgreSQL trusts the Linux user of the same name): `uavhub_owner` owns the tables and migrates; `uavhub` runs the site; `uavhub_backup` only reads.
-- `uavhub` may add and read audit events, nothing else. It owns nothing and belongs to no other role, so it cannot give itself more.
-- **`db_privileges`** sets the rights after every migration from an explicit list; `--check` runs before each start.
-- **Not stopped by this:** someone inside the app could add false events, and root can change everything. The off-site copies are the evidence for that case.
+- **One setting, `CLIENT_IP_HEADER`** (for example `X-Real-IP`): the app reads exactly one address from it, for the audit trail and the sign-in limits alike. It works with any web server, and with Cloudflare in front, because his web server decides what goes into the header.
+- **A missing or unreadable header stops the request** with an error page and a clear log line. A wrong setup shows on the first page, not months later in the audit trail.
+- **60 writes a minute per user**, 10 of them with files, with the limiter allauth already has, checked before the upload is read. The counter table gets room for 100,000 rows.
+- **The app itself refuses a request over 41 MB** before reading it. The limit in the web server becomes a second one, so forgetting it is not dangerous.
 
-## Rate limits and the real address
+## PostgreSQL and the audit table
 
-- **60 writes a minute per user**, 10 of them with files, through allauth's limiter, which we already have. It runs before the upload is read; a write by somebody not signed in stops there too. *Rejected: django-ratelimit (it refuses our database cache).*
-- The cache table keeps only 300 rows today, so junk sign-ins could push out real counters. It gets room for 100,000.
-- **nginx:** 1 MB per request, 41 MB only where files are uploaded, and a wide limit per address, because the whole team may share one on campus.
-- **Address:** nginx overwrites the address and https headers, whatever the client sent. The app reads them only in production, where nobody but nginx can reach it. Audit trail and sign-in limits use the same function.
+- **Version 14 or newer**, the oldest that Django 5.2 accepts. His existing PostgreSQL is fine: we need one database and two users, and no setting that touches his other databases.
+- **Two database users instead of three:** `uavhub_owner` owns the tables, migrates and restores; `uavhub` runs the site and reads for the backup. The third would have needed `pg_read_all_data`, which on a shared PostgreSQL can reach his other databases too. What protects the archives is a separate *Linux* user (next section).
+- **`db_privileges`** gives `uavhub` its rights after every migration, from an explicit list: on audit events only read and add. `--check` reports any right too many or too few.
+- **Sign-in to the database** by password or by Linux user, as he likes: it is part of `DATABASE_URL`.
+- **PostgreSQL's log** can hold row values when a statement fails. The example turns that off for our two users only, not for the machine.
 
-## From SQLite to PostgreSQL
+## Backup, restore and `move_database`
 
-- **Method:** stop the site, last `backup`, `restore_backup` on the server, `migrate`, then a new command, `move_database`, run by the owner in one transaction. It keeps ids, dates and deleted rows, and resets the id counters. Everybody signs in again.
-- *Rejected: `dumpdata` (its JSON cuts times to milliseconds) and pgloader (its own column types).*
-- **Comparison:** every table, row by row and value by value; the SHA-256 of every file. The export and the results CSV must be byte for byte the same from both databases, and `check_rules` must find nothing new.
-- **The way back:** the SQLite file is never written to; two settings return to it. Once people have worked on PostgreSQL, `move_database` runs the other way. After 30 good days the old file, the archive and their copies on the server are deleted.
-
-## Backups
-
-- **`backup`** uses `pg_dump` in place of the SQLite copy and records the rows per table from the same moment. Sessions stay out. The site cannot touch the archives.
-- **`restore_backup`** loads into a new, empty database as `uavhub_owner`, never as PostgreSQL's administrator, and compares the counts. Old SQLite archives still work.
-- **Every night at 03:30:** `check_rules`, then `backup`, then an off-site copy to Backblaze B2 (10 GB free), encrypted with `age` and sent by `rclone`, both Debian packages. The server has no key that opens it. B2's Object Lock keeps each copy 30 days, even from a stolen server.
-- **Alarm:** no "done" at Healthchecks.io (free) by morning, or a disk over 70 %, means an e-mail to the admins. The message holds no data.
-
-## E-mail
-
-- **Sent today**, all by allauth, into the terminal: confirm your address, reset your password, "you already have an account", "no account with this address". Nobody is told about a new sign-up; admins see it on the Team page.
-- **Needed for password resets:** a mail service, a sender on our domain (SPF, DKIM, DMARC), and port 587, because Hetzner blocks 25 and 465. *Suggested: Brevo, free up to 300 a day. Rejected: our own mail server (likely to land in spam).*
-- A silent mail server gives a clear message after 10 seconds. "No account with this address" is switched off, so nobody can make the site write to strangers.
-- **Without mail:** Google sign-in, or `manage.py changepassword` on the server.
+- **`backup`** uses `pg_dump`, in the same verified zip as today (D90), without sessions. It prints the archive's SHA-256. It ends with an error code when anything is wrong, so any monitoring can use it.
+- **The archives are out of the site's reach. Must:**
+  - The nightly job runs as its own Linux user, `uavhub-backup`; the site runs as `uavhub`. Both use the database user `uavhub`, because reading is all a backup needs.
+  - `BACKUP_DIR` belongs to `uavhub-backup`, mode 0700, in a folder that belongs to root, outside the site's data folder. So the web process can neither read, change, rename nor delete an archive.
+  - `uavhub-backup` is in the group `uavhub`, so it can read the uploads (files 0640, folders 0750) and not change them. The code belongs to root: a break-in through the site cannot change the program the job runs.
+  - `check_rules` writes to the audit trail, so it stays with the user `uavhub`.
+  - **The app checks it:** in production `BACKUP_DIR` must be set and lie outside the data folder, and the web process refuses to start when it could write there.
+- **`restore_backup`** loads into a new, empty database as `uavhub_owner`, never as PostgreSQL's administrator, compares the row counts, and prints the two settings that switch the site (D91). SQLite archives still work.
+- **`move_database`** copies SQLite to PostgreSQL in one transaction, and back. It keeps ids, dates and deleted rows, resets the id counters and compares every table value by value. It refuses a target that holds more than a fresh `migrate` puts there, and a source from another version of the code.
+- **Why the way back stays:** if the server is ever gone, the site runs again on a laptop, without PostgreSQL.
 
 ## docs/DEPLOY.md
 
-- **Numbered steps** from an empty server to the first sign-in, each with what you should see. SSH by key, no root login, a firewall, automatic security updates. nginx, systemd and script files are in `deploy/`.
-- **Update:** backup, fetch a tagged version, install, migrate, set rights, `check --deploy`, restart, open three pages. Project code never runs as root. **Rollback:** the previous tag; if a migration ran, the backup from the first step.
-- **Every month:** restore the newest off-site copy, disk, Debian updates, outdated Python packages (they bring their own image and database libraries, which Debian does not patch), certificate, accounts.
+For an experienced admin: short, commands to copy, no lessons about Linux. Every item is marked **Must** or **Suggestion**. Chapters:
+
+1. **What you get and what it needs**, on one page.
+2. **Never skip:**
+   - https only.
+   - The app can be reached only through the web server: a socket, or a local port no other site on the machine can use.
+   - The web server overwrites the client address, host and https headers, whatever the visitor sent.
+   - The uploads and the archives are never in a folder the web server serves. The site cannot write to its own code.
+   - Secrets are created on the server and readable only by the site.
+   - `db_privileges` after every `migrate`.
+   - A backup every night by its own Linux user, into a folder the site's user cannot open; the commands to set it up, and one to prove it (`sudo -u uavhub ls` on the folder must fail).
+   - An encrypted copy that leaves the machine, and one restore tried before real data arrives.
+3. **Every environment setting:** what it does, must or optional, an example, what happens when it is wrong. A test compares this list with the code, so none can be missing.
+4. **First start** with an empty database: users, `migrate`, `createcachetable`, `db_privileges`, the imports, the first admin, `check --deploy`.
+5. **Moving the real data** (below).
+6. **Updates:** read the release note, backup, fetch the tag, install, `migrate`, `db_privileges`, `collectstatic`, `check --deploy`, restart, check. **Rollback:** the previous tag; if the release note says "migration", the backup from before too, and what was entered since is lost.
+7. **Backups:** what is in them, the two Linux users, the nightly order (`check_rules`, `backup`, encrypt for Tunay), how the copy reaches Tunay, restoring, the monthly try.
+8. **Checks after deployment:** listed below.
+9. **Changing the address:** DNS, certificate, `ALLOWED_HOSTS`, Google's redirect address, the mail sender with SPF, DKIM and DMARC, a redirect from the old name. Everybody signs in again. Nothing in the database holds the address.
+
+**`deploy/` holds examples, and each file says so in its first line:** nginx, a systemd service, a nightly timer, the SQL for the two users, an environment file with placeholders.
+
+**`docs/RELEASES.md`:** for each tag, whether it has a migration, a new setting, or anything to do by hand. He gets the code with a read-only deploy key on GitHub: his server creates it, Tunay adds the public half.
+
+## His choices, and what the app needs from each
+
+- **System:** any 64-bit Linux with Python 3.12 or newer (Debian 12's own 3.11 is too old), something that restarts the app, and something that runs a job at night. *We test: Ubuntu 24.04. Suggested: 1 GB of free memory; the rehearsal measures it.*
+- **Web server:** https; the headers above; `/static/` from one folder; requests up to 41 MB; nothing added to our pages, because the CSP blocks injected scripts. The addresses of reset and confirmation links stay out of its log, because whoever reads the link can use it. *Example: nginx.*
+- **App server:** any that runs WSGI on Linux. *Example, tested and pinned: gunicorn, 2 processes of 4 threads.*
+- **Mail:** SMTP with TLS and a sign-in; a sender his domain allows; link tracking off. Without mail nobody can confirm an address or reset a password. *Any provider.*
+- **Off-site copy:** Tunay keeps it (next section); for that the app needs `age` and one read-only SFTP account. *Suggested: a second copy in storage of his choice, encrypted the same way.*
+- **Google sign-in:** his own OAuth client for his address. It is a must as soon as one member signed up with Google.
+
+## How the real data reaches him
+
+The whole database and all uploads are about 5 MB today. The archive holds e-mail addresses and password hashes, so it never goes through git, a chat app, e-mail or a cloud drive.
+
+1. **First his trial with an empty database** passes every check. Real data comes only then, into a new database.
+2. Tunay stops the site on the laptop, switches to the released tag, and runs `backup`.
+3. The team leader opens a temporary SFTP account: Tunay's public key, one upload folder, nothing else. They compare the server's fingerprint in person or on a call.
+4. Tunay sends the zip with the `sftp` that Windows has. Both compare the SHA-256.
+5. He runs `restore_backup`, `move_database`, `db_privileges`, `check_rules`, and starts the site. Tunay signs in and checks the newest entries and a photo.
+6. He closes the account and deletes the zip. The unpacked SQLite copy goes too, once the first own backup has been restored.
+7. **From step 2 on, nobody enters anything on the laptop.** Its copy is the way back for 30 days, then it is deleted.
+
+*Without SFTP:* the zip encrypted with `gpg` (it comes with Git for Windows) on a USB stick, handed over in person; the passphrase is said, never written in a message.
+
+**Secrets never travel.** The secret key, database passwords, mail password and Google secret are created on the server or by him. Our `.env` stays here. Passwords go on working, because their hashes do not depend on the secret key.
+
+## The off-site copy, with Tunay
+
+- **The key pair is made on Tunay's laptop** with `age`. Only the public half goes to the server. The private half never leaves Tunay: one copy on the laptop, one in a password manager or on paper in another place. Nobody else gets it, the team leader included.
+- **Every night**, after `backup`, the job encrypts the new archive with the public key into a folder `outbox` that belongs to `uavhub-backup`. The last 14 stay there.
+- **Tunay's laptop fetches them**, the server never sends: an SFTP account that can only read, sees only `outbox`, and accepts only Tunay's SSH key. So a break-in on the server cannot reach the copies already fetched. Once a week is a must; a scheduled task on the laptop does it, and the guide has the command.
+- **Before the first use** both compare the public key and the server's fingerprint on a call, so nobody can put another key in between.
+- **Once a month** Tunay decrypts the newest copy and restores it on the laptop. A copy that was never opened is not a backup.
+- **If the server is lost:** Tunay decrypts and hands the archive over the way the first data went. The team leader's own restores do not need Tunay: the archives on the server are not encrypted, only locked away.
+
+## Security: what the design still protects
+
+- **Still protected:** against outsiders; against a member or an app admin who wants to change history through the site; against a bug in the app, because its database user cannot change or delete audit events; against a lost off-site copy, because it is encrypted.
+- **Not protected:** the team leader has root. He can read everything and change everything, the audit table too. No setting changes that; it is a matter of trust, and the team should know it. The same goes for anybody who breaks into the machine through another of its sites and becomes root.
+- **What helps:** Tunay is the second person, with the encrypted copies and their only key. They are evidence against a changed history, and the way out if the team leader leaves or the server is lost.
+- **A break-in through the web process** reaches the live data and the uploads, not the archives.
+- **When we would advise a VPS of its own:** other people have root or `sudo` there; the machine runs sites that are not kept up to date; its system gets no more security updates; or our app cannot get its own Linux user and database users. The guide says so as a suggestion.
+- **Changed since the review:** findings 12 (B2) and 14 (`pg_read_all_data`) no longer apply; 7, 8, 17 and 20 become musts or examples in the guide; the rest stays as taken.
 
 ## The rehearsal
 
-- **WSL2 with Debian 13** on this laptop: the real nginx, gunicorn, PostgreSQL and systemd, with a certificate we sign ourselves and a mail catcher, so no mail leaves. It needs administrator rights, a restart and a few GB, and is removed afterwards with your data in it. *Rejected: Windows versions (there is no systemd, and gunicorn needs Linux).*
-- **I follow DEPLOY.md word for word** and fix it where it is wrong. Then: all tests on Python 3.13; forged headers; update and rollback; a killed process; a full disk; a restore from the encrypted copy alone; the move and the way back.
-- **Unproven until the real server:** Let's Encrypt and its renewal, DNS, whether METU accepts our mail, the provider's firewall, Google sign-in on the real address, the real copy to B2, and speed from Cyprus.
+**WSL2 is not worth it now.** Three smaller steps prove more, and need no administrator rights and no restart:
 
-## Demo day
+1. **On this laptop, from commit 5 on:** PostgreSQL's official zip version for Windows, unpacked in a temporary folder outside the repository, no installation. All tests against it as the two real users; `move_database` there and back; `backup` and `restore_backup`. With a copy of the real data, never `var/db.sqlite3` itself. Deleted after commit 9.
+2. **On a fresh Linux machine, with invented data:** a GitHub Actions job on Ubuntu 24.04 runs the commands of DEPLOY.md in their order, with the files of `deploy/`: first start, move, forged headers, update, rollback, restore, a killed process, and the tests on Python 3.12 and 3.14. The machine is thrown away after each run. It then runs for every release, so he only gets versions that passed. Agreed in principle by Tunay; **asked again at commit 9, before the branch is pushed.** Our minutes on GitHub's free plan are enough (2,000 a month).
+3. **On his server, with an empty database,** by himself, at a test address. Only this proves that the guide can be understood without us, and that his choices fit. What he has to ask is an error in the guide, and we correct it.
 
-- **`tools/demo.ps1`** restores a fresh backup into a temporary folder and runs the site from it, with `DEBUG` off and all settings in that window only. Your `.env` and database are not touched.
-- **In the copy**, every real account loses its password and session, and four demo accounts get random ones: an admin for you, three members for the phones. This matters because the connection is not encrypted (http).
-- **Phones:** Windows' own hotspot gives the laptop the address `192.168.137.1`, for up to 8 devices. The site listens only there, not on campus Wi-Fi, and the firewall rule allows only the hotspot. Fallback: your phone's hotspot. Try both the day before.
-- **`docs/DEMO.md`, one page, 10 minutes:** the V-model and one trace (2), a step on the rail (1), a teammate logs a test with a photo and it appears in Test analysis (3), mass budget and a broken rule's banner (2), score and Activity (1), "do we use it?" (1).
-- **Undo:** `demo.ps1 -Clean` removes folder and firewall rule, also after a crash, and shows that nothing is left. Then switch off the hotspot.
+- **WSL2 becomes worth it** only if you do not want to push a branch, or if step 2 fails in a way we cannot find from its log.
+- **Still unproven after steps 1 and 2:** the certificate, DNS, whether METU accepts the mail, Google on the real address, speed from Cyprus. Those are in the checks after deployment.
 
-## Tests
+## Checks after deployment
 
-- **Settings:** each unsafe value stops the start; headers on pages, downloads and errors; no CSP violation on any page, Django admin included; marked personal data and link secrets never reach a log.
-- **PostgreSQL 17 as the real `uavhub`:** adding an event works; update, delete, truncate, alter, drop and grant fail; every app can still save; a table without rights is reported.
-- **Limits:** the 61st write saves nothing; users do not share a count; forged headers change nothing.
-- **Data:** there and back gives the original; one changed value, missing row or changed file is found; the first save after the move works. The Milestone 6 backup tests run on PostgreSQL too.
-- **Demo:** no real account can sign in, and the script refuses any database outside its folder.
+- `http` leads to `https`; a wrong host name gets no page; a photo's address without sign-in leads to the sign-in page.
+- An admin changes something: Activity shows their own address, also when the request carries a forged header.
+- `db_privileges --check` and `check --deploy` report nothing.
+- A password reset arrives at a METU address. Google sign-in works. Six photos can be uploaded at once.
+- The machine restarts and the site comes back. The nightly job has run, and its archive can be restored.
+
+## Questions for the team leader
+
+Only those whose answer changes our code. We build on the assumption until he answers.
+
+1. **Does the site get a host name of its own**, like `uav.example.org`, not a path like `example.org/uav`? *Assumed: its own. A path means changes to addresses and cookies.*
+2. **Does he run it directly on Linux, or in containers?** *Assumed: directly. Containers mean a Dockerfile, an image with `pg_dump`, and another rehearsal.*
+3. **Can we have PostgreSQL 14 or newer, with two users of our own? Which version?** *Assumed: yes; we test with his version. Without two users the audit table loses its protection.*
+4. **Does his mail service accept SMTP?** *Assumed: yes. Only a web API would mean one more dependency.*
 
 ## Commits
 
-1. `SITE_ENV`, its checks for `local`, and the error pages (design QA).
-2. The demo script and page, tried with a phone. **Then you can show the site.**
-3. Production settings, CSP and logs.
-4. The real address and the limit on writes.
-5. `psycopg`, `db_privileges` and the tests with real database users.
+**Approved, before he answers** (3 to 5 first, then Tunay's review, then 6 and 7):
+
+3. Production settings, start-up checks, CSP, static file names, logs, the split requirements.
+4. The real address, the write limit and the size limit.
+5. `psycopg`, `db_privileges`, the portable PostgreSQL and the tests on it as the two real users.
 6. `backup` and `restore_backup` for PostgreSQL.
 7. `move_database` and the comparison.
-8. `deploy/` and `docs/DEPLOY.md`.
-9. The rehearsal and its corrections; SPEC, README, DECISIONS.
 
-## Questions
+**Wait for his answers 1 to 4:**
 
-1. **Two new dependencies:** `gunicorn` (server) and `psycopg[binary]` (server, and tests here)? *Yes; nothing else is added.*
-2. **May I install WSL2 with Debian 13** for the rehearsal? *Yes; without it nginx, systemd and DEPLOY.md stay unproven.*
-3. **The address:** a subdomain of the IEEE branch, or our own domain? *Ask the branch first. They must be willing to add DNS records for mail.*
-4. **Off-site copies at Backblaze B2**, encrypted before they leave? *Yes. The other way, a weekly copy to your laptop, stops when you forget it.*
-5. **Who is the second person** with server access and the backup key? *One other member. Losing the only key loses every off-site copy.*
-6. **Wait with commits 3 to 9 until the team agrees?** *Decided by Tunay, 2026-12-30: yes.* Questions 1 to 5 stay open until then.
+8. `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
+9. Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
+
+**Then, not by us:** his trial, our corrections, the move of the real data.
+
+## Tests
+
+- **Settings:** every unsafe value stops the start and names its setting; headers on pages, downloads and errors; no CSP violation on any page, Django admin included; marked personal data and link secrets never reach our log.
+- **PostgreSQL, as the real `uavhub`:** adding an event works; update, delete, truncate, alter, drop and grant fail; every app can still save; a new table without rights is reported.
+- **Limits:** the 61st write saves nothing; users do not share a count; forged headers change nothing; a request without the header is refused.
+- **Data:** there and back gives the original; one changed value, missing row or changed file is found; the first save after the move works.
 
 ## Sources
 
-[Hetzner prices](https://www.hetzner.com/cloud/) and [mail ports](https://docs.hetzner.com/cloud/servers/faq/), [Debian 13](https://www.debian.org/releases/trixie/), [gunicorn](https://gunicorn.org/deploy/), B2 [prices](https://www.backblaze.com/cloud-storage/pricing) and [key rights](https://www.backblaze.com/docs/cloud-storage-application-key-capabilities), [Brevo](https://www.brevo.com/free-smtp-server), [Healthchecks.io](https://healthchecks.io/pricing/), [Windows hotspot](https://support.microsoft.com/en-us/windows/use-your-windows-device-as-a-mobile-hotspot-c89b0fad-72d5-41e8-f7ea-406ad9036b85). The IPv4 price and the 8-device limit come from third parties; domain prices and RAM needs are my estimates, and the rehearsal measures the RAM.
+[PostgreSQL for Windows, with the zip version](https://www.postgresql.org/download/windows/), [predefined roles](https://www.postgresql.org/docs/current/predefined-roles.html), [GitHub Actions minutes](https://docs.github.com/en/billing/concepts/product-billing/github-actions), [WSL needs a restart](https://learn.microsoft.com/en-us/windows/wsl/troubleshooting). Django's oldest PostgreSQL version and each package's oldest Python version were read from the installed packages. The 1 GB of memory is an estimate.
