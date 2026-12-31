@@ -76,6 +76,36 @@ def test_the_rehearsal_runs_every_block():
     assert set(re.findall(r"rehearse\.sh ([a-z]+)", workflow)) == steps
 
 
+def _block(name: str) -> str:
+    return re.search(rf"^<!-- run: {name} -->\n```bash\n(.*?)^```$", GUIDE, re.M | re.S)[1]
+
+
+@pytest.mark.parametrize("name", ["code", "update"])
+def test_the_code_gets_its_owner_and_rights_whatever_the_server_does(name):
+    """After the last new file, before anything runs from it; a default ACL ignores umask."""
+    block = _block(name)
+    places = [
+        block.index(line)
+        for line in (
+            "umask 022\n",
+            "bin/pip install",
+            "sudo chown -R root:root /opt/uav-hub\n",
+            "sudo setfacl -R -b /opt/uav-hub\n",  # before chmod: it can widen the group's bits
+            "sudo chmod -R u=rwX,go=rX /opt/uav-hub\n",
+            "uav-hub-manage",
+        )
+    ]
+    assert places == sorted(places)
+
+
+def test_the_guide_knows_how_many_walls_there_are():
+    script = (ROOT / "deploy/walls.sh").read_text("utf-8")
+    assert len(re.findall(r"^(?:denied|nothing) ", script, re.M)) == 11
+    for name in ("walls", "update", "checks"):
+        assert "deploy/walls.sh" in _block(name)
+    assert GUIDE.count("eleven lines that start with `ok`") == 3
+
+
 def test_the_links_in_the_guide_lead_somewhere():
     for target in re.findall(r"\]\(([^)#:]+)\)", GUIDE):
         assert (ROOT / "docs" / target).exists(), target

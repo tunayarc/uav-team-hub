@@ -107,7 +107,7 @@ REPO=git@github.com:tunayarc/uav-team-hub.git
 <!-- run: packages -->
 ```bash
 sudo apt-get update -q
-sudo apt-get install -y -q python3-venv postgresql nginx git openssl age openssh-server
+sudo apt-get install -y -q python3-venv postgresql nginx git openssl age acl openssh-server
 python3 -c 'import sys; print("Python", sys.version.split()[0]); assert sys.version_info >= (3, 12)'
 ```
 
@@ -123,7 +123,11 @@ done
 sudo useradd --system --user-group --home-dir / --shell /usr/sbin/nologin uavhub-copy   # for chapter 9
 sudo usermod --append --groups uavhub uavhub-backup                                     # reads the uploads
 
-sudo install -d -o root          -g root          -m 755  /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite
+sudo chown root /opt /srv                                                               # whoever can write to these two
+sudo chmod go-w /opt /srv                                                               # can replace everything below them
+sudo install -d -o root -g root -m 755 /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite
+sudo setfacl -b /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite      # nothing inherited
+sudo chmod 755 /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite
 sudo install -d -o uavhub        -g uavhub        -m 750  /srv/uav-hub/var
 sudo install -d -o uavhub-owner  -g uavhub-owner  -m 755  /srv/uav-hub/static
 sudo install -d -o uavhub-owner  -g uavhub-owner  -m 700  /srv/uav-hub/restore
@@ -142,6 +146,8 @@ drwx------ uavhub-backup:uavhub-backup /srv/uav-hub-backup/archives
 drwxr-s--- uavhub-backup:uavhub-copy /srv/uav-hub-offsite/outbox
 ```
 
+The first two commands change nothing on a normal Ubuntu. If another program on this machine has to write directly into `/opt` or `/srv`, choose other folders for the site.
+
 **4.3 The code** comes over a deploy key that can only read this one repository. Make it on the server:
 
 <!-- by hand: needs GitHub -->
@@ -155,15 +161,21 @@ Send Tunay the line that starts with `ssh-ed25519`. It is not a secret. Tunay ad
 
 <!-- run: code -->
 ```bash
+umask 022
 sudo git clone -q -c core.sshCommand='ssh -i /root/.ssh/uav-hub-deploy -o IdentitiesOnly=yes' "$REPO" /opt/uav-hub/code
 sudo git -C /opt/uav-hub/code checkout -q --detach "$VERSION"
 sudo git -C /opt/uav-hub/code log -1 --format='%H %s'
 sudo python3 -m venv /opt/uav-hub/venv
 sudo /opt/uav-hub/venv/bin/pip install -q --only-binary :all: -r /opt/uav-hub/code/requirements.txt
+sudo chown -R root:root /opt/uav-hub
+sudo setfacl -R -b /opt/uav-hub
+sudo chmod -R u=rwX,go=rX /opt/uav-hub
 sudo ln -sfn /opt/uav-hub/code/deploy/manage.sh /usr/local/bin/uav-hub-manage
 ```
 
 You should see one line with a long number, the commit. Compare it with the commit of that tag on GitHub.
+
+**Must:** the three lines with `/opt/uav-hub` at their end. They give the code and the Python packages to root, and everybody else may only read them, whatever umask or inherited rights (ACL) this server has.
 
 **4.4 The database and the settings.** Nothing here changes the PostgreSQL server or another database on it.
 
@@ -221,7 +233,7 @@ If your web server does not run as `www-data`, correct `SocketUser` in `uav-hub.
 <!-- run: services -->
 ```bash
 cd /opt/uav-hub/code/deploy
-sudo cp uav-hub.socket uav-hub.service uav-hub-rules.service uav-hub-backup.service uav-hub-backup.timer /etc/systemd/system/
+sudo install -m 644 uav-hub.socket uav-hub.service uav-hub-rules.service uav-hub-backup.service uav-hub-backup.timer /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now uav-hub.socket uav-hub.service
 sudo systemctl --no-pager --lines=5 status uav-hub.service
@@ -258,17 +270,10 @@ You should see `test is successful`, then `302 https://…/accounts/login/?next=
 
 <!-- run: walls -->
 ```bash
-denied() { if sudo -u "$@" > /dev/null 2>&1; then echo "NOT SAFE: $*"; return 1; else echo "ok, refused: $*"; fi; }
-denied uavhub ls /srv/uav-hub-backup/archives
-denied uavhub ls /srv/uav-hub-offsite/outbox
-denied uavhub cat /etc/uav-hub/owner.env
-denied uavhub touch /opt/uav-hub/code/x
-denied uavhub-backup touch /srv/uav-hub/var/x
-denied www-data ls /srv/uav-hub/var
-denied nobody test -w /run/uav-hub.sock
+sudo bash /opt/uav-hub/code/deploy/walls.sh
 ```
 
-You should see seven times `ok, refused`.
+You should see eleven lines that start with `ok`. A line with `NOT SAFE` is followed by the umask, the rights and the ACL of the path and of every folder above it. For something in `/opt/uav-hub`, run the three lines with `/opt/uav-hub` at their end from 4.3 again; for a folder in `/srv`, the block of 4.2 from `sudo chown root` on. Then try again. Do not go on before all eleven are `ok`.
 
 Then set up the nightly backup (chapter 8) and Tunay's copy (chapter 9), and work through chapter 10.
 
@@ -298,9 +303,12 @@ UPLOAD_KEY='ssh-ed25519 AAAA… tunay'
 ```bash
 sudo useradd --system --user-group --home-dir / --shell /usr/sbin/nologin uavhub-in
 sudo install -d -o root      -g root      -m 755 /srv/uav-hub-in
+sudo setfacl -b /srv/uav-hub-in
+sudo chmod 755 /srv/uav-hub-in
 sudo install -d -o uavhub-in -g uavhub-in -m 700 /srv/uav-hub-in/upload
 echo "$UPLOAD_KEY" | sudo tee /etc/ssh/uavhub-in.keys > /dev/null
-sudo cp /opt/uav-hub/code/deploy/sshd.conf /etc/ssh/sshd_config.d/uav-hub.conf
+sudo chmod 644 /etc/ssh/uavhub-in.keys
+sudo install -m 644 /opt/uav-hub/code/deploy/sshd.conf /etc/ssh/sshd_config.d/uav-hub.conf
 sudo sshd -t
 sudo systemctl reload ssh
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
@@ -382,6 +390,7 @@ VERSION=v1.0.1
 
 <!-- run: update -->
 ```bash
+umask 022
 sudo systemctl start uav-hub-backup.service
 sudo git -C /opt/uav-hub/code log -1 --format='before: %H %D'
 sudo git -C /opt/uav-hub/code fetch -q --tags origin
@@ -389,6 +398,9 @@ sudo systemctl stop uav-hub.socket uav-hub.service
 sudo git -C /opt/uav-hub/code checkout -q --detach "$VERSION"
 sudo git -C /opt/uav-hub/code log -1 --format='now: %H %D'
 sudo /opt/uav-hub/venv/bin/pip install -q --only-binary :all: -r /opt/uav-hub/code/requirements.txt
+sudo chown -R root:root /opt/uav-hub
+sudo setfacl -R -b /opt/uav-hub
+sudo chmod -R u=rwX,go=rX /opt/uav-hub
 sudo uav-hub-manage owner migrate
 sudo uav-hub-manage owner createcachetable
 sudo uav-hub-manage owner db_privileges
@@ -396,9 +408,10 @@ sudo uav-hub-manage owner collectstatic --noinput
 sudo uav-hub-manage site check --deploy
 sudo systemctl start uav-hub.socket uav-hub.service
 curl -sS -o /dev/null -w '%{http_code}\n' "https://$HOST/accounts/login/"
+sudo bash /opt/uav-hub/code/deploy/walls.sh
 ```
 
-You should see the new version after `now:`, no error, and `200`. The first line is a must: if it fails, there is no backup, so stop there.
+You should see the new version after `now:`, no error, `200`, and eleven lines that start with `ok`. The backup is a must: if it fails, stop there. The three lines with `/opt/uav-hub` at their end are a must too: new files get the right owner and rights again (4.3).
 
 **The way back.** Set `VERSION` to the one from the line `before:`.
 
@@ -421,6 +434,7 @@ OFFSITE_KEY='age1…'
 <!-- run: nightly -->
 ```bash
 echo "$OFFSITE_KEY" | sudo tee /etc/uav-hub/offsite.pub > /dev/null
+sudo chmod 644 /etc/uav-hub/offsite.pub
 sudo systemctl enable --now uav-hub-backup.timer
 sudo systemctl start uav-hub-backup.service
 sudo journalctl -u uav-hub-backup -n 8 --no-pager -o cat
@@ -550,7 +564,8 @@ COPY_KEY='ssh-ed25519 AAAA… tunay'
 <!-- run: copy-account -->
 ```bash
 echo "$COPY_KEY" | sudo tee /etc/ssh/uavhub-copy.keys > /dev/null
-sudo cp /opt/uav-hub/code/deploy/sshd.conf /etc/ssh/sshd_config.d/uav-hub.conf
+sudo chmod 644 /etc/ssh/uavhub-copy.keys
+sudo install -m 644 /opt/uav-hub/code/deploy/sshd.conf /etc/ssh/sshd_config.d/uav-hub.conf
 sudo sshd -t
 sudo systemctl reload ssh
 ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
@@ -700,9 +715,10 @@ echo "3. the backups are not served: $(code --path-as-is "https://$HOST/static/.
 curl -sSI "https://$HOST/accounts/login/" | grep -iE '^(content-security-policy|strict-transport-security|x-frame-options)'
 sudo uav-hub-manage site db_privileges --check
 sudo uav-hub-manage site check --deploy
+sudo bash /opt/uav-hub/code/deploy/walls.sh
 ```
 
-You should see `301 https://…`, `302 https://…/accounts/login/…`, `404`, three headers, and no issue.
+You should see `301 https://…`, `302 https://…/accounts/login/…`, `404`, three headers, no issue, and eleven lines that start with `ok`.
 
 By hand:
 

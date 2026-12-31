@@ -12,7 +12,9 @@ host=${1:?"Usage: make-env.sh <the site's name, e.g. uav.example.org>"}
 templates=$(cd "$(dirname "$0")/settings" && pwd)
 target=/etc/uav-hub
 
-install -d -m 755 "$target"
+install -d -o root -g root -m 755 "$target"
+setfacl -b "$target" # nothing in it inherits rights that /etc may hand down
+chmod 755 "$target"
 for name in site owner backup; do
   if [[ -e $target/$name.env ]]; then
     echo "$target/$name.env exists already. Nothing was changed." >&2
@@ -41,6 +43,7 @@ for name in site owner backup; do
   text=${text//@SECRET_KEY@/$secret_key}
   text=${text//@SITE_PASSWORD@/$site_password}
   text=${text//@OWNER_PASSWORD@/$owner_password}
+  install -m 600 /dev/null "$target/$name.env" # closed before the secrets are in it
   printf '%s\n' "$text" > "$target/$name.env"
   echo "$target/$name.env"
 done

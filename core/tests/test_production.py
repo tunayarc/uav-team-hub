@@ -3,6 +3,7 @@
 import re
 import secrets
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from django.conf import settings
@@ -267,6 +268,7 @@ def server(settings, tmp_path, monkeypatch):
         (tmp_path / "var/tmp", web.os.W_OK),
     }
     monkeypatch.setattr(web.os, "access", lambda path, mode: (Path(path), mode) in allowed)
+    monkeypatch.setattr(web, "_open_to_us", lambda path: False)  # tested by itself below
     monkeypatch.setattr(web, "_static_files", lambda: None)
     monkeypatch.setattr(web, "_database", lambda: None)
     return allowed
@@ -292,6 +294,46 @@ def test_the_site_reaches_neither_code_nor_backups(server, tmp_path, folder, mod
         web.check_web_process()
 
 
+@pytest.mark.parametrize("folder", ["code", "venv"])
+def test_rights_count_even_where_the_service_sees_a_read_only_disk(
+    server, tmp_path, monkeypatch, folder
+):
+    """ProtectSystem=strict: os.access says no, and the site started with its code open."""
+    monkeypatch.setattr(web.sys, "prefix", str(tmp_path / "venv"))
+    monkeypatch.setattr(web, "_open_to_us", lambda path: path == tmp_path / folder)
+    with pytest.raises(ImproperlyConfigured, match="change its code"):
+        web.check_web_process()
+
+
+@pytest.mark.parametrize(
+    ("owner", "group", "mode", "acl", "can_change"),
+    [
+        (0, 0, 0o755, False, False),
+        (0, 0, 0o757, False, True),  # everybody
+        (0, 0, 0o777, True, True),  # GitHub's machines: a default ACL on /opt
+        (0, 33, 0o775, False, True),  # a group of ours
+        (0, 7, 0o775, False, False),  # a group of others
+        (0, 7, 0o775, True, True),  # an entry of the ACL may be for us
+        (0, 7, 0o755, True, False),  # the mask takes writing from every entry
+        (50, 0, 0o555, False, True),  # ours: we can open it again
+    ],
+)
+def test_what_the_rights_of_a_folder_allow(monkeypatch, owner, group, mode, acl, can_change):
+    found = SimpleNamespace(st_uid=owner, st_gid=group, st_mode=0o040000 | mode)
+    names = ["system.posix_acl_access"] if acl else []
+    for name, answer in {
+        "stat": lambda path: found,
+        "geteuid": lambda: 50,
+        "getegid": lambda: 50,
+        "getgroups": lambda: [33],
+        "listxattr": lambda path: names,
+    }.items():
+        monkeypatch.setattr(web.os, name, answer, raising=False)
+    answer = web._open_to_us("/opt/uav-hub/code")
+    monkeypatch.undo()
+    assert answer is can_change
+
+
 def test_the_site_must_be_able_to_store_uploads(server, tmp_path):
     server.remove((tmp_path / "var/media", web.os.W_OK))
     with pytest.raises(ImproperlyConfigured, match="cannot write to"):
@@ -303,7 +345,7 @@ def test_a_web_server_cannot_load_an_unsafe_site(tmp_path, entry):
     """Here the site may write to its own code, as nobody may on a server."""
     done = run(good_env(tmp_path), "-c", f"import config.{entry}")
     assert done.returncode != 0
-    assert "The site does not start. The site can write to" in done.stderr
+    assert "The site does not start. The site's user can write to" in done.stderr
 
 
 def test_a_laptop_is_not_checked(settings, monkeypatch):

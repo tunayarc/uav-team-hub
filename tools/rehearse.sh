@@ -32,9 +32,13 @@ guide() {
     found == 2' docs/DEPLOY.md)
   [[ -n $block ]] || { echo "DEPLOY.md has no block '$1'." >&2; exit 1; }
   echo "::group::DEPLOY.md, $1"
-  # From a home folder that no other user may enter, as on a real server.
+  # From a home folder that no other user may enter, and with the strictest umask of a server.
   install -d -m 700 "$work/home"
-  (cd "$work/home"; bash -euo pipefail -c "$block")
+  (
+    cd "$work/home"
+    [[ $1 == packages ]] || umask 077
+    bash -euo pipefail -c "$block"
+  )
   echo "::endgroup::"
 }
 
@@ -73,6 +77,12 @@ step_prepare() {
   mkdir -p "$work/laptop"
   guide packages
   sudo apt-get install -y -q python3-aiosmtpd
+
+  # What this machine hands down to new folders. Then the opposite of the strict umask: new
+  # folders in /opt and /srv open to everybody. The commands must hold against both.
+  echo "umask $(umask), with sudo $(sudo sh -c umask)"
+  sudo getfacl --absolute-names /opt /srv /etc
+  sudo setfacl -d -m user:nobody:rwx,group::rwx,other::rwx /opt /srv
   sudo systemctl start postgresql nginx ssh
   echo "127.0.0.1 $HOST other.example.org" | sudo tee -a /etc/hosts
 
@@ -102,7 +112,9 @@ step_prepare() {
 step_install() {
   guide users
   guide code
+  sudo setfacl -d -m user:nobody:rwx,group::rwx,other::rwx /etc
   guide database
+  sudo setfacl -k /etc
   refused sudo uav-hub-manage site check
   grep -q "EMAIL_HOST is not set" "$work/refused" || fail "it does not say what is missing"
   sudo sed -i -e 's/^EMAIL_HOST=.*/EMAIL_HOST=127.0.0.1/' -e 's/^EMAIL_PORT=.*/EMAIL_PORT=2525/' \
@@ -226,6 +238,15 @@ step_update() {
   visit invented.owner@metu.edu.tr "After the way back"
 }
 
+# The site must refuse to start, and its log must say this.
+stays_down() {
+  sudo systemctl start --no-block uav-hub.service
+  sleep 8
+  refused systemctl is-active uav-hub.service
+  sudo journalctl -u uav-hub -n 200 -o cat | cat > "$work/why"
+  grep -m 1 "$1" "$work/why" || fail "the log does not say: $1"
+}
+
 step_accidents() {
   pid=$(systemctl show --property=MainPID --value uav-hub)
   sudo kill -9 "$pid"
@@ -240,12 +261,17 @@ step_accidents() {
   # Rights that are wrong stop the site, and the log says so. DEPLOY.md, chapter 13.
   sudo systemctl stop uav-hub.socket uav-hub.service
   sudo chmod 755 /srv/uav-hub-backup/archives
-  sudo systemctl start --no-block uav-hub.service
-  sleep 8
-  refused systemctl is-active uav-hub.service
-  sudo journalctl -u uav-hub -n 60 -o cat | cat > "$work/why"
-  grep -m 1 "The site can read the backups" "$work/why" || fail "the log does not say why"
+  stays_down "The site can read the backups"
   sudo chmod 700 /srv/uav-hub-backup/archives
+
+  # Code that is open to the site's user, although the service itself sees a read-only disk.
+  sudo systemctl stop uav-hub.socket uav-hub.service
+  sudo chmod o+w /opt/uav-hub/code
+  stays_down "The site's user can write to /opt/uav-hub/code"
+  refused sudo bash /opt/uav-hub/code/deploy/walls.sh
+  cat "$work/refused"
+  grep -q "drwxr-xrwx root:root /opt/uav-hub/code" "$work/refused" || fail "the wall does not explain itself"
+  sudo chmod o-w /opt/uav-hub/code
   guide again
   expect "$(status "$site/accounts/login/")" 200 "after it was corrected"
 

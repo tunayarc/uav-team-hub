@@ -882,3 +882,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - `core/tests/closed.py` runs a command with chosen folders closed and with the behaviour of Python 3.12, so the tests find this on any system and Python.
   - The rehearsal runs the blocks of the guide from a home folder that other users cannot enter, as on a real server.
 - **Alternatives rejected:** the group `uavhub` for `uavhub-owner` (it would read every upload); a folder of its own for the job's uploads (nothing would ever be in it); Python 3.14 as a must (Ubuntu 24.04 has 3.12).
+
+## D108. The rights of the code are set, not assumed (2026-12-31, found by the second rehearsal; extends D99, D106)
+
+- **Found:** `uavhub` could write to `/opt/uav-hub/code`. GitHub builds its machines with `chmod -R 777 /opt`, and folders there carry an ACL. A default ACL is handed down to every new folder, also through `install -d -m 755`, and the umask does not count then. The site started all the same: `ProtectSystem=strict` shows the service a read-only disk, so `os.access` said no whatever the rights were.
+- **Decision:**
+  - The guide sets owner, ACL and rights of the code and the Python packages after the last new file, at the installation and at every update. The folders in `/opt`, `/srv` and `/etc` lose what they inherited before anything is put into them, and `/opt` and `/srv` themselves may be changed by root only. Files for other users get their mode by name, so a strict umask does no harm either.
+  - The start-up check also reads owner, mode and ACL, of the code and of the Python packages (`sys.prefix`). The sandbox protects only the service; a command run as `uavhub` outside it is not in the sandbox. It looks at the top folder and the ones above; every single file is the business of the next point.
+  - `deploy/walls.sh` tries every wall before it fails, looks at every file of the code, and shows umask, rights and ACL where a wall does not hold. A missing user or path is a failure too: before, it counted as "refused".
+  - The rehearsal gives `/opt`, `/srv` and, for the settings files, `/etc` an open default ACL, and runs the blocks with umask 077. It also opens the code folder on purpose, and the site must refuse to start.
+- **Alternatives rejected:** a correction in the rehearsal only (a real server can have the same); no `ProtectSystem` (it is a second wall, not the reason for the gap).
+- **Costs:** the package `acl` on the server.
