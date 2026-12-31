@@ -132,6 +132,6 @@ pytest visual
 ## Status
 
 - **Done:** every page above, backups, the export for the paper, and the guide for the server.
-- **First version for a server:** v1.0.0. Its guide has passed a rehearsal on a fresh Linux machine.
+- **For a server:** install v1.0.1. The guide has passed a rehearsal on a fresh Linux machine.
 - **Next:** a trial on the real server with an empty database, then our real data.
-- **Later:** analyses and simulations (milestone 8 in `SPEC.md`).
+- **Later:** a page for design analyses, such as wing profiles and structural calculations, with their files and graphs.

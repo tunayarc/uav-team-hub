@@ -901,3 +901,9 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** the old README had grown to 341 lines with a history of the milestones, and the step with the `SECRET_KEY` had ended up below the guide on the score.
 - **Not checked:** web addresses (the tests use no network) and the copied skills in `.claude/`. Finished plans and QA reports keep their mentions of the old README: they describe that day's work.
 - **Alternatives rejected:** a documentation site (one more tool to build and host for ten short pages).
+
+## D110. 30 sign-ups an hour from one address (2026-12-31, PO decision; changes D20)
+
+- **Decision:** the limit goes from 10 to 30 an hour per internet address. The other limits stay.
+- **Why:** the team now has 10 people. In one room they share one address, and a form with a mistake counts as well, so a few typing errors locked out the last ones for up to an hour.
+- **What it costs:** little. Nobody can read anything before the address is confirmed and an admin has approved the account.

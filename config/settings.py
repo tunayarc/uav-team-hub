@@ -277,7 +277,7 @@ ACCOUNT_DEFAULT_HTTP_PROTOCOL = env.str(
 ACCOUNT_RATE_LIMITS = {
     "login": "30/m/ip",
     "login_failed": "10/m/ip,5/5m/key",
-    "signup": "10/h/ip",
+    "signup": "30/h/ip",  # ten people in one room, and forms with a mistake count (D110)
     "reset_password": "10/h/ip,3/h/key",
     "reset_password_from_key": "20/h/ip",
     "confirm_email": "1/3m/key",

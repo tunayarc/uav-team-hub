@@ -98,7 +98,7 @@ Set these in your shell; the blocks below use them. Take the newest version from
 <!-- by hand: your values -->
 ```bash
 HOST=uav.example.org                                    # the site's name
-VERSION=v1.0.0                                          # the version to install
+VERSION=v1.0.1                                          # the version to install
 REPO=git@github.com:tunayarc/uav-team-hub.git
 ```
 
@@ -419,7 +419,7 @@ Read the entry in [`RELEASES.md`](RELEASES.md) first. It says whether there is a
 
 <!-- by hand: your values -->
 ```bash
-VERSION=v1.0.1
+VERSION=v1.0.2                                          # an example: the version you update to
 ```
 
 <!-- run: update -->

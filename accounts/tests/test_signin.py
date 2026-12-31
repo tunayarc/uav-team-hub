@@ -277,3 +277,15 @@ def test_password_placeholders_are_sentence_case(member_client):
     assert 'placeholder="Current password"' in html
     assert 'placeholder="New password (again)"' in html
     assert "Current Password" not in html
+
+
+def test_a_team_can_sign_up_in_one_room_with_a_few_typing_errors(client):
+    """Everybody in a room has the same internet address, and a form with a mistake counts."""
+
+    def attempt(address: str) -> int:
+        form = {"email": "not an address"}
+        return client.post(SIGNUP, form, REMOTE_ADDR=address).status_code
+
+    assert {attempt("192.0.2.1") for _ in range(30)} == {200}
+    assert attempt("192.0.2.1") == 429
+    assert attempt("192.0.2.2") == 200
