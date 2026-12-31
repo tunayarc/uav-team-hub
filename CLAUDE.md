@@ -71,7 +71,7 @@ At the end of each task, report a short summary (at most 10 bullets; the full fi
 - Before writing a feature, state in 2–4 lines what you will change and how you will check it.
 - After each step: run `ruff check`, `ruff format --check`, `pytest`, `pytest visual` and `python manage.py check` (for a small fix, only the affected snapshot tests: see the usage budget above). Fix failures before moving on. Do not claim something works without running it.
 - Commit after each completed step with a clear message (imperative mood, what and why). Do not push unless Tunay asks.
-- Update `README.md` (how to run) and `docs/DECISIONS.md` (short ADR-style entries: decision, why, alternatives rejected) when you make a non-obvious choice.
+- Update `README.md` (what it is, how to run it), the guide of the part you changed (`docs/guides/`) and `docs/DECISIONS.md` (short ADR-style entries: decision, why, alternatives rejected) when you make a non-obvious choice.
 - If the spec is ambiguous or contradicts itself, stop and ask with a concrete proposal, rather than guessing silently.
 - Whenever you are stuck, unsure, or about to make a choice the spec does not settle, stop and ask Tunay with a concrete proposal (use multiple-choice questions when possible). Do not guess silently.
 
@@ -85,7 +85,7 @@ source .venv/bin/activate                    # Windows PowerShell: .venv\Scripts
 export PYTHONUTF8=1                          # PowerShell: $env:PYTHONUTF8 = "1"
 pip install -r requirements-dev.txt          # everything for development; a server installs requirements.txt only
 python -m playwright install chromium        # once, for `pytest visual`
-cp .env.example .env                         # then edit .env; SITE_ENV=local is required
+cp .env.example .env                         # then set SECRET_KEY in .env; SITE_ENV=local is required
 python manage.py migrate
 python manage.py createcachetable             # rate-limit counters (database cache); idempotent
 python manage.py import_model data/model.json
@@ -95,13 +95,13 @@ python manage.py check_rules                  # run every rule check again, e.g.
 python manage.py createsuperuser
 python manage.py runserver
 python manage.py backup                      # database and uploads into one verified archive (var/backups)
-python manage.py restore_backup <zip> --to <empty folder>   # never over the live data; steps in README
+python manage.py restore_backup <zip> --to <empty folder>   # never over the live data; steps in docs/guides/backup-and-restore.md
 python manage.py restore_backup <zip> --to <empty folder> --database <empty database>   # an archive from PostgreSQL
 python manage.py move_database --from <SQLite file> | --to <new SQLite file>   # DATABASE_URL names PostgreSQL; as the owner
 python manage.py export_log <clone> [--init] [--commit] [--push]   # the mirror for the paper; never this repository
 powershell -File tools/demo.ps1 [-LaptopOnly] [-Clean]   # the demo, on a copy (docs/DEMO.md)
 pytest
-python tools/postgres_tests.py --bin <PostgreSQL's bin folder>   # the tests on PostgreSQL as a server's two users (README)
+python tools/postgres_tests.py --bin <PostgreSQL's bin folder>   # the tests on PostgreSQL as a server's two users (docs/guides/tests.md)
 git push origin main:rehearsal                # only when Tunay asks: rehearses docs/DEPLOY.md on a fresh Linux machine of GitHub (D106)
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image

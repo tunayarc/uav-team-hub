@@ -54,4 +54,4 @@ class Command(BaseCommand):
         self.stdout.write("The site still uses its old data. To switch, stop it and set in .env:")
         self.stdout.write(f"DATABASE_URL=sqlite:///{done.database.as_posix()}")
         self.stdout.write(f"MEDIA_ROOT={done.media.as_posix()}")
-        self.stdout.write("Then follow the steps under “Restore a backup” in README.md.")
+        self.stdout.write("Then go on with step 4 in docs/guides/backup-and-restore.md.")

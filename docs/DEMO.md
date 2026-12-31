@@ -18,7 +18,7 @@
 | 1 | **Score**, then **Activity** | "What gains the most, and who did what." |
 | 1 | Ask: **do we use it?** | "If yes: who enters what, from which day?" |
 
-Everything happens in a copy, so try anything. Nothing typed in the demo is kept.
+Everything happens in a copy, so try anything. Nothing typed in the demo is kept. Your database, uploads and `.env` are only read.
 
 ## Start and stop
 

@@ -750,7 +750,7 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 ## D94. What stays open to readers of the export and of the CSV (2026-12-30, Milestone 6)
 
 - **Decision (Tunay):**
-  - Inventory, components and progress are always exported, with part names and masses. Competitors can read them once the repository is public; the README and the checklist say so.
+  - Inventory, components and progress are always exported, with part names and masses. Competitors can read them once the repository is public; the guide on the export (`docs/guides/export.md`) and the checklist say so.
   - **Download CSV** on Test analysis holds the results of every live entry, included in the export or not: only signed-in, approved people reach it.
   - `uav-team-log` is created when the team starts using the site, not before.
 - **Why:** the paper needs the parts and masses, and the team can already see every result in the app.
@@ -894,3 +894,10 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The rehearsal gives `/opt`, `/srv` and, for the settings files, `/etc` an open default ACL, and runs the blocks with umask 077. It also opens the code folder on purpose, and the site must refuse to start.
 - **Alternatives rejected:** other paths as the usual answer to an open `/opt` (11 files in `deploy/`, most blocks of the guide, and edited files stop the next update); a correction in the rehearsal only (a real server can have the same); no `ProtectSystem` (it is a second wall, not the reason for the gap).
 - **Costs:** the package `acl` on the server.
+
+## D109. The README is the way in, the guides hold the rest (2026-12-31, PO request)
+
+- **Decision:** `README.md` serves three readers (a teammate, a developer, the people who deploy) in about 120 lines: what the site is, how to run and update it, and where to read on. How to use and look after each part is in `docs/guides/`, one file each. A test (`core/tests/test_docs.py`) finds links in our Markdown files that lead to no file or no heading, and guides that the index does not name.
+- **Why:** the old README had grown to 341 lines with a history of the milestones, and the step with the `SECRET_KEY` had ended up below the guide on the score.
+- **Not checked:** web addresses (the tests use no network) and the copied skills in `.claude/`. Finished plans and QA reports keep their mentions of the old README: they describe that day's work.
+- **Alternatives rejected:** a documentation site (one more tool to build and host for ten short pages).

@@ -75,3 +75,7 @@ Phone, 390 px: ![](mission-report/phone-390.png) Palette: ![](mission-report/pal
 - **Focus:** the focus ring is visible and drawn in the brand colour.
 - **Layout:** nothing scrolls sideways except the tab strip, which fades at its right edge on narrow screens.
 - **Fonts:** all are OFL-licensed, served locally, and include Turkish letters (ş ğ İ ı). B612, the Airbus cockpit font, was ruled out because it lacks ş, ğ and İ.
+
+## Design tools
+
+The design QA loop in `CLAUDE.md` uses Claude Code skills and plugins. Two skills are vendored in `.claude/skills/` (`web-design-guidelines` from vercel-labs/agent-skills, `webapp-testing` from anthropics/skills); `skills-lock.json` records their source commit and hash. To update them, run `npx skills update` and copy the result from `.agents/skills/` into `.claude/skills/` (`.agents/` is ignored). Impeccable's settings are in `.impeccable/config.json` (its hook is off) and its product context in `PRODUCT.md`; the design system itself is only `docs/DESIGN.md`.
