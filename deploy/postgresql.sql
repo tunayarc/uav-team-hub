@@ -4,9 +4,7 @@
 --
 --   sudo -u postgres psql -v ON_ERROR_STOP=1 -f deploy/postgresql.sql
 --
--- Then give each user a password, typed at the prompt so that it is in no file and no log:
---
---   sudo -u postgres psql -c '\password uavhub_owner' -c '\password uavhub'
+-- deploy/make-env.sh then gives both a password and writes it into the settings files.
 --
 -- We recommend the password, with DATABASE_URL=postgres://uavhub:...@127.0.0.1:5432/uavhub:
 -- it needs no change to PostgreSQL's own files. Two Linux users sign in as uavhub: the site's
@@ -40,14 +38,5 @@ ALTER ROLE uavhub SET log_min_error_statement = 'panic';
 ALTER ROLE uavhub SET log_statement = 'none';
 ALTER ROLE uavhub SET log_min_duration_statement = -1;
 
-CREATE DATABASE uavhub OWNER uavhub_owner TEMPLATE template0 ENCODING 'UTF8';
-REVOKE ALL ON DATABASE uavhub FROM PUBLIC;
-GRANT CONNECT ON DATABASE uavhub TO uavhub;
-
--- For a restore, make the new database the same way under another name, e.g. uavhub_new, and
--- run the lines from CREATE DATABASE to the end for it.
-
-\connect uavhub
--- PostgreSQL 14 lets everybody create tables here; newer versions do not.
-REVOKE CREATE ON SCHEMA public FROM PUBLIC;
-GRANT USAGE, CREATE ON SCHEMA public TO uavhub_owner;
+\set db uavhub
+\ir database.sql

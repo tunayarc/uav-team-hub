@@ -1,0 +1,20 @@
+# EXAMPLE. The nightly backup (nightly.sh), as a user of its own; uav-hub-backup.timer starts it.
+[Unit]
+Description=UAV Team Hub, nightly backup
+# The rule checks first. If they fail, the backup runs all the same.
+Wants=uav-hub-rules.service
+After=uav-hub-rules.service postgresql.service
+
+[Service]
+Type=oneshot
+User=uavhub-backup
+Group=uavhub-backup
+SupplementaryGroups=uavhub
+WorkingDirectory=/opt/uav-hub/code
+EnvironmentFile=/etc/uav-hub/backup.env
+ExecStart=/bin/bash /opt/uav-hub/code/deploy/nightly.sh
+NoNewPrivileges=yes
+ProtectSystem=strict
+ReadWritePaths=/srv/uav-hub-backup/archives /srv/uav-hub-offsite/outbox
+ProtectHome=yes
+PrivateTmp=yes

@@ -850,3 +850,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - The way back writes a new SQLite file, so the site can run on a laptop without PostgreSQL.
 - **Good to know:** PostgreSQL stores JSON with its keys in an order of its own. The values are the same; no page or export depends on the order.
 - **Alternatives rejected:** `dumpdata` and `loaddata` (no comparison, and signals and "last changed" dates need care); pgloader (another program on the server, and it does not know our types).
+
+## D105. An archive from PostgreSQL also opens without PostgreSQL (2026-12-31, PO request, Milestone 7b; extends D103)
+
+- **Decision:**
+  - `backup` on PostgreSQL puts the database into the archive twice: the dump, and an SQLite copy that `move_database` writes and compares value by value. Both read the same snapshot, so they are from the same moment.
+  - `restore_backup` chooses by the machine: with an SQLite `DATABASE_URL` it unpacks the SQLite copy, with PostgreSQL and `--database` it loads the dump. The other half is not unpacked.
+  - If the SQLite copy cannot be made, the archive is kept without it, no old one is removed, and the command ends with an error.
+  - The encrypted off-site copy is this same archive (`deploy/nightly.sh`). `tools/fetch_copies.ps1` fetches what is new and never overwrites a copy.
+- **Why:** Tunay checks the copy every month and must be able to run the site from it when the server is lost, on a laptop that has only SQLite.
+- **What it costs:** about eight seconds a night, and the database twice in each archive; today that is a few megabytes.
+- **Alternatives rejected:** a second, separate SQLite archive in the nightly job (two archives that can differ, and two things to encrypt and to check); PostgreSQL on Tunay's laptop (one more program to keep, only for this).

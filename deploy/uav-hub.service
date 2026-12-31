@@ -1,0 +1,36 @@
+# EXAMPLE. The site itself.
+[Unit]
+Description=UAV Team Hub
+Requires=uav-hub.socket
+After=network.target postgresql.service
+
+[Service]
+Type=notify
+User=uavhub
+Group=uavhub
+UMask=0027
+WorkingDirectory=/opt/uav-hub/code
+EnvironmentFile=/etc/uav-hub/site.env
+ExecStart=/opt/uav-hub/venv/bin/gunicorn --config deploy/gunicorn.conf.py config.wsgi:application
+KillMode=mixed
+TimeoutStopSec=30
+Restart=on-failure
+RestartSec=5
+
+# A break-in through the site reaches its own data and nothing else of this machine.
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/srv/uav-hub/var
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

@@ -5,12 +5,14 @@ from pathlib import Path
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from django.db.backends.base.base import BaseDatabaseWrapper
 from django.utils import timezone
 from PIL import Image
 
+from core import move
 from logbook import services as log
 
-from .backup_site import make_site
+from .backup_site import make_site, migrate
 
 
 @pytest.fixture
@@ -31,3 +33,25 @@ def entry(member, media):
 @pytest.fixture
 def live(entry, tmp_path, settings, monkeypatch) -> Path:
     return make_site(tmp_path, settings, monkeypatch)
+
+
+@pytest.fixture(scope="session")
+def fresh(tmp_path_factory) -> Path:
+    """An SQLite file as a new `migrate` leaves it."""
+    folder = tmp_path_factory.mktemp("fresh")
+    migrate(f"sqlite:///{(folder / 'fresh.sqlite3').as_posix()}", folder)
+    return folder / "fresh.sqlite3"
+
+
+@pytest.fixture
+def two_databases(db, monkeypatch):
+    """Django's tests refuse a database that joins later; let the two of the move in."""
+    guarded = BaseDatabaseWrapper.ensure_connection
+
+    def ensure(self):
+        if self.alias not in (move.SOURCE, move.TARGET):
+            guarded(self)
+        elif self.connection is None:
+            self.connect()
+
+    monkeypatch.setattr(BaseDatabaseWrapper, "ensure_connection", ensure)

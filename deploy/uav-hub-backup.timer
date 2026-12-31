@@ -1,0 +1,10 @@
+# EXAMPLE. Every night at 03:30, the server's time; after the start if the machine was off then.
+[Unit]
+Description=UAV Team Hub, nightly backup
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target

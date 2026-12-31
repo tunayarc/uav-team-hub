@@ -28,8 +28,15 @@ class Command(BaseCommand):
             raise CommandError(str(error)) from error
         self.stdout.write(f"Restored the backup of {done.created_at} and checked it:")
         self.stdout.write(f"the database and {done.files} uploaded files.")
+        if done.code_commit:
+            self.stdout.write(f"It was made by version {done.code_commit[:12]} of the site.")
         for name in done.missing:
             self.stderr.write(f"Was already missing when the backup was made: {name}")
+        if connection.vendor == "postgresql":
+            self.stdout.write(
+                "The uploads belong to you now. The site's user must own them and the backup's "
+                "user must be able to read them: the commands are in docs/DEPLOY.md, chapter 8."
+            )
         if database:
             self.stdout.write("The site still uses its old data. To switch, stop it, then:")
             self.stdout.write(f"in every DATABASE_URL, put {database} as the database's name")

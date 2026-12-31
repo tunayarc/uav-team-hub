@@ -7,6 +7,8 @@ owner, into a new database.
 import io
 import json
 import os
+import shutil
+import sqlite3
 import subprocess
 import uuid
 import zipfile
@@ -19,7 +21,7 @@ from django.core.management import CommandError, call_command
 from django.db import connection
 from django.test import Client
 
-from core import backup, pgtools
+from core import backup, move, pgtools
 from logbook.models import LogEntry
 
 from .backup_site import tree
@@ -53,8 +55,10 @@ def _rows(database) -> dict[str, list[str]]:
 
 
 @pytest.fixture
-def site(entry, member, settings, tmp_path):
+def site(entry, member, settings, tmp_path, two_databases, fresh, monkeypatch):
     """An entry with a photo, and somebody signed in."""
+    # Migrating an empty file takes seconds; test_the_job_… does it for real.
+    monkeypatch.setattr(move, "new_sqlite", lambda file: shutil.copy(fresh, file))
     Client().force_login(member)
     settings.BACKUP_DIR = tmp_path / "backups"
     return entry
@@ -90,6 +94,7 @@ def test_a_round_trip_gives_the_same_site(archive, media, new_database, as_owner
         manifest = json.loads(file.read("manifest.json"))
         assert set(file.namelist()) == {
             "database.dump",
+            "db.sqlite3",
             "manifest.json",
             *(f"media/{n}" for n in tree(media)),
         }
@@ -109,7 +114,7 @@ def test_a_round_trip_gives_the_same_site(archive, media, new_database, as_owner
     assert manifest["rows"] == {name: len(rows) for name, rows in before.items()}
     assert last > LogEntry.objects.latest("pk").pk
     assert tree(tmp_path / "new" / "media") == tree(media) and len(tree(media)) == 2
-    assert not (tmp_path / "new" / "database.dump").exists()
+    assert [p.name for p in (tmp_path / "new").iterdir()] == ["media"]  # no second copy left
     assert new_database in said and "db_privileges" in said
     assert connection.settings_dict["PASSWORD"] not in said
 
@@ -127,15 +132,67 @@ def test_what_is_saved_during_the_backup_stays_out(
                 other.execute("INSERT INTO auth_group (name) VALUES ('Later')")
         return real(name, *args)
 
-    monkeypatch.setattr(pgtools, "_run", busy)
-    call_command("backup", stdout=io.StringIO())
-    monkeypatch.undo()
+    with monkeypatch.context() as patch:
+        patch.setattr(pgtools, "_run", busy)
+        call_command("backup", stdout=io.StringIO())
     (path,) = Path(tmp_path / "backups").iterdir()
     with as_owner():
         restore(path, tmp_path / "new", database=new_database)
         rows = _rows(new_database)
     assert not any("Later" in row for row in rows["logbook_logentry"] + rows["auth_group"])
     assert LogEntry.objects.get().title == "Later"
+    # The SQLite copy was written after that change, and is from the same moment all the same.
+    with zipfile.ZipFile(path) as file:
+        file.extract("db.sqlite3", tmp_path)
+    with closing(sqlite3.connect(tmp_path / "db.sqlite3")) as db:
+        ((title,),) = db.execute("SELECT title FROM logbook_logentry").fetchall()
+        assert title != "Later" and db.execute("SELECT * FROM auth_group").fetchall() == []
+
+
+def test_the_archive_opens_without_postgresql(archive, media, member, tmp_path):
+    """On a laptop: only the code, an SQLite DATABASE_URL and the archive (D105)."""
+    folder = tmp_path / "laptop"
+    env = {"SITE_ENV": "local", "SECRET_KEY": "x", "VAR_DIR": str(tmp_path), "DEBUG": "True"}
+    env["DATABASE_URL"] = f"sqlite:///{(tmp_path / 'none.sqlite3').as_posix()}"
+    done = run(env, "manage.py", "restore_backup", str(archive), "--to", str(folder))
+    assert done.returncode == 0, done.stderr
+    assert sorted(p.name for p in folder.iterdir()) == ["db.sqlite3", "media"]
+    assert tree(folder / "media") == tree(media)
+
+    env |= dict(line.split("=", 1) for line in done.stdout.splitlines() if "=" in line)
+    look = (
+        "from django.test import Client; from accounts.models import User;"
+        "from logbook.models import LogEntry; from django.conf import settings;"
+        "from django.core.files.storage import default_storage;"
+        "settings.ALLOWED_HOSTS = ['testserver']; c = Client();"
+        f"u = User.objects.get(email={member.email!r}); c.force_login(u);"
+        "r = c.get('/log/'); e = LogEntry.objects.get();"
+        "print(r.status_code, e.title in r.content.decode(),"
+        " default_storage.exists(e.images.get().file),"
+        " u.has_usable_password())"
+    )
+    seen = run(env, "manage.py", "shell", "-v0", "-c", look)
+    assert seen.stdout.split() == ["200", "True", "True", "True"], seen.stderr
+
+
+def test_without_the_copy_the_archive_is_kept(
+    site, settings, monkeypatch, new_database, as_owner, tmp_path
+):
+    """A server must not go without backups because its SQLite copy fails."""
+
+    def refuse(file):
+        raise move.MoveError("no room for it.")
+
+    monkeypatch.setattr(move, "new_sqlite", refuse)
+    old = settings.BACKUP_DIR / "uav-hub-20200101T000000Z.zip"
+    old.parent.mkdir()
+    old.write_bytes(b"old")
+    with pytest.raises(CommandError, match="has no SQLite copy: no room for it"):
+        call_command("backup", stdout=io.StringIO(), keep=1, keep_months=0)
+    (made,) = (p for p in settings.BACKUP_DIR.iterdir() if p != old)
+    assert old.exists() and list(backup.verify(made)["files"])[0] == "database.dump"
+    with as_owner():
+        assert new_database in restore(made, tmp_path / "new", database=new_database)
 
 
 def test_the_job_runs_with_only_its_own_settings(site, media, tmp_path):
@@ -152,7 +209,8 @@ def test_the_job_runs_with_only_its_own_settings(site, media, tmp_path):
     done = run(env, "manage.py", "backup")
     assert done.returncode == 0, done.stderr
     (path,) = (tmp_path / "backups").iterdir()
-    assert backup.verify(path)["rows"]["logbook_logentry"] == 1
+    manifest = backup.verify(path)
+    assert manifest["rows"]["logbook_logentry"] == 1 and "db.sqlite3" in manifest["files"]
     assert ours["PASSWORD"] not in done.stdout + done.stderr
 
 

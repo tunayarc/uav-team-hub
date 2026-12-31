@@ -5,6 +5,9 @@ The database is copied first, with SQLite's backup API or PostgreSQL's `pg_dump`
 writes its files before its rows are committed and nothing removes them later (except
 `sweep_media --delete`), so every file the copy names is on disk when the files are read.
 
+From PostgreSQL the archive holds the database twice, from the same moment: the dump, for a
+server, and an SQLite copy, so that it also opens on a laptop without PostgreSQL (D105).
+
 An archive gets its name only after it was read back and compared with its manifest: a
 `uav-hub-….zip` is always a complete one. It holds personal data and password hashes.
 """
@@ -33,14 +36,15 @@ from django.db import connection
 from django.db.backends.sqlite3._functions import register as register_functions
 from django.utils import timezone
 
-from . import pgtools
+from . import move, pgtools
 from .logs import describe
 from .media import path_columns
 from .pgtools import DUMP, BackupError
 
 MANIFEST = "manifest.json"
 DATABASE = "db.sqlite3"
-FORMATS = {1: DATABASE, 2: DUMP}  # what the database is in an archive: SQLite, PostgreSQL
+# What the database is in an archive: SQLite, or PostgreSQL's dump with an SQLite copy beside it.
+FORMATS = {1: DATABASE, 2: DUMP}
 MEDIA = "media/"
 ARCHIVE_NAME = re.compile(r"^uav-hub-(\d{8}T\d{6}Z)\.zip$")
 WORK_PREFIX = ".partial-"  # the folder a backup is built in; left behind only by a power cut
@@ -59,6 +63,7 @@ class Backup:
     files: int  # uploaded files in it
     missing: list[str]  # files that rows name and the disk does not have
     removed: list[str]  # old archives
+    no_copy: str = ""  # why an archive from PostgreSQL has no SQLite copy
 
 
 # --- where from, where to ------------------------------------------------------------------
@@ -284,7 +289,8 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
         _clear_leftovers(folder)
         if final.exists():
             raise BackupError(f"{final.name} exists already. Try again in a second.")
-        needed = 2 * _database_size() + SPARE_BYTES
+        # On PostgreSQL the dump, the SQLite copy, and both again in the zip.
+        needed = (2 if connection.vendor == "sqlite" else 4) * _database_size() + SPARE_BYTES
         needed += sum(p.stat().st_size for p in _media_files().values())
         if (free := shutil.disk_usage(folder).free) < needed:
             raise BackupError(
@@ -293,7 +299,7 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
             )
         with tempfile.TemporaryDirectory(prefix=WORK_PREFIX, dir=folder) as work:
             built = Path(work) / "archive.zip"
-            files, missing = _build(Path(work), built, now)
+            files, missing, no_copy = _build(Path(work), built, now)
             verify(built)
             with built.open("rb") as whole:
                 sha256 = hashlib.file_digest(whole, "sha256").hexdigest()
@@ -309,29 +315,47 @@ def create(folder: Path, *, keep: int = KEEP, months: int = KEEP_MONTHS) -> Back
             f"No archive was made: {describe(error)}. Older archives are unchanged."
         ) from error
     # An incomplete archive is worth keeping, but never in place of an older one.
-    old = [] if missing else surplus(_archives(folder), now, keep, months)
+    old = [] if missing or no_copy else surplus(_archives(folder), now, keep, months)
     for path in old:
         path.unlink()
-    return Backup(final, sha256, files, missing, [path.name for path in old])
+    return Backup(final, sha256, files, missing, [path.name for path in old], no_copy)
 
 
-def _copy_sqlite(work: Path) -> tuple[Path, set[str], dict]:
+def _copy_sqlite(work: Path) -> tuple[list[Path], set[str], dict, str]:
     copy = work / DATABASE
     copy_database(database_path(), copy)
     check_database(copy)
-    return copy, named_files(copy), {"format": 1, "migrations": migrations(copy)}
+    return [copy], named_files(copy), {"format": 1, "migrations": migrations(copy)}, ""
 
 
-def _copy_postgresql(work: Path) -> tuple[Path, set[str], dict]:
-    copy = work / DUMP
-    made = pgtools.dump(copy, path_columns())
+def _copy_postgresql(work: Path) -> tuple[list[Path], set[str], dict, str]:
+    """The dump and the SQLite copy. Without the second the archive is still worth keeping:
+    the server can be restored from it."""
+    copy, second, problem = work / DUMP, work / DATABASE, []
+
+    def fill() -> None:
+        try:
+            move.fill_sqlite(second)
+            check_database(second)
+        except (move.MoveError, BackupError) as error:
+            problem.append(str(error))
+        except DatabaseError as error:
+            problem.append(describe(error))
+
+    try:
+        move.new_sqlite(second)
+    except move.MoveError as error:
+        problem.append(str(error))
+    made = pgtools.dump(copy, path_columns(), None if problem else fill)
     about = {"format": 2, "migrations": made.migrations}
-    return copy, made.named, about | {"postgresql": made.version, "rows": made.rows}
+    about |= {"postgresql": made.version, "rows": made.rows}
+    return [copy] if problem else [copy, second], made.named, about, "".join(problem)
 
 
-def _build(work: Path, target: Path, now: datetime) -> tuple[int, list[str]]:
-    """Write the archive; (number of uploaded files, the ones that were missing)."""
-    copy, named, about = (
+def _build(work: Path, target: Path, now: datetime) -> tuple[int, list[str], str]:
+    """Write the archive; (number of uploaded files, the ones that were missing, why it has
+    no SQLite copy)."""
+    copies, named, about, no_copy = (
         _copy_sqlite(work) if connection.vendor == "sqlite" else _copy_postgresql(work)
     )
     manifest = about | {
@@ -342,7 +366,8 @@ def _build(work: Path, target: Path, now: datetime) -> tuple[int, list[str]]:
     files = manifest["files"]
     with target.open("xb") as out:
         with zipfile.ZipFile(out, "w") as archive:
-            files[copy.name] = _add(archive, copy.name, copy, zipfile.ZIP_DEFLATED)
+            for copy in copies:
+                files[copy.name] = _add(archive, copy.name, copy, zipfile.ZIP_DEFLATED)
             for name, path in _media_files().items():
                 try:
                     # Photos and PDFs are compressed already.
@@ -353,7 +378,7 @@ def _build(work: Path, target: Path, now: datetime) -> tuple[int, list[str]]:
             archive.writestr(MANIFEST, json.dumps(manifest, indent=1, ensure_ascii=False))
         out.flush()
         os.fsync(out.fileno())
-    return len(files) - 1, manifest["missing"]
+    return len(files) - len(copies), manifest["missing"], no_copy
 
 
 # --- the way back ----------------------------------------------------------------------------
@@ -364,6 +389,7 @@ class Restored:
     database: Path | None  # the SQLite file, or None when a PostgreSQL database was filled
     media: Path
     created_at: str
+    code_commit: str  # the version of the site that made the archive
     files: int
     missing: list[str]
 
@@ -379,30 +405,50 @@ def _unpack(archive: zipfile.ZipFile, name: str, target: Path, expected: dict) -
         raise BackupError(f"{name} in the archive is damaged.")
 
 
-def _needs(manifest: dict, database: str | None) -> None:
-    """A PostgreSQL archive goes into a database, an SQLite archive is one by itself."""
-    if manifest["format"] == 1:
+def _needs(manifest: dict, database: str | None) -> str:
+    """Which copy of the database to use, DUMP or DATABASE. The dump goes into a PostgreSQL
+    database, the SQLite copy is one by itself."""
+    if manifest["format"] == 1 or connection.vendor != "postgresql":
+        if DATABASE not in manifest["files"]:
+            raise BackupError(
+                "This archive has only a PostgreSQL dump, and DATABASE_URL names another kind of "
+                "database."
+            )
         if database:
             raise BackupError(
-                "This archive holds an SQLite database: leave out --database. To bring it into "
-                "PostgreSQL, run move_database afterwards."
+                "Here the SQLite database in this archive is used: leave out --database. To bring "
+                "it into PostgreSQL, run move_database afterwards."
             )
-        return
-    if connection.vendor != "postgresql":
-        raise BackupError(
-            "This archive is from PostgreSQL, and DATABASE_URL names another kind of database."
-        )
+        return DATABASE
     if not database:
         raise BackupError(
             "This archive is from PostgreSQL. Create an empty database for it and give its name "
             "with --database (deploy/postgresql.sql shows how)."
         )
     pgtools.check_empty(database)
+    return DUMP
+
+
+def _open_to_the_group(media: Path) -> set[str]:
+    """The modes the site itself gives to uploads, so that on a server only the owner and the
+    group are left to set (docs/DEPLOY.md). The paths in the folder are returned."""
+    names = set()
+    media.chmod(settings.FILE_UPLOAD_DIRECTORY_PERMISSIONS)
+    for path in media.rglob("*"):
+        folder = path.is_dir()
+        path.chmod(
+            settings.FILE_UPLOAD_DIRECTORY_PERMISSIONS
+            if folder
+            else settings.FILE_UPLOAD_PERMISSIONS
+        )
+        names.add(path.relative_to(media).as_posix())
+    return names
 
 
 def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
     """Unpack an archive into a new or empty folder, never over anything, and check it. A
-    PostgreSQL archive also fills the new, empty `database` on the server of DATABASE_URL.
+    PostgreSQL archive also fills the new, empty `database` on the server of DATABASE_URL;
+    where the site runs on SQLite, its SQLite copy is used.
 
     The site goes on using its own database until its settings name the new one."""
     path, folder = Path(path), check_target(folder)
@@ -411,8 +457,9 @@ def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
     if folder.exists() and any(folder.iterdir()):
         raise BackupError(f"{folder} is not empty. Choose a new folder: nothing is overwritten.")
     manifest = verify(path)
-    _needs(manifest, database)
-    needed = sum(file["size"] for file in manifest["files"].values()) + SPARE_BYTES
+    use = _needs(manifest, database)
+    wanted = {n: about for n, about in manifest["files"].items() if n == use or n.startswith(MEDIA)}
+    needed = sum(file["size"] for file in wanted.values()) + SPARE_BYTES
     try:
         folder.parent.mkdir(parents=True, exist_ok=True)
         if (free := shutil.disk_usage(folder.parent).free) < needed:
@@ -422,17 +469,18 @@ def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
         # Built beside its place, so that a run that fails leaves no half-restored folder.
         with tempfile.TemporaryDirectory(prefix=WORK_PREFIX, dir=folder.parent) as work:
             built = Path(work) / "site"
-            (built / MEDIA).mkdir(mode=0o700, parents=True)
+            built.mkdir()
+            (built / MEDIA).mkdir()
             with zipfile.ZipFile(path) as archive:
-                for name, expected in manifest["files"].items():
+                for name, expected in wanted.items():
                     _unpack(archive, name, built / name, expected)
-            if database:
+            if use == DUMP:
                 named = pgtools.load(built / DUMP, database, manifest["rows"], path_columns())
                 (built / DUMP).unlink()
             else:
                 check_database(built / DATABASE)
                 named = named_files(built / DATABASE)
-            on_disk = {p.relative_to(built / MEDIA).as_posix() for p in (built / MEDIA).rglob("*")}
+            on_disk = _open_to_the_group(built / MEDIA)
             missing = sorted(named - on_disk)
             if folder.exists():
                 folder.rmdir()  # empty, or this fails
@@ -444,6 +492,7 @@ def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
         None if database else folder / DATABASE,
         folder / MEDIA.rstrip("/"),
         manifest["created_at"],
-        len(manifest["files"]) - 1,
+        manifest.get("code_commit", ""),
+        len(wanted) - 1,
         missing,
     )

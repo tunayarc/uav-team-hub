@@ -1,0 +1,109 @@
+"""docs/DEPLOY.md and the examples in deploy/ say what the code really does."""
+
+import re
+import subprocess
+
+import pytest
+from django.conf import settings
+
+from .production import run
+
+ROOT = settings.BASE_DIR
+GUIDE = (ROOT / "docs/DEPLOY.md").read_text("utf-8")
+SECRETS = {
+    "@HOST@": "uav.example.org",
+    "@SECRET_KEY@": "0123456789abcdef" * 4,
+    "@SITE_PASSWORD@": "ab" * 24,
+    "@OWNER_PASSWORD@": "cd" * 24,
+}
+
+
+def _env(name: str) -> dict[str, str]:
+    text = (ROOT / f"deploy/settings/{name}.env.example").read_text("utf-8")
+    for placeholder, value in SECRETS.items():
+        text = text.replace(placeholder, value)
+    assert not re.search(r"@[A-Z_]+@", text)
+    lines = [line for line in text.splitlines() if line and not line.startswith("#")]
+    return dict(line.split("=", 1) for line in lines)
+
+
+def test_the_guide_explains_every_setting():
+    example = (ROOT / ".env.example").read_text("utf-8")
+    known = re.findall(r"^(?:# )?([A-Z_]+)=", example, re.M)  # complete: test_production.py
+    explained = re.findall(r"^\| `([A-Z_]+)` \|", GUIDE, re.M)
+    assert sorted(explained) == sorted(known)
+
+
+@pytest.mark.parametrize("name", ["site", "owner", "backup"])
+def test_the_example_settings_are_accepted(name, tmp_path):
+    env = _env(name)
+    # The folders are Linux paths; on Windows they have no drive. What counts is their order.
+    for folder in ("VAR_DIR", "STATIC_ROOT", "BACKUP_DIR"):
+        if folder in env:
+            env[folder] = str(tmp_path) + env[folder]
+    if name == "site":
+        refused = run(env, "manage.py", "check")
+        assert "EMAIL_HOST is not set" in refused.stderr  # until somebody fills it in
+        env["EMAIL_HOST"] = "smtp.example.org"
+    done = run(env, "manage.py", "check")
+    assert done.returncode == 0, done.stderr
+
+
+def test_the_jobs_have_no_secret_of_the_site():
+    for name in ("owner", "backup"):
+        env = _env(name)
+        assert env["COMMANDS_ONLY"] == "True"
+        assert not {"SECRET_KEY", "EMAIL_HOST_PASSWORD", "GOOGLE_CLIENT_SECRET"} & set(env)
+    assert SECRETS["@OWNER_PASSWORD@"] not in "".join([*_env("site").values()])
+    assert SECRETS["@OWNER_PASSWORD@"] not in "".join([*_env("backup").values()])
+
+
+def test_every_command_block_is_rehearsed_or_says_why_not():
+    before = re.findall(r"^(.*)\n```bash$", GUIDE, re.M)
+    assert len(before) > 20
+    for line in before:
+        assert re.fullmatch(r"<!-- (run|by hand): \S.* -->", line), line
+    names = re.findall(r"^<!-- run: (\S+) -->$", GUIDE, re.M)
+    assert len(names) == len(set(names))
+
+
+def test_the_links_in_the_guide_lead_somewhere():
+    for target in re.findall(r"\]\(([^)#:]+)\)", GUIDE):
+        assert (ROOT / "docs" / target).exists(), target
+    headings = re.findall(r"^#+ (.+)$", GUIDE, re.M)
+    there = {re.sub(r"[^\w\- ]", "", h.lower()).replace(" ", "-") for h in headings}
+    for anchor in re.findall(r"\]\(#([^)]+)\)", GUIDE):
+        assert anchor in there, anchor
+
+
+def test_the_web_server_sets_what_the_app_relies_on():
+    nginx = (ROOT / "deploy/nginx.conf").read_text("utf-8")
+    for header in ("Host $host", "X-Real-IP $remote_addr", "X-Forwarded-Proto https"):
+        assert f"proxy_set_header {header};" in nginx
+    assert _env("site")["CLIENT_IP_HEADER"] == "X-Real-IP"
+    # nginx lets through a little more, so that the site's own page answers.
+    megabytes = int(re.search(r"client_max_body_size (\d+)m;", nginx)[1])
+    assert megabytes * 2**20 > settings.MAX_REQUEST_BYTES
+    # The addresses that are secrets, as allauth builds them.
+    from django.urls import reverse
+
+    pattern = re.search(r'"~(\^/accounts/.+?/)" "/accounts/\(secret link\)"', nginx)[1]
+    for address in (
+        reverse("account_reset_password_from_key", kwargs={"uidb36": "1", "key": "a-b"}),
+        reverse("account_confirm_email", args=["key"]),
+        reverse("google_callback"),
+    ):
+        assert re.match(pattern, address), address
+
+
+def test_git_knows_every_example():
+    """`.gitignore` hides files named *.env: the server would never get them."""
+    found = [p.relative_to(ROOT).as_posix() for p in (ROOT / "deploy").rglob("*") if p.is_file()]
+    hidden = subprocess.run(["git", "check-ignore", *found], cwd=ROOT, capture_output=True)
+    assert len(found) > 10 and hidden.stdout == b""
+
+
+def test_the_scripts_have_linux_line_endings():
+    for path in (ROOT / "deploy").rglob("*"):
+        if path.is_file():
+            assert b"\r" not in path.read_bytes(), path.name

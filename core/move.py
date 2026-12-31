@@ -5,16 +5,22 @@ replaced in one transaction, with the ids, dates and deleted rows of the source,
 value is then read back and compared before anything is kept.
 """
 
+import os
+import secrets
+import subprocess
+import sys
+import tempfile
 from collections.abc import Iterator
 from pathlib import Path
 
 from django.apps import apps
+from django.conf import settings
 from django.core.management.color import no_style
-from django.db import Error, connections, transaction
+from django.db import DEFAULT_DB_ALIAS, Error, connections, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.db.migrations.recorder import MigrationRecorder
 
-from .logs import describe
+from .logs import clean, describe
 from .pgtools import without_rows
 
 SOURCE, TARGET = "move_source", "move_target"
@@ -174,8 +180,10 @@ def move(source: str, target: str) -> int:
     _check_versions(source, target)
     _check_owner(target)
     into = connections[target]
+    # A caller that holds a transaction has chosen its moment already (core/pgtools.py).
+    choose = connections[source].vendor == "postgresql" and not connections[source].in_atomic_block
     with transaction.atomic(using=source), transaction.atomic(using=target):
-        if connections[source].vendor == "postgresql":  # one moment for all tables
+        if choose:  # one moment for all tables
             with connections[source].cursor() as cursor:
                 cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         _check_fresh(target)
@@ -187,3 +195,42 @@ def move(source: str, target: str) -> int:
                 cursor.execute(statement)
         into.check_constraints()
         return compare(source, target)
+
+
+# --- a new SQLite file --------------------------------------------------------------------------
+
+
+def new_sqlite(file: Path) -> None:
+    """An SQLite file as a fresh `migrate` leaves it. In a process of its own: our migrations
+    write to the default database, which here is the one we must only read."""
+    keep = {n: v for n, v in os.environ.items() if n.upper() in ("PATH", "SYSTEMROOT")}
+    file.touch(mode=0o600)
+    with tempfile.TemporaryDirectory() as work:
+        env = keep | {
+            "SITE_ENV": "local",
+            "SECRET_KEY": secrets.token_urlsafe(50),
+            "DATABASE_URL": f"sqlite:///{file.as_posix()}",
+            "VAR_DIR": work,
+            "ALLOWED_HOSTS": "localhost",
+            "PYTHONUTF8": "1",
+        }
+        for command in ("migrate", "createcachetable"):
+            done = subprocess.run(
+                [sys.executable, str(settings.BASE_DIR / "manage.py"), command, "-v", "0"],
+                cwd=settings.BASE_DIR,
+                env=env,
+                capture_output=True,
+                encoding="utf-8",
+            )
+            if done.returncode:
+                last = (done.stderr.strip().splitlines() or ["no message"])[-1]
+                raise MoveError(f"{command} failed on the new file: {clean(last)}")
+
+
+def fill_sqlite(file: Path) -> int:
+    """Everything in the site's database into a file that `new_sqlite` made."""
+    connect(TARGET, sqlite(file, read_only=False))
+    try:
+        return move(DEFAULT_DB_ALIAS, TARGET)
+    finally:
+        disconnect(TARGET)

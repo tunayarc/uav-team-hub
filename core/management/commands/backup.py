@@ -30,11 +30,16 @@ class Command(BaseCommand):
         self.stdout.write(f"{made.path} ({size:.1f} MB)")
         self.stdout.write(f"The database and {made.files} uploaded files, read back and verified.")
         self.stdout.write(f"SHA-256: {made.sha256}")
+        for name in made.missing:
+            self.stderr.write(f"File missing: {name}")
+        if made.no_copy:
+            raise CommandError(
+                f"The archive is kept, but it has no SQLite copy: {made.no_copy} It can only be "
+                "restored with PostgreSQL. No old archive was removed."
+            )
         for name in made.removed:
             self.stdout.write(f"Removed the old archive {name}")
         if made.missing:
-            for name in made.missing:
-                self.stderr.write(f"File missing: {name}")
             raise CommandError(
                 f"The archive is kept, but {len(made.missing)} files that the database names "
                 "were already missing. No old archive was removed."

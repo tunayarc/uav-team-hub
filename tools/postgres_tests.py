@@ -64,7 +64,9 @@ class Server:
         # Speed instead of safety against a power cut: this data is thrown away.
         options = (
             f"-p {self.port} -c listen_addresses=127.0.0.1 -c max_connections=200 "
-            "-c fsync=off -c synchronous_commit=off -c full_page_writes=off"
+            "-c fsync=off -c synchronous_commit=off -c full_page_writes=off "
+            # Its workers belong to the administrator: no other user can drop a database they visit.
+            "-c autovacuum=off"
         )
         if os.name != "nt":
             options += f" -c unix_socket_directories={self.folder}"

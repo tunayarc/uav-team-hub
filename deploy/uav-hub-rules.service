@@ -1,0 +1,18 @@
+# EXAMPLE. Runs every rule check again; before the nightly backup. It writes audit events, so it
+# runs as the site's user.
+[Unit]
+Description=UAV Team Hub, rule checks
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=uavhub
+Group=uavhub
+UMask=0027
+WorkingDirectory=/opt/uav-hub/code
+EnvironmentFile=/etc/uav-hub/site.env
+ExecStart=/opt/uav-hub/venv/bin/python manage.py check_rules
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

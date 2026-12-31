@@ -43,6 +43,10 @@ def test_a_round_trip_gives_the_same_site(archive, live, media, tmp_path, exists
     assert (dump(folder / "db.sqlite3"), tree(folder / "media")) == before
     assert (dump(live), tree(media)) == before  # the live site is as it was
     assert any("Kanat ölçüsü: ığüşöç İ" in line for line in before[0]) and len(before[1]) == 2
+    if os.name == "posix":  # the site writes them, and the backup's user reads as its group
+        modes = {p.is_dir(): p.stat().st_mode & 0o777 for p in (folder / "media").rglob("*")}
+        assert modes == {True: 0o750, False: 0o640}
+        assert (folder / "media").stat().st_mode & 0o777 == 0o750
     # The two lines for .env lead to the restored site.
     lines = dict(line.split("=", 1) for line in said.splitlines() if "=" in line)
     assert Path(environ.Env.db_url_config(lines["DATABASE_URL"])["NAME"]) == folder / "db.sqlite3"
@@ -141,8 +145,8 @@ def test_an_sqlite_archive_needs_no_database(archive, tmp_path):
 
 @pytest.mark.skipif(connection.vendor == "postgresql", reason="about other databases")
 def test_a_postgresql_archive_needs_postgresql():
-    with pytest.raises(backup.BackupError, match="names another kind of database"):
-        backup._needs({"format": 2}, "uavhub_new")
+    with pytest.raises(backup.BackupError, match="names another kind of "):
+        backup._needs({"format": 2, "files": {"database.dump": {}}}, None)
 
 
 def test_it_works_with_no_database_at_all(archive, tmp_path):

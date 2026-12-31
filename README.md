@@ -11,7 +11,7 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 
 ## For the people who deploy the site
 
-**This version is for your own computer only. Do not put it on a server yet:** the guide for that is still being written, and it will be `docs/DEPLOY.md`. Until then, run the site locally ([Run it locally](#run-it-locally)) and look around. The plan is [`docs/plans/milestone-7.md`](docs/plans/milestone-7.md).
+**This version is for your own computer only. Do not put it on a server yet:** the guide is [`docs/DEPLOY.md`](docs/DEPLOY.md), but its commands still have to pass a rehearsal on Linux. The first version for a server is the first one that [`docs/RELEASES.md`](docs/RELEASES.md) marks as released. Until then, run the site locally ([Run it locally](#run-it-locally)), look around, and read the guide.
 
 Four questions decide how the guide and some of the code look. We go on with the assumptions; tell Tunay if one is wrong, and we change that part.
 
@@ -212,7 +212,7 @@ It is safe while the site is running. One run writes one `uav-hub-<date and time
 4. `python manage.py migrate`, `python manage.py createcachetable`, `python manage.py check_rules`, then `python manage.py sweep_media`, which only reports: it should find no missing file.
 5. Start the site, sign in, and look at the newest log entries and a photo. What was entered after the backup is not there.
 
-**On PostgreSQL** (a server) the same two commands use `pg_dump` and `pg_restore`; `POSTGRESQL_BIN` names their folder if the PATH does not.
+**On PostgreSQL** (a server) the same two commands use `pg_dump` and `pg_restore`; `POSTGRESQL_BIN` names their folder if the PATH does not. The archive also holds an SQLite copy, so the same `restore_backup --to` opens it on a computer without PostgreSQL ([`docs/DEPLOY.md`](docs/DEPLOY.md), chapter 9).
 
 - The user who makes the backups sets `COMMANDS_ONLY=True` and gets none of the site's secrets: `.env.example` says what is left.
 - A restore needs a new, empty database (the end of `deploy/postgresql.sql`) and runs as the owner of the tables: `restore_backup <the .zip> --to <a new folder> --database <its name>`. Only restore archives this site made itself: a PostgreSQL archive can run SQL.

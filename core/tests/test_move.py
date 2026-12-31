@@ -8,8 +8,6 @@ import io
 import os
 import shutil
 import sqlite3
-import subprocess
-import sys
 import uuid
 from contextlib import closing
 from pathlib import Path
@@ -19,7 +17,6 @@ import pytest
 from django.conf import settings
 from django.core.management import CommandError, call_command
 from django.db import connection, connections
-from django.db.backends.base.base import BaseDatabaseWrapper
 
 from audit.models import AuditEvent
 from core import move
@@ -27,31 +24,11 @@ from core.backup import named_files
 from logbook import services as log
 from logbook.models import LogEntry, MeasurementType
 
+from .backup_site import migrate
+
 SITE = os.environ.get("TEST_SITE_USER", "")
 S, T = move.SOURCE, move.TARGET
 DATA = settings.BASE_DIR / "data"
-
-
-def migrate(url: str, var: Path) -> None:
-    """`migrate` and `createcachetable` on another database, as an admin runs them."""
-    env = os.environ | {"DATABASE_URL": url, "VAR_DIR": str(var), "SITE_ENV": "local"}
-    for command in ("migrate", "createcachetable"):
-        done = subprocess.run(
-            [sys.executable, "manage.py", command, "-v0"],
-            cwd=settings.BASE_DIR,
-            env=env,
-            capture_output=True,
-            encoding="utf-8",
-        )
-        assert done.returncode == 0, done.stderr
-
-
-@pytest.fixture(scope="module")
-def fresh(tmp_path_factory) -> Path:
-    """An SQLite file as a new `migrate` leaves it."""
-    folder = tmp_path_factory.mktemp("fresh")
-    migrate(f"sqlite:///{(folder / 'fresh.sqlite3').as_posix()}", folder)
-    return folder / "fresh.sqlite3"
 
 
 @pytest.fixture
@@ -71,20 +48,6 @@ def full(entry, member, admin_user, fresh):
     gone = log.create_entry(member, {"date": entry.date, "type": "issue", "title": "Silinen İş"})
     log.delete_entry(member, gone.pk, reason="yanlış")
     return entry
-
-
-@pytest.fixture
-def two_databases(db, monkeypatch):
-    """Django's tests refuse a database that joins later; let the two of the move in."""
-    guarded = BaseDatabaseWrapper.ensure_connection
-
-    def ensure(self):
-        if self.alias not in (S, T):
-            guarded(self)
-        elif self.connection is None:
-            self.connect()
-
-    monkeypatch.setattr(BaseDatabaseWrapper, "ensure_connection", ensure)
 
 
 # --- the rules, between two SQLite files --------------------------------------------------------

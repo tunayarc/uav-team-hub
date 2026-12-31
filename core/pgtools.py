@@ -7,6 +7,7 @@ a command line, where every user of the machine could read it.
 import os
 import shutil
 import subprocess
+from collections.abc import Callable
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
@@ -108,9 +109,10 @@ def size() -> int:
         return cursor.fetchone()[0]
 
 
-def dump(target: Path, path_columns: list[tuple[str, str]]) -> Dumped:
+def dump(target: Path, path_columns: list[tuple[str, str]], beside: Callable = None) -> Dumped:
     """The whole database in one file. The rows are counted at the same moment: `pg_dump`
-    uses the snapshot this transaction holds, whatever people save meanwhile."""
+    uses the snapshot this transaction holds, whatever people save meanwhile. `beside` runs
+    in the same transaction, so what it reads is from that moment too."""
     with transaction.atomic(durable=True), connection.cursor() as cursor:
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         cursor.execute("SELECT pg_export_snapshot(), current_setting('server_version')")
@@ -129,6 +131,8 @@ def dump(target: Path, path_columns: list[tuple[str, str]]) -> Dumped:
             f"--file={target}",
             f"--dbname={connection.settings_dict['NAME']}",
         )
+        if beside:
+            beside()
     _run("pg_restore", f"--file={os.devnull}", str(target))  # reads and unpacks all of it
     return found
 

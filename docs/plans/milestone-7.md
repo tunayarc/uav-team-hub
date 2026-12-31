@@ -39,13 +39,14 @@ Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tuna
 
 ## Backup, restore and `move_database`
 
-- **`backup`** uses `pg_dump`, in the same verified zip as today (D90), without sessions. It prints the archive's SHA-256. It ends with an error code when anything is wrong, so any monitoring can use it.
+- **`backup`** uses `pg_dump`, in the same verified zip as today (D90), without sessions. The zip also holds an SQLite copy from the same moment, so it opens on Tunay's laptop without PostgreSQL (D105). It prints the archive's SHA-256. It ends with an error code when anything is wrong, so any monitoring can use it.
 - **The archives are out of the site's reach. Must:**
   - The nightly job runs as its own Linux user, `uavhub-backup`; the site runs as `uavhub`. Both use the database user `uavhub`, because reading is all a backup needs.
   - `BACKUP_DIR` belongs to `uavhub-backup`, mode 0700, in a folder that belongs to root, outside the site's data folder. So the web process can neither read, change, rename nor delete an archive.
   - `uavhub-backup` is in the group `uavhub`, so it can read the uploads (files 0640, folders 0750) and not change them. The code belongs to root: a break-in through the site cannot change the program the job runs.
   - `check_rules` writes to the audit trail, so it stays with the user `uavhub`.
   - **The app checks it:** in production `BACKUP_DIR` must be set and lie outside the data folder, and the web process refuses to start when it could write there.
+- **After a restore the uploads belong to the user who ran it.** The command sets the modes (folders 0750, files 0640); the guide has the commands for owner and group and a proof, and the rehearsal runs both.
 - **`restore_backup`** loads into a new, empty database as `uavhub_owner`, never as PostgreSQL's administrator, compares the row counts, and prints the two settings that switch the site (D91). SQLite archives still work.
 - **`move_database`** copies SQLite to PostgreSQL in one transaction, and back. It keeps ids, dates and deleted rows, resets the id counters and compares every table value by value. It refuses a target that holds more than a fresh `migrate` puts there, and a source from another version of the code.
 - **Why the way back stays:** if the server is ever gone, the site runs again on a laptop, without PostgreSQL.
@@ -107,7 +108,7 @@ The whole database and all uploads are about 5 MB today. The archive holds e-mai
 - **Every night**, after `backup`, the job encrypts the new archive with the public key into a folder `outbox` that belongs to `uavhub-backup`. The last 14 stay there.
 - **Tunay's laptop fetches them**, the server never sends: an SFTP account that can only read, sees only `outbox`, and accepts only Tunay's SSH key. So a break-in on the server cannot reach the copies already fetched. Once a week is a must; a scheduled task on the laptop does it, and the guide has the command.
 - **Before the first use** both compare the public key and the server's fingerprint on a call, so nobody can put another key in between.
-- **Once a month** Tunay decrypts the newest copy and restores it on the laptop. A copy that was never opened is not a backup.
+- **Once a month** Tunay decrypts the newest copy and runs the site from it on the laptop, with SQLite. A copy that was never opened is not a backup. `tools/fetch_copies.ps1` fetches the copies, never overwrites one, and complains when the newest is old.
 - **If the server is lost:** Tunay decrypts and hands the archive over the way the first data went. The team leader's own restores do not need Tunay: the archives on the server are not encrypted, only locked away.
 
 ## Security: what the design still protects
@@ -157,9 +158,9 @@ Only those whose answer changes our code. **We do not wait for the answers:** co
 6. `backup` and `restore_backup` for PostgreSQL.
 7. `move_database` and the comparison.
 
-**Next, on the assumptions above:**
+**On the assumptions above:**
 
-8. `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
+8. *(done)* `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
 9. Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
 
 **After commit 9, as a separate task:** the full rewrite of README.md.

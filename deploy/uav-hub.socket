@@ -1,0 +1,12 @@
+# EXAMPLE. The only way to the site: a socket that only the web server's user can open.
+[Unit]
+Description=UAV Team Hub, socket
+
+[Socket]
+ListenStream=/run/uav-hub.sock
+# The user your web server runs as: www-data on Debian and Ubuntu, nginx on others.
+SocketUser=www-data
+SocketMode=0600
+
+[Install]
+WantedBy=sockets.target
