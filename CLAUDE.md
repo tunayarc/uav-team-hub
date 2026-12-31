@@ -96,6 +96,8 @@ python manage.py createsuperuser
 python manage.py runserver
 python manage.py backup                      # database and uploads into one verified archive (var/backups)
 python manage.py restore_backup <zip> --to <empty folder>   # never over the live data; steps in README
+python manage.py restore_backup <zip> --to <empty folder> --database <empty database>   # an archive from PostgreSQL
+python manage.py move_database --from <SQLite file> | --to <new SQLite file>   # DATABASE_URL names PostgreSQL; as the owner
 python manage.py export_log <clone> [--init] [--commit] [--push]   # the mirror for the paper; never this repository
 powershell -File tools/demo.ps1 [-LaptopOnly] [-Clean]   # the demo, on a copy (docs/DEMO.md)
 pytest

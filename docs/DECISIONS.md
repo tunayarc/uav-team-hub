@@ -840,3 +840,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
   - `SECRET_KEY` and `EMAIL_HOST_PASSWORD` are read as they are. django-environ takes a value that begins with `$` for another setting's name, and about 1 in 50 keys made with Django's own command begins like that: the site then said the key was not set.
 - **Why:** the user who makes the backups can read everything in them, but has no use for a key that signs links or a mail password. What it does not have, it cannot lose.
 - **Alternatives rejected:** a third database user (`uavhub` can already read all it needs, D102); a check that is skipped for the command called `backup` (it would skip for `migrate` in the web process's settings as well); dummy secrets in the job's settings (they look like real ones).
+
+## D104. `move_database` copies rows, not SQL, and compares every value (2026-12-31, Milestone 7b)
+
+- **Decision:**
+  - The models read the rows from one database and write them to the other in one transaction, exactly as they are: ids, dates, deleted rows. Then every value is read back and compared, and the id counters are set. Any difference undoes everything.
+  - The target must be as a fresh `migrate` leaves it. The rows `migrate` put there are replaced, its few audit events too: they are replaced by the real trail in the same transaction. This is the only place that empties the audit table; it needs the owner of the tables, and a database in use is refused.
+  - Both databases must have the same migrations. Sessions stay behind, so everybody signs in again.
+  - The way back writes a new SQLite file, so the site can run on a laptop without PostgreSQL.
+- **Good to know:** PostgreSQL stores JSON with its keys in an order of its own. The values are the same; no page or export depends on the order.
+- **Alternatives rejected:** `dumpdata` and `loaddata` (no comparison, and signals and "last changed" dates need care); pgloader (another program on the server, and it does not know our types).
