@@ -1,8 +1,8 @@
 # Milestone 7: a site somebody else can deploy (SPEC §12)
 
-Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tunay on 2026-12-31, with three additions: the archives are out of the site's reach, a real PostgreSQL from commit 5 on, and Tunay as the second person.** The team approved the site (D97). The team leader deploys and runs it himself, on his own VPS and address; we do not touch the server (D99). 7b is therefore a handover. The earlier plan, for a new Debian server of ours, is in git (`f4858dd`); `milestone-7-review.md` is its security review, and the section "Security" says what changed since.
+Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tunay on 2026-12-31, with three additions: the archives are out of the site's reach, a real PostgreSQL from commit 5 on, and Tunay as the second person.** The team approved the site (D97). The team leader, who owns the VPS, and one more computer engineering student deploy it and look after it; both have access to the server, and we do not touch it (D99). 7b is therefore a handover. The earlier plan, for a new Debian server of ours, is in git (`f4858dd`); `milestone-7-review.md` is its security review, and the section "Security" says what changed since.
 
-**Goal:** he can deploy, update, back up and restore the site with `docs/DEPLOY.md` alone, without asking us.
+**Goal:** these two can deploy, update, back up and restore the site with `docs/DEPLOY.md` alone, without asking us. Where this plan says "the team leader" or "he" about work on the server, it means either of them.
 
 ## What stays ours, and what is his
 
@@ -33,7 +33,8 @@ Status: **7a (the demo) is done, 2026-12-30. 7b was revised and approved by Tuna
 - **Version 14 or newer**, the oldest that Django 5.2 accepts. His existing PostgreSQL is fine: we need one database and two users, and no setting that touches his other databases.
 - **Two database users instead of three:** `uavhub_owner` owns the tables, migrates and restores; `uavhub` runs the site and reads for the backup. The third would have needed `pg_read_all_data`, which on a shared PostgreSQL can reach his other databases too. What protects the archives is a separate *Linux* user (next section).
 - **`db_privileges`** gives `uavhub` its rights after every migration, from an explicit list: on audit events only read and add. `--check` reports any right too many or too few.
-- **Sign-in to the database** by password or by Linux user, as he likes: it is part of `DATABASE_URL`.
+- **Sign-in to the database** by password (recommended) or by Linux user; it is part of `DATABASE_URL`. The Linux user `uavhub-backup` has no database user of that name, so a sign-in by Linux user needs a map in `pg_ident.conf`; `deploy/postgresql.sql` has the lines. The password is tested on this laptop, the map in the rehearsal of commit 9.
+- **The jobs get no secrets of the site.** With `COMMANDS_ONLY=True` a command needs only `SITE_ENV`, `DATABASE_URL`, `VAR_DIR`, `BACKUP_DIR` and `MEDIA_ROOT` if the site sets it. The web process refuses to start with it (D103).
 - **PostgreSQL's log** can hold row values when a statement fails. The example turns that off for our two users only, not for the machine.
 
 ## Backup, restore and `move_database`
@@ -102,7 +103,7 @@ The whole database and all uploads are about 5 MB today. The archive holds e-mai
 
 ## The off-site copy, with Tunay
 
-- **The key pair is made on Tunay's laptop** with `age`. Only the public half goes to the server. The private half never leaves Tunay: one copy on the laptop, one in a password manager or on paper in another place. Nobody else gets it, the team leader included.
+- **The key pair is made on Tunay's laptop** with `age`. Only the public half goes to the server. The private half never leaves Tunay: one copy on the laptop, one in a password manager or on paper in another place. Nobody else gets it, neither the team leader nor the other student.
 - **Every night**, after `backup`, the job encrypts the new archive with the public key into a folder `outbox` that belongs to `uavhub-backup`. The last 14 stay there.
 - **Tunay's laptop fetches them**, the server never sends: an SFTP account that can only read, sees only `outbox`, and accepts only Tunay's SSH key. So a break-in on the server cannot reach the copies already fetched. Once a week is a must; a scheduled task on the laptop does it, and the guide has the command.
 - **Before the first use** both compare the public key and the server's fingerprint on a call, so nobody can put another key in between.
@@ -112,8 +113,8 @@ The whole database and all uploads are about 5 MB today. The archive holds e-mai
 ## Security: what the design still protects
 
 - **Still protected:** against outsiders; against a member or an app admin who wants to change history through the site; against a bug in the app, because its database user cannot change or delete audit events; against a lost off-site copy, because it is encrypted.
-- **Not protected:** the team leader has root. He can read everything and change everything, the audit table too. No setting changes that; it is a matter of trust, and the team should know it. The same goes for anybody who breaks into the machine through another of its sites and becomes root.
-- **What helps:** Tunay is the second person, with the encrypted copies and their only key. They are evidence against a changed history, and the way out if the team leader leaves or the server is lost.
+- **Not protected:** the team leader and the other student have access to the server. Whoever has root there can read everything and change everything, the audit table too. No setting changes that; it is a matter of trust, and the team should know it. The same goes for anybody who breaks into the machine through another of its sites and becomes root.
+- **What helps:** Tunay is the second person, with the encrypted copies and their only key. They are evidence against a changed history, and the way out if the people who run the server leave or the server is lost.
 - **A break-in through the web process** reaches the live data and the uploads, not the archives.
 - **When we would advise a VPS of its own:** other people have root or `sudo` there; the machine runs sites that are not kept up to date; its system gets no more security updates; or our app cannot get its own Linux user and database users. The guide says so as a suggestion.
 - **Changed since the review:** findings 12 (B2) and 14 (`pg_read_all_data`) no longer apply; 7, 8, 17 and 20 become musts or examples in the guide; the rest stays as taken.
@@ -137,9 +138,9 @@ The whole database and all uploads are about 5 MB today. The archive holds e-mai
 - A password reset arrives at a METU address. Google sign-in works. Six photos can be uploaded at once.
 - The machine restarts and the site comes back. The nightly job has run, and its archive can be restored.
 
-## Questions for the team leader
+## Questions for the two who deploy
 
-Only those whose answer changes our code. We build on the assumption until he answers.
+Only those whose answer changes our code. **We do not wait for the answers:** commits 8 and 9 use the assumptions, and if an answer differs later, we change that part. The questions are in README.md, where both see them.
 
 1. **Does the site get a host name of its own**, like `uav.example.org`, not a path like `example.org/uav`? *Assumed: its own. A path means changes to addresses and cookies.*
 2. **Does he run it directly on Linux, or in containers?** *Assumed: directly. Containers mean a Dockerfile, an image with `pg_dump`, and another rehearsal.*
@@ -148,7 +149,7 @@ Only those whose answer changes our code. We build on the assumption until he an
 
 ## Commits
 
-**Approved, before he answers** (3 to 5 first, then Tunay's review, then 6 and 7):
+**Done** (3 to 5, Tunay's review, then 6 and 7):
 
 3. Production settings, start-up checks, CSP, static file names, logs, the split requirements.
 4. The real address, the write limit and the size limit.
@@ -156,12 +157,14 @@ Only those whose answer changes our code. We build on the assumption until he an
 6. `backup` and `restore_backup` for PostgreSQL.
 7. `move_database` and the comparison.
 
-**Wait for his answers 1 to 4:**
+**Next, on the assumptions above:**
 
 8. `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
 9. Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
 
-**Then, not by us:** his trial, our corrections, the move of the real data.
+**After commit 9, as a separate task:** the full rewrite of README.md.
+
+**Then, not by us:** the trial on the server, our corrections, the move of the real data.
 
 ## Tests
 

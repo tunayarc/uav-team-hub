@@ -783,18 +783,18 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Effect on the site:** none in the code. The rulebook (D69), the score formulas (D80) and the project name are already those of the fixed-wing category. Nothing is built for SİHA or VTOL.
 - **The team's reasons** belong in the project log, as a Decision entry that Tunay adds himself.
 
-## D99. The team leader deploys and runs the site; Milestone 7b is a handover (2026-12-31, PO decision; changes the plan of 2026-12-30)
+## D99. Two teammates deploy and run the site; Milestone 7b is a handover (2026-12-31, PO decision; changes the plan of 2026-12-30)
 
 - **Decision:**
-  - The site runs on the team leader's own VPS, with his own or a university address. We do not touch the server. System, web server, mail service and off-site backup are his choice.
-  - We prepare the app so that he can deploy it safely with `docs/DEPLOY.md` alone. The guide separates musts from suggestions; the files in `deploy/` are examples.
+  - Two computer engineering students deploy the site and look after it: the team leader, who owns the VPS, and one more. Both have access to the server. The address is their own or the university's. We do not touch the server. System, web server, mail service and off-site backup are their choice.
+  - We prepare the app so that they can deploy it safely with `docs/DEPLOY.md` alone. The guide separates musts from suggestions; the files in `deploy/` are examples.
   - What makes the site safe sits in the app wherever possible, not in the server's configuration: the start-up checks, the CSP, the limits, the rights on the audit table.
-  - The real database reaches him over SFTP, or encrypted and by hand; never through git or a chat app. Secrets are created on the server.
+  - The real database reaches them over SFTP, or encrypted and by hand; never through git or a chat app. Secrets are created on the server.
   - The nightly backup runs as a Linux user of its own, so a break-in through the web process cannot read, change or delete the archives. The guide makes it a must, and the app refuses to start when it could write there.
   - `gunicorn` and `psycopg` are approved as dependencies. We open no Backblaze account and do not install WSL2 for now.
-- **Why:** he has the server and the experience. An app that refuses to start with an unsafe setting protects the team whatever server it runs on.
-- **What it costs:** he has root, so he can read and change everything, the audit table too (D17 protects against the app and its users, not against him). The remedy is a second person with an encrypted copy: **Tunay** fetches it from the server and keeps the only private key; the team leader never gets it.
-- **Alternatives rejected:** a new Debian server of our own (the plan of 2026-12-30: a machine for us to pay for and look after); deploying on his server ourselves (it hosts other things of his).
+- **Why:** they have the server and the experience. An app that refuses to start with an unsafe setting protects the team whatever server it runs on.
+- **What it costs:** whoever has root there can read and change everything, the audit table too (D17 protects against the app and its users, not against the people who run the server). The remedy is a second person with an encrypted copy: **Tunay** fetches it from the server and keeps the only private key; neither of the two gets it.
+- **Alternatives rejected:** a new Debian server of our own (the plan of 2026-12-30: a machine for us to pay for and look after); deploying on that server ourselves (it hosts other things of the team leader's).
 
 ## D100. The site refuses to start with unsafe settings (2026-12-31, Milestone 7b)
 
