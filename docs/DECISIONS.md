@@ -809,3 +809,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** somebody else sets up the server (D99). A site that starts with a hole in it looks the same as a safe one.
 - **What it costs:** an error without its text takes longer to understand. The time, the place and the kind are there, and the same case can be repeated on a laptop.
 - **Alternatives rejected:** warnings in the log (nobody reads them on a working site); django-csp (a dependency for one fixed header; Django 6 has it built in); masking only e-mail addresses in the error text (typed text can hold anything).
+
+## D101. The visitor's address and the limits on requests (2026-12-31, Milestone 7b; settles D9 and D20)
+
+- **Decision:**
+  - `CLIENT_IP_HEADER` names one header, and it must hold exactly one address. `core/address.py` reads it for the audit trail and for allauth's limits alike. Without the setting, as on a laptop, only the connection's own address counts.
+  - On a server a request without a readable address gets an error page, and the log says what to set.
+  - 60 writes a minute per user, 10 of them with a body over 100 KB. The log's form is always sent as one that may hold files, so the size tells an upload from text. Somebody not signed in may send 1 MB, everybody else 41 MB. All of this is decided before the body is read.
+  - The counter table may hold 100,000 rows: with Django's 300, a flood of failed sign-ins could push out the counters that should stop it.
+- **Why:** a list of addresses (`X-Forwarded-For`) needs to know how many proxies to trust, and a wrong number lets a visitor write the audit trail's address. One address, set by the web server, cannot be misread.
+- **Alternatives rejected:** counting proxies; leaving the size limit to the web server (somebody else configures it); django-ratelimit (it refuses our database cache).

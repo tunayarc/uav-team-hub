@@ -39,6 +39,22 @@ TOO_MANY = ErrorPage(
     "Too many tries",
     "Wait five minutes, then try again.",
 )
+TOO_FAST = ErrorPage(
+    429,
+    "Too many saves in one minute",
+    "Nothing was saved this time. Wait a minute, go back and send the form again.",
+)
+TOO_LARGE = ErrorPage(
+    413,
+    "This is too much for one upload",
+    "Nothing was saved. Go back and add fewer photos at a time, 40 MB at most.",
+)
+NOT_SET_UP = ErrorPage(
+    500,
+    "The site is not set up correctly",
+    "Nothing you did is wrong. Tell the person who runs the server: the site's log says what "
+    "is missing.",
+)
 SERVER_ERROR = ErrorPage(
     500,
     "The site made a mistake",
@@ -70,6 +86,18 @@ def not_found(request, exception=None):
 
 def too_many(request):
     return _page(TOO_MANY)
+
+
+def too_fast(request):
+    return _page(TOO_FAST)
+
+
+def too_large(request):
+    return _page(TOO_LARGE)
+
+
+def not_set_up(request):
+    return _page(NOT_SET_UP)
 
 
 def server_error(request):

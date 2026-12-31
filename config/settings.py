@@ -69,10 +69,12 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "core.csp.ContentSecurityPolicy",
+    "core.limits.RequestGuard",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "core.limits.WriteLimits",
     # Every page needs a signed-in, approved user unless its view is marked
     # login_not_required (allauth's sign-in pages, "awaiting approval").
     "django.contrib.auth.middleware.LoginRequiredMiddleware",
@@ -164,6 +166,7 @@ FILE_UPLOAD_DIRECTORY_PERMISSIONS = 0o750
 DATA_UPLOAD_MAX_NUMBER_FILES = 6  # files in one request
 IMAGE_MAX_BYTES = 15 * 1024 * 1024  # one photo, checked before it is decoded
 IMAGE_MAX_REQUEST_BYTES = 40 * 1024 * 1024  # all photos of one request
+MAX_REQUEST_BYTES = IMAGE_MAX_REQUEST_BYTES + 1024 * 1024  # refused before it is read
 IMAGE_MAX_PIXELS = 25_000_000  # width x height, checked before the pixels are decoded
 DOCUMENT_MAX_BYTES = 20 * 1024 * 1024  # one datasheet PDF, checked before it is read
 
@@ -178,8 +181,14 @@ CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.db.DatabaseCache",
         "LOCATION": "django_cache",
+        # Django keeps only 300 rows by default and then drops some, whatever their age: a
+        # flood of failed sign-ins would push out the counters that should stop it.
+        "OPTIONS": {"MAX_ENTRIES": 100_000},
     }
 }
+
+# Behind a web server: the header in which it passes on the visitor's address (core/address.py).
+CLIENT_IP_HEADER = env.str("CLIENT_IP_HEADER", default="")
 
 # --- Accounts and sign-in (SPEC 2; DECISIONS D2-D7, D16-D24) ---
 
@@ -257,6 +266,9 @@ ACCOUNT_RATE_LIMITS = {
     "reset_password_from_key": "20/h/ip",
     "confirm_email": "1/3m/key",
     "change_password": "5/m/user",
+    # Ours (core/limits.py): every request that changes something, and the large ones.
+    "write": "60/m/user",
+    "upload": "10/m/user",
 }
 
 # Google sign-in: shown only when both credentials are set in the environment.

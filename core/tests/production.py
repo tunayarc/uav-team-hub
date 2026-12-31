@@ -18,6 +18,7 @@ def good_env(root) -> dict[str, str]:
         "DATABASE_URL": "postgres://uavhub:s3cr%40t@localhost:5432/uavhub",
         "VAR_DIR": str(root / "var"),
         "BACKUP_DIR": str(root / "backups"),
+        "CLIENT_IP_HEADER": "X-Real-IP",
         "EMAIL_HOST": "smtp.example.org",
         "EMAIL_HOST_USER": "uav",
         "EMAIL_HOST_PASSWORD": "mail-s3cret",

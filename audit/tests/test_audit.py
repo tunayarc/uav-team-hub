@@ -7,7 +7,8 @@ from django.test import RequestFactory
 from audit.actions import Action
 from audit.admin import AuditEventAdmin
 from audit.models import AppendOnlyError, AuditEvent
-from audit.services import AuditUsageError, client_ip, record
+from audit.services import AuditUsageError, record
+from core.address import client_ip
 
 
 def _record(user, **kwargs):

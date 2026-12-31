@@ -5,6 +5,7 @@ names the setting and what to do; it never shows a secret value.
 """
 
 import ipaddress
+import re
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -37,6 +38,7 @@ FROM_FILE = (
 # Django's own measure for a secret key (security.W009).
 SECRET_KEY_LENGTH = 50
 SECRET_KEY_LETTERS = 5
+HEADER_NAME = re.compile(r"[A-Za-z][A-Za-z0-9-]*")
 NO_REAL_MAIL = ("console", "dummy", "filebased", "locmem")
 
 
@@ -160,6 +162,11 @@ def production_problem(values: dict, given: set[str]) -> str | None:
         )
     if problem := _folders(values, given) or _mail(values):
         return problem
+    if not HEADER_NAME.fullmatch(values["CLIENT_IP_HEADER"]):
+        return (
+            "CLIENT_IP_HEADER is not set: the name of the header in which the web server passes "
+            "on the visitor's address, e.g. X-Real-IP."
+        )
     sender = values["DEFAULT_FROM_EMAIL"]
     if "@" not in sender or "@localhost" in sender:
         return "DEFAULT_FROM_EMAIL is not set: the sender of the site's mail, on your domain."

@@ -1,11 +1,11 @@
 """Writing audit events. Every service that changes data calls `record()` inside
 the same `transaction.atomic()` block as the change (SPEC 3)."""
 
-import ipaddress
-
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.utils import timezone
+
+from core.address import client_ip
 
 from .actions import REASON_REQUIRED, Action
 from .models import AuditEvent
@@ -23,17 +23,6 @@ def target_ref(target: models.Model | tuple[str, str]) -> tuple[str, str]:
     if target.pk is None:
         raise AuditUsageError("Save the target before auditing it.")
     return target._meta.label_lower, str(target.pk)
-
-
-def client_ip(request) -> str | None:
-    """The connecting address (REMOTE_ADDR). Proxy headers are not trusted (D9)."""
-    if request is None:
-        return None
-    value = request.META.get("REMOTE_ADDR", "")
-    try:
-        return str(ipaddress.ip_address(value))
-    except ValueError:
-        return None
 
 
 def record(
