@@ -160,6 +160,41 @@ def test_a_job_needs_no_secret_of_the_site(tmp_path):
     assert run(_job_env(tmp_path), "manage.py", "check").returncode == 0
 
 
+@pytest.mark.parametrize(
+    ("closed", "command"),
+    [
+        # uavhub-owner enters neither the site's folder nor the archives.
+        (("var", "backups"), ("check",)),
+        (("var", "backups"), ("collectstatic", "--noinput", "-v0")),
+        # uavhub-backup reads the site's folder, but not what the owner unpacks.
+        (("restore",), ("check",)),
+    ],
+)
+def test_a_job_runs_without_the_folders_it_may_not_enter(tmp_path, closed, command):
+    for name in closed:
+        (tmp_path / name).mkdir()
+    env = _job_env(tmp_path) | {"STATIC_ROOT": str(tmp_path / "static")}
+    shut = ";".join(str(tmp_path / name) for name in closed)
+    done = run(env, "core/tests/closed.py", shut, "manage.py", *command)
+    assert done.returncode == 0, done.stderr
+
+
+def test_the_closed_folders_of_these_tests_are_closed(tmp_path):
+    """The test above proves nothing if the site's folder is open after all."""
+    (tmp_path / "var").mkdir()
+    ask = tmp_path / "ask.py"
+    ask.write_text(
+        "import os, sys\nfrom pathlib import Path\n"
+        "for look in (Path.is_dir, Path.is_file, Path.exists, Path.mkdir, os.listdir, open):\n"
+        "    try: look(Path(sys.argv[1]) / 'tmp')\n"
+        "    except PermissionError: print('refused')\n",
+        "utf-8",
+    )
+    folder = str(tmp_path / "var")
+    done = run({}, "core/tests/closed.py", folder, str(ask), folder)
+    assert done.stdout.split() == ["refused"] * 6, done.stderr
+
+
 @pytest.mark.parametrize("name", ["DATABASE_URL", "VAR_DIR", "BACKUP_DIR"])
 def test_a_job_is_checked_for_what_it_uses(tmp_path, name):
     env = _job_env(tmp_path)

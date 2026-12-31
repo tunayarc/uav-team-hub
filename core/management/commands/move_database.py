@@ -7,7 +7,7 @@ from django.db import DEFAULT_DB_ALIAS, connections
 
 from core import move
 from core.backup import check_database, check_target
-from core.pgtools import BackupError
+from core.pgtools import BackupError, check_readable, refused
 
 
 class Command(BaseCommand):
@@ -29,14 +29,15 @@ class Command(BaseCommand):
             rows = self._fill(Path(source)) if source else self._write(Path(target))
         except (move.MoveError, BackupError) as error:
             raise CommandError(str(error)) from error
+        except OSError as error:
+            raise CommandError(refused(error)) from error
         self.stdout.write(f"{rows} rows moved, and every value compared.")
         if source:
             self.stdout.write("Next: check_rules, then start the site and look at it.")
         self.stdout.write("Everybody signs in again.")
 
     def _fill(self, file: Path) -> int:
-        if not file.is_file():
-            raise move.MoveError(f"There is no file {file}.")
+        check_readable(file)
         check_database(file)
         move.connect(move.SOURCE, move.sqlite(file, read_only=True))
         try:

@@ -32,7 +32,9 @@ guide() {
     found == 2' docs/DEPLOY.md)
   [[ -n $block ]] || { echo "DEPLOY.md has no block '$1'." >&2; exit 1; }
   echo "::group::DEPLOY.md, $1"
-  (cd /; bash -euo pipefail -c "$block")
+  # From a home folder that no other user may enter, as on a real server.
+  install -d -m 700 "$work/home"
+  (cd "$work/home"; bash -euo pipefail -c "$block")
   echo "::endgroup::"
 }
 

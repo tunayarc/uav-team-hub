@@ -4,6 +4,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
 from core.backup import BackupError, restore
+from core.pgtools import refused
 
 
 class Command(BaseCommand):
@@ -26,6 +27,8 @@ class Command(BaseCommand):
             done = restore(archive, to, database)
         except BackupError as error:
             raise CommandError(str(error)) from error
+        except OSError as error:
+            raise CommandError(refused(error)) from error
         self.stdout.write(f"Restored the backup of {done.created_at} and checked it:")
         self.stdout.write(f"the database and {done.files} uploaded files.")
         if done.code_commit:

@@ -483,6 +483,7 @@ Prove it:
 
 <!-- run: uploads-proof -->
 ```bash
+cd /
 sudo -u uavhub sh -c 'touch /srv/uav-hub/var/media/.try && rm /srv/uav-hub/var/media/.try' && echo "ok: the site can write"
 unreadable=$(sudo -u uavhub-backup find /srv/uav-hub/var/media ! -readable | wc -l)
 test "$unreadable" = 0 && echo "ok: the backup can read everything"

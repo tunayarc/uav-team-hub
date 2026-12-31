@@ -15,7 +15,7 @@ from django.utils import timezone
 from accounts.models import Role
 from rules import confirmations, importer, services, status
 from rules.audit_display import describe_rules
-from rules.models import Alert, CheckState, Confirmation, Outcome, RulebookVersion
+from rules.models import Alert, CheckState, Confirmation, Outcome
 
 
 @pytest.fixture
@@ -270,8 +270,9 @@ def test_an_automatic_rule_cannot_be_confirmed(member_client, member, rulebook):
 def test_a_confirmation_older_than_the_activation_does_not_count(rulebook, member):
     rule = rulebook.rules.get(code="team-size")
     old = confirmations.confirm(member, rule.pk, "Before")
-    RulebookVersion.objects.filter(pk=rulebook.pk).update(activated_at=timezone.now())
-    rulebook.refresh_from_db()
+    # Set, not measured: two moments in a row can be the same on a slow clock.
+    before = rulebook.activated_at - timedelta(seconds=1)
+    type(old)._base_manager.filter(pk=old.pk).update(confirmed_at=before)
     assert views_of(rulebook)["team-size"].label == "Not checked"
 
     new = confirmations.confirm(member, rule.pk, "After")

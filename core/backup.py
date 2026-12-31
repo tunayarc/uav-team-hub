@@ -452,8 +452,7 @@ def restore(path: Path, folder: Path, database: str | None = None) -> Restored:
 
     The site goes on using its own database until its settings name the new one."""
     path, folder = Path(path), check_target(folder)
-    if not path.is_file():
-        raise BackupError(f"There is no archive at {path}.")
+    pgtools.check_readable(path)
     if folder.exists() and any(folder.iterdir()):
         raise BackupError(f"{folder} is not empty. Choose a new folder: nothing is overwritten.")
     manifest = verify(path)

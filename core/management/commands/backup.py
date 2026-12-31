@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from core.backup import KEEP, KEEP_MONTHS, BackupError, create
+from core.pgtools import refused
 
 
 class Command(BaseCommand):
@@ -26,6 +27,8 @@ class Command(BaseCommand):
             made = create(to or settings.BACKUP_DIR, keep=keep, months=keep_months)
         except BackupError as error:
             raise CommandError(str(error)) from error
+        except OSError as error:
+            raise CommandError(refused(error)) from error
         size = made.path.stat().st_size / 2**20
         self.stdout.write(f"{made.path} ({size:.1f} MB)")
         self.stdout.write(f"The database and {made.files} uploaded files, read back and verified.")

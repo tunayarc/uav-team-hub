@@ -872,3 +872,13 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** a guide that nobody has run is a guess, and a rehearsal with commands of its own proves only itself.
 - **Not proven by it:** the certificate, DNS, the real mail service, Google sign-in, other systems than Ubuntu 24.04, and an update with a migration.
 - **Alternatives rejected:** WSL2 (a big change to Tunay's laptop, D99); containers (no systemd, so the services and the walls between users would not be tested).
+
+## D107. A job touches no folder its user may not enter (2026-12-31, found by the first rehearsal; extends D99)
+
+- **Found:** on Python 3.12 the first `migrate` as `uavhub-owner` stopped with `PermissionError`. Django's check of `FILE_UPLOAD_TEMP_DIR` asks `Path.is_dir()` about a folder inside the site's own (0750). Up to Python 3.13 that call raises when the folder above is closed; since 3.14 it says False. Silencing `files.E001` hides only the answer: the check still runs.
+- **Decision:**
+  - With `COMMANDS_ONLY`, `FILE_UPLOAD_TEMP_DIR` is None, Django's own value for "not set". A job gets no uploads. `uavhub-owner` gets no access to the site's folder.
+  - `backup`, `restore_backup` and `move_database` turn every refused file or folder into one sentence, and open the file they are given instead of asking whether it is there.
+  - `core/tests/closed.py` runs a command with chosen folders closed and with the behaviour of Python 3.12, so the tests find this on any system and Python.
+  - The rehearsal runs the blocks of the guide from a home folder that other users cannot enter, as on a real server.
+- **Alternatives rejected:** the group `uavhub` for `uavhub-owner` (it would read every upload); a folder of its own for the job's uploads (nothing would ever be in it); Python 3.14 as a must (Ubuntu 24.04 has 3.12).

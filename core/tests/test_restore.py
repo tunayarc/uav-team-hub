@@ -16,6 +16,7 @@ from django.db import connection
 from core import backup
 
 from .backup_site import dump, tree
+from .production import SECRET, run
 
 
 @pytest.fixture
@@ -63,6 +64,18 @@ def test_a_restored_site_can_be_backed_up_again(archive, tmp_path, settings, mon
     call_command("backup", stdout=io.StringIO())
     (second,) = settings.BACKUP_DIR.iterdir()
     assert backup.verify(second)["files"].keys() == backup.verify(archive)["files"].keys()
+
+
+@pytest.mark.parametrize("closed", ["backups", "target"])
+def test_a_folder_of_another_user_is_named_without_a_traceback(archive, tmp_path, closed):
+    """E.g. the owner of the tables and an archive that only uavhub-backup may read."""
+    (tmp_path / "target").mkdir()
+    env = {"SITE_ENV": "local", "SECRET_KEY": SECRET, "VAR_DIR": str(tmp_path / "v")}
+    env["DATABASE_URL"] = f"sqlite:///{(tmp_path / 'other.sqlite3').as_posix()}"
+    program = ("core/tests/closed.py", str(tmp_path / closed), "manage.py", "restore_backup")
+    done = run(env, *program, str(archive), "--to", str(tmp_path / "target/site"))
+    assert done.returncode != 0 and "Permission denied" in done.stderr, done.stderr
+    assert "Traceback" not in done.stderr and closed in done.stderr
 
 
 def test_a_folder_with_anything_in_it_is_refused(archive, live, tmp_path):

@@ -171,7 +171,9 @@ STORAGES = {
 # static/ and never served by a URL of their own: a view checks the role and
 # looks the row up by id. On a server MEDIA_ROOT lives outside the code checkout.
 MEDIA_ROOT = env.path("MEDIA_ROOT", default=VAR_DIR / "media")
-FILE_UPLOAD_TEMP_DIR = VAR_DIR / "tmp"  # uploads over 2.5 MB spool here, not to the shared /tmp
+# Uploads over 2.5 MB spool here, not to the shared /tmp. A job gets no uploads, and its user may
+# not enter the site's folder: Django's own check of this setting would stop it (D107).
+FILE_UPLOAD_TEMP_DIR = None if COMMANDS_ONLY else VAR_DIR / "tmp"
 if not PRODUCTION:
     FILE_UPLOAD_TEMP_DIR.mkdir(exist_ok=True)
 FILE_UPLOAD_PERMISSIONS = 0o640

@@ -27,6 +27,20 @@ class BackupError(RuntimeError):
     """What went wrong, as a sentence for the person running the command."""
 
 
+def refused(error: OSError) -> str:
+    """Why a file or folder cannot be used, e.g. because it belongs to another Linux user."""
+    return f"{error.strerror or error}: {error.filename or 'a file'}."
+
+
+def check_readable(path: Path) -> None:
+    """Really open it. `Path.is_file()` raises or says False, depending on the Python (D107)."""
+    try:
+        with path.open("rb"):
+            pass
+    except OSError as error:
+        raise BackupError(refused(error)) from None
+
+
 @dataclass(frozen=True)
 class Dumped:
     rows: dict[str, int]  # {table: rows}, from the same moment as the dump

@@ -258,5 +258,5 @@ class TestPostgresql:
         assert (tmp_path / "x.sqlite3").read_text() == "mine"
         with pytest.raises(CommandError, match="inside the code repository"):
             _command(target=str(settings.BASE_DIR / "x.sqlite3"))
-        with pytest.raises(CommandError, match="There is no file"):
+        with pytest.raises(CommandError, match="No such file"):
             _command(source=str(tmp_path / "none.sqlite3"))
