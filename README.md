@@ -9,6 +9,31 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - `docs/prototype/index.html`: the single-page prototype; open it in a browser.
 - `data/model.json`, `data/seed_state.json`: architecture model and starting data exported from the prototype.
 
+## For the people who deploy the site
+
+**This version is for your own computer only. Do not put it on a server yet:** the guide for that is still being written, and it will be `docs/DEPLOY.md`. Until then, run the site locally ([Run it locally](#run-it-locally)) and look around. The plan is [`docs/plans/milestone-7.md`](docs/plans/milestone-7.md).
+
+Four questions decide how the guide and some of the code look. We go on with the assumptions; tell Tunay if one is wrong, and we change that part.
+
+1. **Does the site get a host name of its own**, like `uav.example.org`, not a path like `example.org/uav`? *We assume its own.*
+2. **Does it run directly on Linux, or in containers?** *We assume directly.*
+3. **Can we have PostgreSQL 14 or newer, with two database users of our own? Which version is it?** *We assume yes.*
+4. **Does your mail service accept SMTP?** *We assume yes.*
+
+**You have cloned the site already, and there is a new version.** Your data stays. Stop the site (Ctrl+C), then in the project folder, with the virtual environment active and `PYTHONUTF8=1` set as in [Run it locally](#run-it-locally):
+
+```bash
+python manage.py backup                      # before anything changes; it goes to var/backups
+git pull
+pip install -r requirements-dev.txt          # not requirements.txt: that is now only what a server needs
+python manage.py migrate
+python manage.py createcachetable
+python manage.py check
+python manage.py runserver
+```
+
+Your `.env` needs no new line: every new setting has a default on your own computer. [`.env.example`](.env.example) lists them all.
+
 ## Status
 
 - Milestone 1 (skeleton): done.
@@ -18,7 +43,7 @@ Private web app for the METU NCC IEEE TEKNOFEST fixed-wing UAV team: system arch
 - Milestone 4 (log and tests): the Project log (entries, test results and measurements, filters, search, Turkish or English text) and the Test analysis page.
 - Milestone 3b (rules): the 2026 rulebook (V7) as data on the Rules page, automatic checks, confirmations by members, the banner and status light on every page while a rule is broken, and rulebook versions that admins copy, edit, compare and activate.
 - Milestone 5 (inventory and images): part types and their physical units, the take-off mass budget, the component list with CSV, photos on parts and log entries (location data removed), datasheet PDFs, and the inventory's parts and mass on the Architecture page.
-- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) is in work: the team leader deploys the site himself, and we prepare the app for it (`docs/plans/milestone-7.md`).
+- Milestone 7a (demo): `SITE_ENV`, the error pages, and `tools/demo.ps1` to show the site from a copy of the data ([`docs/DEMO.md`](docs/DEMO.md)). The server (7b) is in work: two teammates deploy the site, and we prepare the app for it (`docs/plans/milestone-7.md`).
 - Milestone 6 (export and backup): `backup` and `restore_backup`, the export for the paper (`export_log`) with its choice per log entry, and the test results as CSV. The real export repository is created when the team starts using the site.
 - Milestone 3c (score): the Score page (our total out of 110, what gains the most points, the breakdown), our estimates, saved scenarios, the score of every logged flight, Compare, and the base values of the other teams.
 
@@ -151,7 +176,7 @@ An estimate counts only while there is no data. To replace one with data, log a 
 Edit `.env` before running: set `SECRET_KEY` to a random string. This command prints one:
 
 ```bash
-python -c "from django.core.management.utils import get_random_secret_key as k; print(k())"
+python -c "import secrets; print(secrets.token_urlsafe(50))"
 ```
 
 ### Uploaded files
@@ -186,6 +211,15 @@ It is safe while the site is running. One run writes one `uav-hub-<date and time
 3. Put the two lines it prints (`DATABASE_URL` and `MEDIA_ROOT`) into `.env`. Keep the old lines as comments: they are the way back.
 4. `python manage.py migrate`, `python manage.py createcachetable`, `python manage.py check_rules`, then `python manage.py sweep_media`, which only reports: it should find no missing file.
 5. Start the site, sign in, and look at the newest log entries and a photo. What was entered after the backup is not there.
+
+**On PostgreSQL** (a server) the same two commands use `pg_dump` and `pg_restore`; `POSTGRESQL_BIN` names their folder if the PATH does not.
+
+- The user who makes the backups sets `COMMANDS_ONLY=True` and gets none of the site's secrets: `.env.example` says what is left.
+- A restore needs a new, empty database (the end of `deploy/postgresql.sql`) and runs as the owner of the tables: `restore_backup <the .zip> --to <a new folder> --database <its name>`. Only restore archives this site made itself: a PostgreSQL archive can run SQL.
+
+**Move between SQLite and PostgreSQL**
+
+`move_database --from <file>` fills a PostgreSQL database that was only just migrated, and `move_database --to <new file>` writes it back into an SQLite file. `DATABASE_URL` names the PostgreSQL database, as the owner of its tables. Every value is compared, and any difference undoes the whole move. An archive from a laptop comes to a server with `restore_backup`, then `migrate`, `createcachetable`, `move_database --from`, `db_privileges` and `check_rules`.
 
 On a new computer, set the project up first ([Run it locally](#run-it-locally)) as far as `.env`, with the old `.env` if you have it, then start at step 2. Try a restore once every few months: it changes nothing on the live site as long as `.env` stays the same.
 
