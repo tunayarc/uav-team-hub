@@ -18,7 +18,10 @@
 --
 -- and in pg_hba.conf, above the general "local all all peer" line, then reload PostgreSQL:
 --
---   local   uavhub   uavhub   peer map=uavhub
+--   local   all   uavhub   peer map=uavhub
+--
+-- In site.env and backup.env then: DATABASE_URL=postgres://uavhub@/uavhub (no password, no
+-- host). owner.env keeps its password, or gets the same with a map for uavhub-owner.
 --
 -- What must stay, whatever you change: two users; uavhub, who runs the site, owns nothing, has
 -- no extra rights and is a member of no other role. `manage.py db_privileges` does the rest

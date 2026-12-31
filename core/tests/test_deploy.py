@@ -67,6 +67,15 @@ def test_every_command_block_is_rehearsed_or_says_why_not():
     assert len(names) == len(set(names))
 
 
+def test_the_rehearsal_runs_every_block():
+    script = (ROOT / "tools/rehearse.sh").read_text("utf-8")
+    workflow = (ROOT / ".github/workflows/rehearsal.yml").read_text("utf-8")
+    blocks = set(re.findall(r"^<!-- run: (\S+) -->$", GUIDE, re.M))
+    assert set(re.findall(r"\bguide ([a-z-]+)", script)) == blocks
+    steps = set(re.findall(r"^step_([a-z]+)\(\)", script, re.M))
+    assert set(re.findall(r"rehearse\.sh ([a-z]+)", workflow)) == steps
+
+
 def test_the_links_in_the_guide_lead_somewhere():
     for target in re.findall(r"\]\(([^)#:]+)\)", GUIDE):
         assert (ROOT / "docs" / target).exists(), target

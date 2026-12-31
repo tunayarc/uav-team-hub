@@ -102,6 +102,7 @@ python manage.py export_log <clone> [--init] [--commit] [--push]   # the mirror 
 powershell -File tools/demo.ps1 [-LaptopOnly] [-Clean]   # the demo, on a copy (docs/DEMO.md)
 pytest
 python tools/postgres_tests.py --bin <PostgreSQL's bin folder>   # the tests on PostgreSQL as a server's two users (README)
+git push origin main:rehearsal                # only when Tunay asks: rehearses docs/DEPLOY.md on a fresh Linux machine of GitHub (D106)
 pytest visual                                # every page at 390/1440 px, light/dark, against the baselines
 pytest visual --update-snapshots             # only for an intended change; review every image
 python docs/design/tokens.py                # only after changing a theme: regenerates static/css/tokens.css and static/img/favicon.svg

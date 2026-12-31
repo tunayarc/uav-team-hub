@@ -265,7 +265,7 @@ denied uavhub cat /etc/uav-hub/owner.env
 denied uavhub touch /opt/uav-hub/code/x
 denied uavhub-backup touch /srv/uav-hub/var/x
 denied www-data ls /srv/uav-hub/var
-denied nobody curl -sf --unix-socket /run/uav-hub.sock http://localhost/
+denied nobody test -w /run/uav-hub.sock
 ```
 
 You should see seven times `ok, refused`.

@@ -122,6 +122,17 @@ def test_check_deploy_is_clean(tmp_path):
     assert not (tmp_path / "var").exists()  # a command run by the wrong user makes no folder
 
 
+def test_the_web_server_may_read_the_static_files_but_not_the_uploads():
+    from django.contrib.staticfiles.storage import staticfiles_storage
+    from django.core.files.storage import default_storage
+
+    modes = [
+        (storage.file_permissions_mode, storage.directory_permissions_mode)
+        for storage in (staticfiles_storage, default_storage)
+    ]
+    assert modes == [(0o644, 0o755), (0o640, 0o750)]
+
+
 def test_a_secret_may_begin_with_a_dollar(tmp_path):
     """django-environ would look for a setting of that name and say the secret is not set."""
     key, password = "$" + secrets.token_urlsafe(50), "$ecret"

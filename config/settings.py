@@ -160,7 +160,10 @@ STORAGES = {
     # style sheet after an update.
     "staticfiles": {
         "BACKEND": "django.contrib.staticfiles.storage."
-        + ("ManifestStaticFilesStorage" if PRODUCTION else "StaticFilesStorage")
+        + ("ManifestStaticFilesStorage" if PRODUCTION else "StaticFilesStorage"),
+        # Without these the files get the private modes of the uploads (below), and the web
+        # server cannot read them.
+        "OPTIONS": {"file_permissions_mode": 0o644, "directory_permissions_mode": 0o755},
     },
 }
 

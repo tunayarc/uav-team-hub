@@ -861,3 +861,14 @@ Note: a crawler that obeys robots.txt never fetches a page, so it never sees tha
 - **Why:** Tunay checks the copy every month and must be able to run the site from it when the server is lost, on a laptop that has only SQLite.
 - **What it costs:** about eight seconds a night, and the database twice in each archive; today that is a few megabytes.
 - **Alternatives rejected:** a second, separate SQLite archive in the nightly job (two archives that can differ, and two things to encrypt and to check); PostgreSQL on Tunay's laptop (one more program to keep, only for this).
+
+## D106. The rehearsal runs the commands of the guide (2026-12-31, Milestone 7b)
+
+- **Decision:**
+  - `tools/rehearse.sh` takes the command blocks out of `docs/DEPLOY.md` by their name and runs them in order on a fresh Ubuntu machine of GitHub Actions. A block that is not rehearsed says why, and a test compares the guide, the script and the workflow.
+  - It covers the install, the walls between the users, the nightly job, Tunay's copy opened with SQLite, a restore with the owner and modes of the uploads, the move from a laptop, an update and the way back, a killed process, and the sign-in by Linux user. A second job runs all tests on Linux with Python 3.12 and 3.14.
+  - All data is invented. The workflow has no secret, may only read the repository, and starts for the branch `rehearsal`, for a version tag, or by hand.
+  - `collectstatic` sets the modes 0644 and 0755 itself. Before, the files got the private modes of the uploads, and no web server under another user could have read them.
+- **Why:** a guide that nobody has run is a guess, and a rehearsal with commands of its own proves only itself.
+- **Not proven by it:** the certificate, DNS, the real mail service, Google sign-in, other systems than Ubuntu 24.04, and an update with a migration.
+- **Alternatives rejected:** WSL2 (a big change to Tunay's laptop, D99); containers (no systemd, so the services and the walls between users would not be tested).

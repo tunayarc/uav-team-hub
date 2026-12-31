@@ -1,0 +1,79 @@
+# The rehearsal of docs/DEPLOY.md on a fresh Ubuntu machine of GitHub, thrown away afterwards.
+# With invented data only: no secret, no real data, nothing is published or deployed.
+#
+# It runs when somebody pushes the branch "rehearsal" or a version tag, or starts it by hand.
+name: Rehearsal
+
+on:
+  push:
+    branches: [rehearsal]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rehearsal-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  server:
+    name: The guide, from start to finish
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Prepare the machine
+        run: bash tools/rehearse.sh prepare
+      - name: Install (chapter 4)
+        run: bash tools/rehearse.sh install
+      - name: Start and check (chapters 5 and 10)
+        run: bash tools/rehearse.sh start
+      - name: Nightly backup, and Tunay's copy opened with SQLite (chapters 8 and 9)
+        run: bash tools/rehearse.sh nightly
+      - name: Restore, with the uploads' owner and modes (chapter 8)
+        run: bash tools/rehearse.sh restore
+      - name: Move data from a laptop (chapter 6)
+        run: bash tools/rehearse.sh move
+      - name: Update and the way back (chapter 7)
+        run: bash tools/rehearse.sh update
+      - name: Accidents, and the sign-in by Linux user
+        run: bash tools/rehearse.sh accidents
+      - name: What the logs hold, and the measurements
+        run: bash tools/rehearse.sh report
+      - name: The site's log, if a step failed
+        if: failure()
+        run: sudo journalctl -o cat -n 200 -u uav-hub -u uav-hub-rules -u uav-hub-backup --no-pager
+
+  tests:
+    name: All tests, Python ${{ matrix.python }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.14"]
+    env:
+      PYTHONUTF8: "1"
+      SITE_ENV: local
+      SECRET_KEY: invented-for-the-tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - run: "python -m pip install -q --only-binary=:all: -r requirements-dev.txt"
+      - run: ruff check . && ruff format --check .
+      - run: python manage.py check && python manage.py makemigrations --check --dry-run
+      - name: Tests on SQLite
+        run: python -m pytest -q
+      - name: Tests on PostgreSQL, as the site's own user
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q postgresql libpq-dev
+          python tools/postgres_tests.py --bin "$(pg_config --bindir)" --parts 4
