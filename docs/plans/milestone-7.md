@@ -161,7 +161,7 @@ Only those whose answer changes our code. **We do not wait for the answers:** co
 **On the assumptions above:**
 
 8. *(done)* `docs/DEPLOY.md`, `deploy/`, `docs/RELEASES.md`.
-9. *(prepared, waits for Tunay's push of the branch `rehearsal`)* Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
+9. *(the rehearsal passed on 2026-12-31 with `faf9ef4`; open: the first tag)* Rehearsal step 2 with its corrections; SPEC §12, README, CLAUDE.md, DECISIONS; the first tag.
 
 **After commit 9, as a separate task:** the full rewrite of README.md.
 

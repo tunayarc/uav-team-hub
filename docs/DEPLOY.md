@@ -115,6 +115,44 @@ You should see at the end `Python 3.12` or higher.
 
 **4.2 Users and folders** (must: separate users; the names are ours)
 
+Our folders go into `/opt` and `/srv`. These two belong to the whole server, and whoever can write to them can replace everything below them. So look first; this changes nothing:
+
+<!-- run: look -->
+```bash
+stat -L -c '%A %U:%G %n' /opt /srv
+getfacl --absolute-names /opt /srv
+open=$(find -H /opt /srv -maxdepth 0 '(' ! -user root -o -perm /022 ')')
+if [ -z "$open" ]; then echo "ok: only root can change them"; else echo "NOT SAFE:" $open; fi
+```
+
+You should see `drwxr-xr-x root:root` twice and `ok: only root can change them`. That is normal. **Then change nothing and go on with "The users" below.**
+
+**If you see `NOT SAFE`,** somebody opened the folder, perhaps on purpose for another project. **Must:** only root can change both, or the site does not start or fails the proof in 5.4. How you get there is your decision:
+
+- **Recommended: check the other projects, then close the folder.**
+  - *What can break:* a program, a deploy script or a person that is not root and creates, renames or deletes something **directly** in `/opt` or `/srv`. What they do inside a folder of their own, such as `/srv/shop`, goes on as before.
+  - *How to check:* `ls -la /opt /srv` shows what lies there and who owns it. Look at how each of those projects is updated, and at its cron jobs. If one needs the right, give it a folder of its own first.
+- **Another path that only root can change.** Possible, but not simple: the two paths stand in about a dozen files of `deploy/` and in most blocks of this guide, and files that you edit in the code folder stop the next update. If you need this, stop here and tell Tunay; it should be changed in the repository, not on your server.
+- If neither fits, a VPS of its own is the clean way (chapter 12).
+
+Only after that check, and only if you saw `NOT SAFE`. The first line keeps the old owner, rights and ACL:
+
+<!-- run: close-top -->
+```bash
+sudo sh -c 'umask 077; test -e /root/opt-srv-before.acl || getfacl --absolute-names /opt /srv > /root/opt-srv-before.acl'
+sudo chown root /opt /srv
+sudo chmod go-w /opt /srv
+```
+
+Run the first block again; now it says `ok`. If another project fails afterwards, this puts everything back as it was, and the site has to wait:
+
+<!-- run: close-top-back -->
+```bash
+sudo setfacl --restore=/root/opt-srv-before.acl
+```
+
+**The users,** and the folders of the site:
+
 <!-- run: users -->
 ```bash
 for user in uavhub uavhub-owner uavhub-backup; do
@@ -123,8 +161,6 @@ done
 sudo useradd --system --user-group --home-dir / --shell /usr/sbin/nologin uavhub-copy   # for chapter 9
 sudo usermod --append --groups uavhub uavhub-backup                                     # reads the uploads
 
-sudo chown root /opt /srv                                                               # whoever can write to these two
-sudo chmod go-w /opt /srv                                                               # can replace everything below them
 sudo install -d -o root -g root -m 755 /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite
 sudo setfacl -b /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite      # nothing inherited
 sudo chmod 755 /opt/uav-hub /srv/uav-hub /srv/uav-hub-backup /srv/uav-hub-offsite
@@ -145,8 +181,6 @@ drwxr-x--- uavhub:uavhub /srv/uav-hub/var
 drwx------ uavhub-backup:uavhub-backup /srv/uav-hub-backup/archives
 drwxr-s--- uavhub-backup:uavhub-copy /srv/uav-hub-offsite/outbox
 ```
-
-The first two commands change nothing on a normal Ubuntu. If another program on this machine has to write directly into `/opt` or `/srv`, choose other folders for the site.
 
 **4.3 The code** comes over a deploy key that can only read this one repository. Make it on the server:
 
@@ -273,7 +307,7 @@ You should see `test is successful`, then `302 https://…/accounts/login/?next=
 sudo bash /opt/uav-hub/code/deploy/walls.sh
 ```
 
-You should see eleven lines that start with `ok`. A line with `NOT SAFE` is followed by the umask, the rights and the ACL of the path and of every folder above it. For something in `/opt/uav-hub`, run the three lines with `/opt/uav-hub` at their end from 4.3 again; for a folder in `/srv`, the block of 4.2 from `sudo chown root` on. Then try again. Do not go on before all eleven are `ok`.
+You should see eleven lines that start with `ok`. A line with `NOT SAFE` is followed by the umask, the rights and the ACL of the path and of every folder above it. For something in `/opt/uav-hub`, run the three lines with `/opt/uav-hub` at their end from 4.3 again; for a folder of ours in `/srv`, the block "The users" of 4.2 from the first `sudo install` on; for `/opt` or `/srv` itself, read 4.2 before you change it. Then try again. Do not go on before all eleven are `ok`.
 
 Then set up the nightly backup (chapter 8) and Tunay's copy (chapter 9), and work through chapter 10.
 

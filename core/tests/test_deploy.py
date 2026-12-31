@@ -98,6 +98,16 @@ def test_the_code_gets_its_owner_and_rights_whatever_the_server_does(name):
     assert places == sorted(places)
 
 
+def test_the_folders_of_the_whole_server_are_changed_only_after_a_look():
+    """/opt and /srv may belong to other projects as well: that is the admin's decision."""
+    changes = re.compile(r"^.*\b(?:chown|chmod|setfacl|install)\b.* /(?:opt|srv)/?(?: .*)?$", re.M)
+    blocks = re.findall(r"^<!-- run: (\S+) -->\n```bash\n(.*?)^```$", GUIDE, re.M | re.S)
+    assert [name for name, block in blocks if changes.search(block)] == ["close-top"]
+    names = [name for name, _ in blocks]
+    assert names.index("look") < names.index("close-top") < names.index("users")
+    assert "getfacl" in _block("close-top").splitlines()[0]  # the way back comes first
+
+
 def test_the_guide_knows_how_many_walls_there_are():
     script = (ROOT / "deploy/walls.sh").read_text("utf-8")
     assert len(re.findall(r"^(?:denied|nothing) ", script, re.M)) == 11

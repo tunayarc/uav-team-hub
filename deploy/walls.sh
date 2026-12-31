@@ -72,7 +72,7 @@ nothing "only root can change the code and the Python packages" \
   /opt/uav-hub ! -type l '(' ! -user root -o -perm /022 ')'
 nothing "only their owner can change the static files" /srv/uav-hub/static ! -type l -perm /022
 nothing "only root can read the settings" /etc/uav-hub -name '*.env' '(' ! -user root -o -perm /077 ')'
-nothing "only root can rename the folders above them" / /opt /srv /etc /etc/uav-hub /srv/uav-hub \
+nothing "only root can rename the folders above them" -H / /opt /srv /etc /etc/uav-hub /srv/uav-hub \
   /srv/uav-hub-backup /srv/uav-hub-offsite -maxdepth 0 '(' ! -user root -o -perm /022 ')'
 
 if ((failed)); then

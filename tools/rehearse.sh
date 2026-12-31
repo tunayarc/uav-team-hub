@@ -78,10 +78,11 @@ step_prepare() {
   guide packages
   sudo apt-get install -y -q python3-aiosmtpd
 
-  # What this machine hands down to new folders. Then the opposite of the strict umask: new
-  # folders in /opt and /srv open to everybody. The commands must hold against both.
+  # What this machine hands down to new folders. Then the worst a server can have: /opt and
+  # /srv open to everybody, and every new folder in them too.
   echo "umask $(umask), with sudo $(sudo sh -c umask)"
   sudo getfacl --absolute-names /opt /srv /etc
+  sudo chmod 777 /opt /srv
   sudo setfacl -d -m user:nobody:rwx,group::rwx,other::rwx /opt /srv
   sudo systemctl start postgresql nginx ssh
   echo "127.0.0.1 $HOST other.example.org" | sudo tee -a /etc/hosts
@@ -110,6 +111,16 @@ step_prepare() {
 }
 
 step_install() {
+  # The first look finds the open folders; closing them, the way back, and closing them again.
+  guide look | tee "$work/look"
+  grep -q "^NOT SAFE: /opt /srv$" "$work/look" || fail "the look does not see the open folders"
+  getfacl --absolute-names /opt /srv > "$work/tops"
+  guide close-top
+  guide look | tee "$work/look"
+  grep -q "^ok: only root can change them$" "$work/look" || fail "the folders are still open"
+  guide close-top-back
+  getfacl --absolute-names /opt /srv | diff "$work/tops" - || fail "the way back is not complete"
+  guide close-top
   guide users
   guide code
   sudo setfacl -d -m user:nobody:rwx,group::rwx,other::rwx /etc
